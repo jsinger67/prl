@@ -21,6 +21,12 @@
 //! non-terminal and [`lookahead_dfa`] builds the DFAs that map a terminal
 //! lookahead to the production to choose.
 //!
+//! For LALR(1) grammars, [`lalr`] builds the LR parse table directly: it
+//! constructs the LR(0) automaton, computes LALR lookaheads by fixed-point
+//! propagation, and resolves conflicts in favor of shifting (shift-reduce)
+//! or the earlier production (reduce-reduce). It does not use the k-tuple
+//! machinery.
+//!
 //! The design is a port of parol's optimized analysis (equation systems,
 //! k-tuple packing, FxHashSet-based set storage), simplified for prl's
 //! index-based `Cfg` (no terminal/non-terminal index functions needed).
@@ -31,6 +37,7 @@ pub mod follow;
 pub mod k_decision;
 pub mod k_tuple;
 pub mod k_tuples;
+pub mod lalr;
 pub mod lookahead_dfa;
 
 pub use compiled_terminal::CompiledTerminal;
@@ -41,6 +48,7 @@ pub use k_decision::{
 };
 pub use k_tuple::KTuple;
 pub use k_tuples::KTuples;
+pub use lalr::{calculate_lalr1_parse_table, Conflict, LR1State, LRAction, LRParseTable};
 pub use lookahead_dfa::{DFAState, LookaheadDFA, StateIndex, INVALID_PROD};
 
 /// The maximum lookahead size.

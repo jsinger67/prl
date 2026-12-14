@@ -9,6 +9,7 @@
 //! - [`scanner`]: DFA-based token scanner with scanner state support
 //! - [`stream`]: a lookahead buffer over the token scanner
 //! - [`ll_parser`]: the LL(k) parser core
+//! - [`lr_parser`]: the LALR(1) parser core
 //!
 //! Generated parsers additionally rely on:
 //!
@@ -17,6 +18,7 @@
 pub mod errors;
 pub mod ll_parser;
 pub mod location;
+pub mod lr_parser;
 pub mod scanner;
 pub mod stream;
 pub mod token;
@@ -28,6 +30,7 @@ pub use ll_parser::lookahead_dfa::{
 pub use ll_parser::{
     LLKParser, NonTerminalIndex, ParseTreeType, ParseType, Production, UserActionsTrait,
 };
+pub use lr_parser::{LR1State, LRAction, LRParseTable, LRParser, LRProduction};
 
 pub use errors::{LexerError, ParserError, Result, SyntaxError};
 pub use location::{FileName, Location};

@@ -104,7 +104,7 @@ pub struct Production {
 }
 
 /// A grammar symbol.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Symbol {
     /// A terminal, referenced by terminal index.
     Terminal(TerminalIndex),
