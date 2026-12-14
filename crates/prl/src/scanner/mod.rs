@@ -5,7 +5,8 @@
 //! function mapping each scanned character to a character class. This
 //! module compiles the grammar's terminal patterns into exactly that form:
 //!
-//! 1. [`regex`] parses each pattern into a regex AST (a small ERE subset).
+//! 1. [`pattern`] converts each terminal pattern (parsed with
+//!    `regex-syntax`, the same frontend scnr2 uses) into an internal AST.
 //! 2. Character sets are collected globally and disjointified into classes
 //!    shared by all scanner states.
 //! 3. Each terminal becomes a Thompson NFA; all terminals of a scanner
@@ -19,9 +20,9 @@
 pub mod classes;
 pub mod compile;
 pub mod nfa_dfa;
-pub mod regex;
+pub mod pattern;
 
 pub use classes::{CharClass, ClassSet};
 pub use compile::{compile_scanner, CompiledScanner, CompiledSwitch, CompiledSwitchAction};
 pub use nfa_dfa::{CompiledDfa, Dfa, Edge, Label, DEAD_STATE, NOT_ACCEPTING};
-pub use regex::{parse_pattern, RegexAst};
+pub use pattern::{RegexAst, compile_pattern};

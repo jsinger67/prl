@@ -11,6 +11,7 @@ prl_runtime = { path = "../prl_runtime", version = "1.0.0" }
 anyhow = { workspace = true }
 thiserror = { workspace = true }
 rustc-hash = { workspace = true }
+regex-syntax = { workspace = true }
 clap = { workspace = true, optional = true }
 
 [features]

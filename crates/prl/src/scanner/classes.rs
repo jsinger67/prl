@@ -18,7 +18,7 @@
 //! the number of distinct range endpoints — not exponentially with the
 //! number of patterns.
 
-use super::regex::{complement_ranges, RegexAst};
+use super::pattern::RegexAst;
 
 /// A character class: one or more disjoint inclusive intervals covering a
 /// connected region of the character space.
@@ -123,15 +123,10 @@ pub fn collect_base_sets(ast: &RegexAst) -> Vec<Vec<(char, char)>> {
 fn collect_into(ast: &RegexAst, sets: &mut Vec<Vec<(char, char)>>) {
     match ast {
         RegexAst::CharSet(ranges) => sets.push(ranges.clone()),
-        // The dot matches any character except newline and carriage return.
-        RegexAst::Dot => {
-            sets.push(complement_ranges(&[('\n', '\n'), ('\r', '\r')]));
-        }
+        // The empty string contributes no character set.
+        RegexAst::Epsilon => {}
         RegexAst::Concat(parts) => parts.iter().for_each(|p| collect_into(p, sets)),
         RegexAst::Alt(parts) => parts.iter().for_each(|p| collect_into(p, sets)),
-        RegexAst::Star(body) | RegexAst::Plus(body) | RegexAst::Opt(body) => {
-            collect_into(body, sets)
-        }
         RegexAst::Repeat { body, .. } => collect_into(body, sets),
     }
 }

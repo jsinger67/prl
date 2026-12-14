@@ -23,7 +23,7 @@ use std::collections::BTreeMap;
 
 use super::classes::{collect_base_sets, ClassSet};
 use super::nfa_dfa::{determinize, determinize_with_restart, minimize, CompiledDfa, Label, Nfa};
-use super::regex::{parse_pattern, RegexAst};
+use super::pattern::{RegexAst, compile_pattern};
 use crate::grammar::{Cfg, Terminal, TerminalIndex, TerminalKind, TerminalRole};
 
 /// A compiled scanner state switch.
@@ -163,7 +163,7 @@ fn compile_state_dfa(cfg: &Cfg, state_idx: usize, class_set: &ClassSet) -> Resul
             }
             // Everything else: a single regex pattern.
             _ => {
-                let ast = parse_pattern(&patterns[0])?;
+                let ast = compile_pattern(&patterns[0])?;
                 let (s, e) = nfa.build_fragment(&ast, class_set)?;
                 nfa.add_edge(global_start, Label::Epsilon, s);
                 nfa.finals[e as usize] = Some(t_idx);
@@ -187,12 +187,12 @@ fn build_block_comment(
     terminal: TerminalIndex,
     class_set: &ClassSet,
 ) -> Result<u32> {
-    let (s_start, e_start) = nfa.build_fragment(&parse_pattern(start_pattern)?, class_set)?;
+    let (s_start, e_start) = nfa.build_fragment(&compile_pattern(start_pattern)?, class_set)?;
 
     // The end matcher: determinize with unconditional restart so that any
     // character is consumed without losing the running match, then minimize.
     let mut end_nfa = Nfa::default();
-    let (e_s, e_e) = end_nfa.build_fragment(&parse_pattern(end_pattern)?, class_set)?;
+    let (e_s, e_e) = end_nfa.build_fragment(&compile_pattern(end_pattern)?, class_set)?;
     // A complete end pattern ends the comment.
     end_nfa.finals[e_e as usize] = Some(terminal);
     let dfa_end = minimize(&determinize_with_restart(
@@ -230,7 +230,7 @@ pub fn compile_scanner(cfg: &Cfg) -> Result<CompiledScanner> {
     let mut base_sets = vec![unicode_whitespace_ranges()];
     for terminal in &cfg.terminals {
         for pattern in terminal_patterns(terminal) {
-            let ast = parse_pattern(&pattern)?;
+            let ast = compile_pattern(&pattern)?;
             base_sets.extend(collect_base_sets(&ast));
         }
     }

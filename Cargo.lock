@@ -129,6 +129,7 @@ dependencies = [
  "anyhow",
  "clap",
  "prl_runtime",
+ "regex-syntax",
  "rustc-hash",
  "thiserror",
 ]
@@ -154,6 +155,12 @@ checksum = "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001"
 dependencies = [
  "proc-macro2",
 ]
+
+[[package]]
+name = "regex-syntax"
+version = "0.8.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "rustc-hash"

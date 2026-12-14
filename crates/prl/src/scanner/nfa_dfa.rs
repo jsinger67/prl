@@ -10,8 +10,7 @@ use anyhow::{bail, Result};
 use std::collections::BTreeMap;
 
 use super::classes::ClassSet;
-use super::regex::complement_ranges;
-use super::regex::RegexAst;
+use super::pattern::RegexAst;
 
 /// An NFA transition label: a character class or an epsilon move.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -84,10 +83,10 @@ impl Nfa {
                 }
                 Ok((start, end))
             }
-            // The dot: any character except newline and carriage return.
-            RegexAst::Dot => {
-                let ranges = complement_ranges(&[('\n', '\n'), ('\r', '\r')]);
-                self.build_fragment(&RegexAst::CharSet(ranges), class_set)
+            // The empty string: a pass-through state.
+            RegexAst::Epsilon => {
+                let s = self.new_state();
+                Ok((s, s))
             }
             RegexAst::Concat(parts) => {
                 if parts.is_empty() {
@@ -110,31 +109,6 @@ impl Nfa {
                     self.add_edge(start, Label::Epsilon, s);
                     self.add_edge(e, Label::Epsilon, end);
                 }
-                Ok((start, end))
-            }
-            RegexAst::Star(body) => {
-                let (start, end) = (self.new_state(), self.new_state());
-                let (s, e) = self.build_fragment(body, class_set)?;
-                self.add_edge(start, Label::Epsilon, s); // enter the body
-                self.add_edge(start, Label::Epsilon, end); // or skip it
-                self.add_edge(e, Label::Epsilon, s); // loop
-                self.add_edge(e, Label::Epsilon, end); // exit after a match
-                Ok((start, end))
-            }
-            RegexAst::Plus(body) => {
-                let (start, end) = (self.new_state(), self.new_state());
-                let (s, e) = self.build_fragment(body, class_set)?;
-                self.add_edge(start, Label::Epsilon, s);
-                self.add_edge(e, Label::Epsilon, s); // loop
-                self.add_edge(e, Label::Epsilon, end); // exit
-                Ok((start, end))
-            }
-            RegexAst::Opt(body) => {
-                let (start, end) = (self.new_state(), self.new_state());
-                let (s, e) = self.build_fragment(body, class_set)?;
-                self.add_edge(start, Label::Epsilon, s);
-                self.add_edge(start, Label::Epsilon, end); // skip option
-                self.add_edge(e, Label::Epsilon, end);
                 Ok((start, end))
             }
             RegexAst::Repeat { min, max, body } => {
@@ -170,14 +144,21 @@ impl Nfa {
                     // Unbounded repetition `{m,}`.
                     if min_v == 0 {
                         // `{0,}` is plain zero-or-more.
-                        return self.build_fragment(&RegexAst::Star((*body).clone()), class_set);
+                        let (start, end) = (self.new_state(), self.new_state());
+                        let (s, e) = self.build_fragment(body, class_set)?;
+                        self.add_edge(start, Label::Epsilon, s); // enter the body
+                        self.add_edge(start, Label::Epsilon, end); // or skip it
+                        self.add_edge(e, Label::Epsilon, s); // loop
+                        self.add_edge(e, Label::Epsilon, end); // exit after a match
+                        return Ok((start, end));
                     }
                     let (start, end) = self.mandatory_chain(min_v, body, class_set)?;
                     let (loop_s, loop_e) = self.build_fragment(body, class_set)?;
                     self.add_edge(end, Label::Epsilon, loop_s); // more copies
                     self.add_edge(loop_e, Label::Epsilon, loop_s); // loop
                     let out = self.new_state();
-                    self.add_edge(loop_e, Label::Epsilon, out); // exit
+                    self.add_edge(end, Label::Epsilon, out); // exit after one copy
+                    self.add_edge(loop_e, Label::Epsilon, out); // or after further copies
                     Ok((start, out))
                 }
             }
@@ -511,14 +492,14 @@ mod tests {
     use super::*;
     use crate::grammar::TerminalIndex;
     use crate::scanner::classes::collect_base_sets;
-    use crate::scanner::regex::parse_pattern;
+    use crate::scanner::pattern::compile_pattern;
 
     /// Compiles terminal patterns into a minimized compiled DFA and returns
     /// it together with the class set and the raw (unminimized) state count.
     fn compile(patterns: &[(TerminalIndex, &str)]) -> (CompiledDfa, ClassSet, usize) {
         let asts: Vec<(TerminalIndex, RegexAst)> = patterns
             .iter()
-            .map(|&(t, p)| (t, parse_pattern(p).unwrap()))
+            .map(|&(t, p)| (t, compile_pattern(p).unwrap()))
             .collect();
         let base_sets: Vec<Vec<(char, char)>> = asts
             .iter()
