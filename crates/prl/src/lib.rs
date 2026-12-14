@@ -14,7 +14,9 @@
 //! - [`analysis`]: grammar analysis (FIRST(k), FOLLOW(k) computation)
 //! - [`grammar`]: grammar data structures (Cfg, Symbol, Production)
 //! - [`par_parser`]: hand-written parser for `.par` grammar files
+//! - [`scanner`]: scanner compilation (regex patterns to DFA tables)
 
 pub mod analysis;
 pub mod grammar;
 pub mod par_parser;
+pub mod scanner;
