@@ -17,6 +17,10 @@
 //!   [`ResultMap`](follow::ResultMap) (the per-position lookahead sets that
 //!   the lookahead DFA and parser generation consume).
 //!
+//! On top of these sets, [`k_decision`] computes the minimum lookahead per
+//! non-terminal and [`lookahead_dfa`] builds the DFAs that map a terminal
+//! lookahead to the production to choose.
+//!
 //! The design is a port of parol's optimized analysis (equation systems,
 //! k-tuple packing, FxHashSet-based set storage), simplified for prl's
 //! index-based `Cfg` (no terminal/non-terminal index functions needed).
@@ -24,14 +28,20 @@
 pub mod compiled_terminal;
 pub mod first;
 pub mod follow;
+pub mod k_decision;
 pub mod k_tuple;
 pub mod k_tuples;
+pub mod lookahead_dfa;
 
 pub use compiled_terminal::CompiledTerminal;
 pub use first::{first_k, FirstSet};
 pub use follow::{follow_k, FollowSet, ResultMap};
+pub use k_decision::{
+    calculate_k, calculate_k_tuples, calculate_lookahead_dfas, decidable, explain_conflicts, KSets,
+};
 pub use k_tuple::KTuple;
 pub use k_tuples::KTuples;
+pub use lookahead_dfa::{DFAState, LookaheadDFA, StateIndex, INVALID_PROD};
 
 /// The maximum lookahead size.
 ///
