@@ -1,0 +1,18 @@
+[package]
+name = "prl"
+version = "1.0.0"
+edition = "2021"
+description = "LL(k) parser generator for Rust"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/jsinger67/prl"
+
+[dependencies]
+prl_runtime = { path = "../prl_runtime", version = "1.0.0" }
+anyhow = { workspace = true }
+thiserror = { workspace = true }
+rustc-hash = { workspace = true }
+clap = { workspace = true, optional = true }
+
+[features]
+default = ["cli"]
+cli = ["dep:clap"]

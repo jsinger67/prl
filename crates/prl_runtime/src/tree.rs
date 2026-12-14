@@ -1,0 +1,175 @@
+//! An arena-based parse tree.
+//!
+//! The tree is stored in a flat `Vec<Node>` arena instead of a pointer-based
+//! structure. This makes nodes cheap to create (no allocation per node),
+//! keeps the whole tree contiguous in memory, and allows iterating children
+//! without following pointers.
+//!
+//! Each node stores the index of its first child and the index of its next
+//! sibling (both `u32`, `NONE` if absent), forming a first-child/next-sibling
+//! linked list inside the arena.
+
+use std::fmt::{self, Display, Formatter};
+
+/// Sentinel value meaning "no node".
+pub const NONE: u32 = u32::MAX;
+
+/// The kind of a tree node.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NodeKind {
+    /// A terminal (token) leaf.
+    Terminal,
+    /// A non-terminal with productions.
+    NonTerminal,
+    /// A token that was skipped.
+    Skip,
+}
+
+/// A node in the parse tree arena.
+#[derive(Debug, Clone)]
+pub struct Node {
+    /// Index of the first child, or `NONE`.
+    pub first_child: u32,
+    /// Index of the next sibling, or `NONE`.
+    pub next_sibling: u32,
+    /// The node kind.
+    pub kind: NodeKind,
+    /// Terminal index (for leaves) or non-terminal index (for internal nodes).
+    pub symbol: u16,
+    /// Start token number covered by this node.
+    pub start: u32,
+    /// End token number (exclusive) covered by this node.
+    pub end: u32,
+}
+
+/// A parse tree stored in a flat arena.
+///
+/// The root node is always at index `0`. Nodes are appended in creation
+/// order; children are linked via `first_child`/`next_sibling`.
+#[derive(Debug, Clone, Default)]
+pub struct Tree {
+    /// The node arena. Index 0 is the root.
+    pub nodes: Vec<Node>,
+    /// Terminal names for rendering.
+    terminal_names: Vec<String>,
+}
+
+impl Tree {
+    /// Creates an empty tree with a root node.
+    pub fn new() -> Self {
+        let mut tree = Self::default();
+        tree.nodes.push(Node {
+            first_child: NONE,
+            next_sibling: NONE,
+            kind: NodeKind::NonTerminal,
+            symbol: 0,
+            start: 0,
+            end: 0,
+        });
+        tree
+    }
+
+    /// Sets the terminal names used when rendering the tree.
+    pub fn set_terminal_names(&mut self, names: Vec<String>) {
+        self.terminal_names = names;
+    }
+
+    /// Appends a node and returns its index.
+    pub fn push_node(&mut self, kind: NodeKind, symbol: u16, start: u32, end: u32) -> u32 {
+        let idx = self.nodes.len() as u32;
+        self.nodes.push(Node {
+            first_child: NONE,
+            next_sibling: NONE,
+            kind,
+            symbol,
+            start,
+            end,
+        });
+        idx
+    }
+
+    /// Appends `child` as the last child of `parent`.
+    pub fn append_child(&mut self, parent: u32, child: u32) {
+        debug_assert_ne!(parent, child);
+        if self.nodes[parent as usize].first_child == NONE {
+            self.nodes[child as usize].next_sibling = NONE;
+            self.nodes[parent as usize].first_child = child;
+        } else {
+            let mut last = self.nodes[parent as usize].first_child;
+            while self.nodes[last as usize].next_sibling != NONE {
+                last = self.nodes[last as usize].next_sibling;
+            }
+            self.nodes[last as usize].next_sibling = child;
+        }
+    }
+
+    /// Returns an iterator over the children of `node`.
+    pub fn children(&self, node: u32) -> Children<'_> {
+        Children {
+            tree: self,
+            next: Some(node),
+        }
+    }
+
+    /// Renders the tree as an indented string (for debugging).
+    pub fn render(&self) -> String {
+        let mut out = String::new();
+        self.render_node(0, 0, &mut out);
+        out
+    }
+
+    fn render_node(&self, idx: u32, depth: usize, out: &mut String) {
+        for _ in 0..depth {
+            out.push_str("  ");
+        }
+        let node = &self.nodes[idx as usize];
+        match node.kind {
+            NodeKind::Terminal | NodeKind::Skip => {
+                let name = self
+                    .terminal_names
+                    .get(node.symbol as usize)
+                    .map(|s| s.as_str())
+                    .unwrap_or("<terminal>");
+                out.push_str(name);
+                out.push('\n');
+            }
+            NodeKind::NonTerminal => {
+                out.push_str("<non-terminal ");
+                out.push_str(&node.symbol.to_string());
+                out.push_str(">\n");
+            }
+        }
+        let mut child = node.first_child;
+        while child != NONE {
+            self.render_node(child, depth + 1, out);
+            child = self.nodes[child as usize].next_sibling;
+        }
+    }
+}
+
+/// Iterator over the children of a node.
+pub struct Children<'a> {
+    tree: &'a Tree,
+    next: Option<u32>,
+}
+
+impl<'a> Iterator for Children<'a> {
+    type Item = &'a Node;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        let idx = self.next?;
+        let node = &self.tree.nodes[idx as usize];
+        self.next = if node.next_sibling == NONE {
+            None
+        } else {
+            Some(node.next_sibling)
+        };
+        Some(node)
+    }
+}
+
+impl Display for Tree {
+    fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
+        write!(f, "{}", self.render())
+    }
+}
