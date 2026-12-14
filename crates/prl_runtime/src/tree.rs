@@ -173,3 +173,72 @@ impl Display for Tree {
         write!(f, "{}", self.render())
     }
 }
+
+/// Builds a [`Tree`] while the parser runs.
+///
+/// The parser opens a non-terminal node when it expands a production and
+/// closes it when the production is complete; tokens (and skipped tokens)
+/// are appended as leaves of the innermost open node. The root node is open
+/// from the start and is closed by the parser when parsing finishes.
+///
+/// The `start`/`end` fields of a node roughly delimit the token numbers
+/// covered by the node; they are best-effort diagnostics, not exact ranges.
+pub struct TreeBuilder {
+    tree: Tree,
+    /// Stack of currently open node indices; the root is open initially.
+    open: Vec<u32>,
+    /// Token number of the last appended token (0 if none).
+    last_number: u32,
+}
+
+impl TreeBuilder {
+    /// Creates a builder for a tree with the given terminal names.
+    /// The root node is open and ready to receive children.
+    pub fn new(terminal_names: Vec<String>) -> Self {
+        let mut tree = Tree::new();
+        tree.set_terminal_names(terminal_names);
+        Self {
+            tree,
+            open: vec![0],
+            last_number: 0,
+        }
+    }
+
+    /// Opens a non-terminal node for the production being expanded.
+    pub fn open_non_terminal(&mut self, symbol: u16) {
+        let idx = self
+            .tree
+            .push_node(NodeKind::NonTerminal, symbol, self.last_number, 0);
+        let parent = *self.open.last().expect("no open node");
+        self.tree.append_child(parent, idx);
+        self.open.push(idx);
+    }
+
+    /// Closes the innermost open node (a completed production).
+    pub fn close_non_terminal(&mut self) {
+        let idx = self.open.pop().expect("no open node to close");
+        let node = &mut self.tree.nodes[idx as usize];
+        node.end = self.last_number.max(node.start);
+    }
+
+    /// Appends a token as a leaf of the innermost open node.
+    /// Skipped tokens become `NodeKind::Skip` leaves.
+    pub fn add_token(&mut self, token: &crate::token::Token<'_>) {
+        let kind = if token.skip {
+            NodeKind::Skip
+        } else {
+            NodeKind::Terminal
+        };
+        let idx = self
+            .tree
+            .push_node(kind, token.kind, token.number, token.number);
+        let parent = *self.open.last().expect("no open node");
+        self.tree.append_child(parent, idx);
+        self.last_number = token.number;
+    }
+
+    /// Returns the built tree. The parser closes the root node beforehand.
+    pub fn build(&mut self) -> Tree {
+        std::mem::take(&mut self.tree)
+    }
+}

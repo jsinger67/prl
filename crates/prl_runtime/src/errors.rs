@@ -10,18 +10,41 @@ use crate::token::Token;
 
 /// A lexing error.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct LexerError {
-    /// Byte offset where the error occurred.
-    pub offset: usize,
-    /// The offending text.
-    pub text: String,
-    /// A description of the problem.
-    pub message: String,
+pub enum LexerError {
+    /// No terminal pattern matched at the given offset.
+    NoMatch {
+        /// Byte offset where the error occurred.
+        offset: usize,
+        /// The offending text (the first character, if any).
+        text: String,
+    },
+    /// The lookahead index exceeds the lookahead limit k.
+    LookaheadExceedsMaximum,
+    /// The lookahead index exceeds the token buffer length.
+    LookaheadExceedsBufferLength,
+    /// A token was expected, but the token buffer was empty.
+    TokenBufferEmpty,
+    /// An internal inconsistency was detected.
+    InternalError(String),
 }
 
 impl Display for LexerError {
     fn fmt(&self, f: &mut Formatter<'_>) -> fmt::Result {
-        write!(f, "Lexer error at offset {}: {}", self.offset, self.message)
+        match self {
+            LexerError::NoMatch { offset, text } => {
+                write!(
+                    f,
+                    "Lexer error at offset {}: no terminal matches \"{}\"",
+                    offset, text
+                )
+            }
+            LexerError::LookaheadExceedsMaximum => write!(f, "Lookahead exceeds its maximum"),
+            LexerError::LookaheadExceedsBufferLength => {
+                write!(f, "Lookahead exceeds token buffer length")
+            }
+            LexerError::TokenBufferEmpty => write!(f, "No valid token read"),
+            LexerError::InternalError(message) => write!(f, "{}", message),
+        }
     }
 }
 
@@ -65,11 +88,16 @@ pub enum ParserError<'t> {
     LookaheadError {
         /// The non-terminal that could not be resolved.
         non_terminal: String,
-        /// Terminal names for diagnostics.
-        terminal_names: Vec<String>,
+        /// Terminal kinds seen in the lookahead buffer.
+        lookahead: Vec<crate::token::TerminalIndex>,
     },
     /// Unexpected token in generated parser data.
     DataError(String),
+    /// The parser stopped before all input was consumed.
+    UnprocessedInput {
+        /// A description of the token where the input ended.
+        token: String,
+    },
     /// A token was reported that the parser did not expect.
     UnexpectedToken {
         /// The token found.
@@ -89,15 +117,22 @@ impl Display for ParserError<'_> {
             }
             ParserError::LookaheadError {
                 non_terminal,
-                terminal_names,
+                lookahead,
             } => {
                 write!(
                     f,
-                    "No lookahead decision for non-terminal '{}' with terminals {:?}",
-                    non_terminal, terminal_names
+                    "No lookahead decision for non-terminal '{}'; lookahead buffer: {:?}",
+                    non_terminal, lookahead
                 )
             }
             ParserError::DataError(msg) => write!(f, "Parser data error: {}", msg),
+            ParserError::UnprocessedInput { token } => {
+                write!(
+                    f,
+                    "Parser stopped before all input was consumed; found {}",
+                    token
+                )
+            }
             ParserError::UnexpectedToken { token, expected } => {
                 write!(
                     f,

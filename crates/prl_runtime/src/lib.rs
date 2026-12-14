@@ -6,18 +6,35 @@
 //! - [`token`]: the token type produced by generated lexers
 //! - [`errors`]: lexer, syntax, and parser error types
 //! - [`tree`]: an arena-based parse tree
+//! - [`scanner`]: DFA-based token scanner with scanner state support
+//! - [`stream`]: a lookahead buffer over the token scanner
+//! - [`ll_parser`]: the LL(k) parser core
 //!
 //! Generated parsers additionally rely on:
 //!
-//! - A lookahead buffer over a token iterator (see [`stream`])
-//! - The LL(k) parser core (see [`ll_parser`])
+//! - The semantic actions trait and the parse tree builder
 
 pub mod errors;
+pub mod ll_parser;
 pub mod location;
+pub mod scanner;
+pub mod stream;
 pub mod token;
 pub mod tree;
 
+pub use ll_parser::lookahead_dfa::{
+    CompiledProductionIndex, LookaheadDFA, ProductionIndex, StateIndex, Trans, INVALID_PROD,
+};
+pub use ll_parser::{
+    LLKParser, NonTerminalIndex, ParseTreeType, ParseType, Production, UserActionsTrait,
+};
+
 pub use errors::{LexerError, ParserError, Result, SyntaxError};
 pub use location::{FileName, Location};
-pub use token::{TerminalIndex, Token, TokenNumber, EOI, FIRST_USER_TERMINAL};
+pub use scanner::{Scanner, ScannerDfa, ScannerSwitch, SwitchAction};
+pub use stream::TokenStream;
+pub use token::{
+    TerminalIndex, Token, TokenNumber, BLOCK_COMMENT, EOI, FIRST_USER_TERMINAL, LINE_COMMENT,
+    NEW_LINE, WHITESPACE,
+};
 pub use tree::{Children, Node, NodeKind, Tree, NONE};

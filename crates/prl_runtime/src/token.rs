@@ -1,8 +1,9 @@
 //! Token type used by generated lexers and parsers.
 //!
 //! A [`Token`] borrows its text from the scanned input (`&'t str`) and is
-//! cheap to copy. Tokens are numbered while scanning; comments and skipped
-//! tokens do not advance the number.
+//! cheap to copy. Tokens are numbered while scanning; whitespace and
+//! newlines do not advance the number, so comments and user tokens stay
+//! ordered relative to each other.
 
 use crate::location::Location;
 use std::fmt::{self, Display, Formatter};
@@ -15,6 +16,18 @@ pub type TerminalIndex = u16;
 
 /// Terminal index reserved for the end-of-input marker.
 pub const EOI: TerminalIndex = 0;
+
+/// Terminal index reserved for newline tokens.
+pub const NEW_LINE: TerminalIndex = 1;
+
+/// Terminal index reserved for whitespace tokens.
+pub const WHITESPACE: TerminalIndex = 2;
+
+/// Terminal index reserved for line comment tokens.
+pub const LINE_COMMENT: TerminalIndex = 3;
+
+/// Terminal index reserved for block comment tokens.
+pub const BLOCK_COMMENT: TerminalIndex = 4;
 
 /// First index usable for user-defined terminals.
 /// Indices 1..=4 are reserved for whitespace, newline, and comment tokens
@@ -30,12 +43,16 @@ pub struct Token<'t> {
     pub kind: TerminalIndex,
     /// Position of the token in the input.
     pub location: Location,
-    /// Sequential number of the token; comments and skips do not count.
+    /// Sequential number of the token; whitespace and newlines do not count.
     pub number: TokenNumber,
+    /// Set by the scanner when the token is to be skipped in the parser:
+    /// the kind is a reserved skip role (whitespace, newline, comments) or
+    /// listed in the current scanner state's skip list.
+    pub skip: bool,
 }
 
 impl<'t> Token<'t> {
-    /// Creates a new token.
+    /// Creates a new token (not skipped).
     pub fn new(
         text: &'t str,
         kind: TerminalIndex,
@@ -47,6 +64,7 @@ impl<'t> Token<'t> {
             kind,
             location,
             number,
+            skip: false,
         }
     }
 

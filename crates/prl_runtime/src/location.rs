@@ -81,12 +81,7 @@ impl Display for Location {
         write!(
             f,
             "{}:{}:{}",
-            self.file_name,
-            match self.start_line {
-                0 => 0,
-                n => n + 1,
-            },
-            self.start_column
+            self.file_name, self.start_line, self.start_column
         )
     }
 }
