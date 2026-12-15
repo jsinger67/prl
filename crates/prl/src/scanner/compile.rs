@@ -410,6 +410,35 @@ Id: /[a-z]+/;
     }
 
     #[test]
+    fn test_optional_pattern_matches_zero_copies() {
+        // `X?` must also match zero copies; it used to compile as mandatory.
+        let cfg = cfg_of("%start S\n%%\nS: W;\nW: /x[0-9]?/;\n");
+        let scanner = compile_scanner(&cfg).unwrap();
+        let dfa = &scanner.dfas[0];
+        assert_eq!(tokenize(dfa, &scanner.class_set, "x"), Some(vec![5]));
+        assert_eq!(tokenize(dfa, &scanner.class_set, "x7"), Some(vec![5]));
+    }
+
+    #[test]
+    fn test_line_comment_without_newline() {
+        // A line comment at end of input is accepted without a trailing newline.
+        let cfg = cfg_of(
+            r#"
+%start S
+%line_comment "//"
+%%
+S: Id;
+Id: /[a-z]+/;
+"#,
+        );
+        let scanner = compile_scanner(&cfg).unwrap();
+        assert_eq!(
+            tokenize(&scanner.dfas[0], &scanner.class_set, "ab//x"),
+            Some(vec![5, LINE_COMMENT])
+        );
+    }
+
+    #[test]
     fn test_switch_resolution() {
         let mut cfg = Cfg::default();
         cfg.scanner_states.push(ScannerState {

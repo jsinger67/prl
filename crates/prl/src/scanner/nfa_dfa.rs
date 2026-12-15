@@ -187,8 +187,11 @@ impl Nfa {
         Ok((first_s, end))
     }
 
-    /// Builds a fragment matching zero or one occurrence of up to `count`
-    /// chained copies of `body` (the optional tail of `{m,n}`).
+    /// Builds a fragment matching zero to `count` occurrences of copies of
+    /// `body`, where **each copy is independently optional**: at every
+    /// decision point the automaton can take the next copy or skip straight
+    /// on (this is the `{m,n}` semantics; a count of zero yields an empty
+    /// match).
     fn optional_group(
         &mut self,
         count: usize,
@@ -196,15 +199,25 @@ impl Nfa {
         class_set: &ClassSet,
     ) -> Result<(u32, u32)> {
         let (start, end) = (self.new_state(), self.new_state());
-        let mut prev_end: Option<u32> = None;
-        for _ in 0..count {
+        if count == 0 {
+            return Ok((start, end));
+        }
+        let mut decision = start;
+        for i in 0..count {
             let (s, e) = self.build_fragment(body, class_set)?;
-            match prev_end {
-                Some(pe) => self.add_edge(pe, Label::Epsilon, s),
-                None => self.add_edge(start, Label::Epsilon, s),
+            if i + 1 < count {
+                // Decision point between two optional copies.
+                let next = self.new_state();
+                self.add_edge(decision, Label::Epsilon, s); // take this copy
+                self.add_edge(e, Label::Epsilon, next); // copy done → decide again
+                self.add_edge(decision, Label::Epsilon, next); // skip this copy
+                decision = next;
+            } else {
+                // Last copy: taking it ends the fragment, skipping does too.
+                self.add_edge(decision, Label::Epsilon, s); // take
+                self.add_edge(e, Label::Epsilon, end); // copy done → end
+                self.add_edge(decision, Label::Epsilon, end); // skip → end
             }
-            self.add_edge(e, Label::Epsilon, end);
-            prev_end = Some(e);
         }
         Ok((start, end))
     }
