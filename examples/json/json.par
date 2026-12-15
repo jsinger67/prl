@@ -1,0 +1,22 @@
+%start Json
+%%
+Json: Value;
+Value: Object | Array | Str | Number | Literal;
+
+Literal: True | False | Null;
+True: 'true';
+False: 'false';
+Null: 'null';
+
+Object: '{' [ Members ] '}';
+Members: Item { ','@comma Item };
+Item: Key ':' Value;
+Key: Str;
+
+Array: '[' [ Elements ] ']';
+Elements: Value { ','@comma Value };
+
+Str: /\"(\\.|[^\"\\])*\"/;
+// NOTE: prl does not support ^/$ anchors in scanner patterns yet; for valid
+// JSON the greedy number match consumes the whole token anyway.
+Number: /-?[0-9]+(\.[0-9]+)?([eE][+-]?[0-9]+)?/;

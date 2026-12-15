@@ -28,7 +28,7 @@
 //! productions of that non-terminal: the generated field has type `<Type>`
 //! and is populated from the token text via `FromStr`.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 use anyhow::{Result, bail};
@@ -102,6 +102,9 @@ struct FieldPlan {
     ty: String,
     source: FieldSource,
     doc: String,
+    /// The value is held behind a `Box<...>` — the reference lies on a type
+    /// cycle and needs indirection for finite struct size.
+    boxed: bool,
 }
 
 /// What a production does when it completes.
@@ -162,6 +165,9 @@ struct GrammarPlan {
 fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
     let conversions = conversion_map(cfg)?;
 
+    // Type cycles need Box indirection (see reference_cycles).
+    let cycles = reference_cycles(cfg);
+
     // Group production indices per non-terminal (index order).
     let mut per_nt: Vec<Vec<usize>> = vec![Vec::new(); cfg.nonterminals.len()];
     for (pi, production) in cfg.productions.iter().enumerate() {
@@ -208,11 +214,11 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
             }
         }
 
-        let fields = plan_fields(cfg, &cfg.productions[prods[0]], nt_idx as u16, true)?;
+        let fields = plan_fields(cfg, &cfg.productions[prods[0]], nt_idx as u16, true, &cycles)?;
 
         // Enum alternatives: one variant + node struct per alternative.
         let alt_specs = if kind == NtKind::Alt {
-            build_alt_specs(cfg, nt_idx as u16, &prods, &mut type_names)?
+            build_alt_specs(cfg, nt_idx as u16, &prods, &mut type_names, &cycles)?
         } else {
             Vec::new()
         };
@@ -314,7 +320,7 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
             action,
             // Production methods work on the full RHS; for list iterations
             // that includes the trailing self-reference (the accumulator).
-            fields: plan_fields(cfg, production, nt_idx, false)?,
+            fields: plan_fields(cfg, production, nt_idx, false, &cycles)?,
             variant,
             inner_struct,
         });
@@ -335,6 +341,58 @@ fn conversion_map(cfg: &Cfg) -> Result<BTreeMap<String, String>> {
         }
     }
     Ok(map)
+}
+
+/// Non-terminal reference pairs `(owner, referenced)` that lie on a type
+/// cycle. A grammar like JSON's (`Value` → `Object` → `Members` → `Item` →
+/// `Value`) produces recursive AST types; without indirection those have
+/// infinite size (E0072). Boxing exactly the cyclic edges breaks every cycle
+/// while keeping acyclic references plain — unlike parol, which boxes every
+/// non-terminal reference by default.
+fn reference_cycles(cfg: &Cfg) -> BTreeSet<(NonTerminalIndex, NonTerminalIndex)> {
+    // Forward adjacency: production LHS → referenced non-terminals (RHS scan;
+    // EBNF group expansions appear as plain NT references after transformation).
+    let adj: Vec<Vec<NonTerminalIndex>> = {
+        let mut map: Vec<Vec<NonTerminalIndex>> = vec![Vec::new(); cfg.nonterminals.len()];
+        for production in &cfg.productions {
+            for symbol in &production.rhs {
+                if let Symbol::NonTerminal(nt) = symbol {
+                    map[production.lhs as usize].push(*nt);
+                }
+            }
+        }
+        map
+    };
+
+    /// Can `target` be reached from `start` (over ≥ 0 edges)?
+    fn reaches(start: NonTerminalIndex, target: NonTerminalIndex, adj: &[Vec<NonTerminalIndex>]) -> bool {
+        let mut seen = vec![false; adj.len()];
+        let mut queue = vec![start as usize];
+        while let Some(x) = queue.pop() {
+            if x as NonTerminalIndex == target {
+                return true;
+            }
+            if seen[x] {
+                continue;
+            }
+            seen[x] = true;
+            for &y in &adj[x] {
+                queue.push(y as usize);
+            }
+        }
+        false
+    }
+
+    // An edge (x, y) needs boxing iff it closes a cycle, i.e. y can reach x.
+    let mut boxed = BTreeSet::new();
+    for (x, edges) in adj.iter().enumerate() {
+        for &y in edges {
+            if reaches(y, x as NonTerminalIndex, &adj) {
+                boxed.insert((x as NonTerminalIndex, y));
+            }
+        }
+    }
+    boxed
 }
 
 /// Content-based variant name for an alternative: the non-terminal names and
@@ -369,6 +427,7 @@ fn build_alt_specs(
     nt_idx: NonTerminalIndex,
     prods: &[usize],
     type_names: &mut Vec<String>,
+    cycles: &BTreeSet<(NonTerminalIndex, NonTerminalIndex)>,
 ) -> Result<Vec<AltSpec>> {
     let name = &cfg.nonterminals[nt_idx as usize].name;
     let mut specs: Vec<AltSpec> = Vec::with_capacity(prods.len());
@@ -413,7 +472,7 @@ fn build_alt_specs(
             struct_name = format!("{struct_name}_{n}");
         }
 
-        let fields = plan_fields(cfg, production, nt_idx, false)?;
+        let fields = plan_fields(cfg, production, nt_idx, false, cycles)?;
         specs.push(AltSpec {
             variant,
             struct_name: struct_name.clone(),
@@ -427,11 +486,13 @@ fn build_alt_specs(
 /// Plan the struct fields of a production (in RHS order). For auxiliary
 /// productions, `strip_trailing` drops the trailing self-reference (the
 /// accumulated list/option), which is not part of the item's shape.
+/// Non-terminal references lying on a type cycle are held behind `Box`.
 fn plan_fields(
     cfg: &Cfg,
     production: &Production,
     nt_idx: NonTerminalIndex,
     strip_trailing: bool,
+    cycles: &BTreeSet<(NonTerminalIndex, NonTerminalIndex)>,
 ) -> Result<Vec<FieldPlan>> {
     let conversions = conversion_map(cfg)?;
     let user_ty = conversions.get(&cfg.nonterminals[nt_idx as usize].name);
@@ -457,13 +518,16 @@ fn plan_fields(
         match symbol {
             Symbol::NonTerminal(nt) => {
                 let child = &cfg.nonterminals[*nt as usize];
+                let cyclic = cycles.contains(&(nt_idx, *nt));
                 let ty = payload_type(cfg, *nt);
+                let ty = if cyclic { format!("Box<{ty}>") } else { ty };
                 let name = field_name(member, &child.name, &fields)?;
                 fields.push(FieldPlan {
                     name,
                     ty,
                     source: FieldSource::Pop(*nt),
                     doc: format!("Reference to non-terminal '{}'", child.name),
+                    boxed: cyclic,
                 });
             }
             Symbol::Terminal(t_idx) => {
@@ -489,7 +553,7 @@ fn plan_fields(
                 } else {
                     ("Token<'t>".to_string(), FieldSource::Token(pos), format!("Terminal '{literal}'"))
                 };
-                fields.push(FieldPlan { name, ty, source, doc });
+                fields.push(FieldPlan { name, ty, source, doc, boxed: false });
             }
             Symbol::Epsilon => unreachable!("epsilon symbols are rejected upfront"),
         }
@@ -555,6 +619,16 @@ pub fn pascal_case(text: &str) -> String {
         .join("")
 }
 
+/// Rust keywords that cannot be used as identifiers; a generated name
+/// colliding with one gets a `t_` prefix (fields, hooks and methods are all
+/// produced through `snake_case`).
+const RUST_KEYWORDS: &[&str] = &[
+    "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "crate",
+    "dyn", "else", "enum", "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop",
+    "match", "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "struct", "super",
+    "trait", "true", "type", "unsafe", "use", "where", "while", "yield",
+];
+
 fn snake_case(name: &str) -> String {
     let mut out = String::with_capacity(name.len() + 4);
     for (i, c) in name.chars().enumerate() {
@@ -564,10 +638,15 @@ fn snake_case(name: &str) -> String {
         out.push(c.to_ascii_lowercase());
     }
     let trimmed = out.trim_start_matches('_');
-    if trimmed.is_empty() {
+    let result = if trimmed.is_empty() {
         "nt".to_string()
     } else {
         trimmed.to_string()
+    };
+    if RUST_KEYWORDS.contains(&result.as_str()) {
+        format!("t_{result}")
+    } else {
+        result
     }
 }
 
@@ -837,8 +916,16 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
         }
     }
 
-    // Value construction and push.
-    let names: Vec<&str> = prod.fields.iter().map(|f| f.name.as_str()).collect();
+    // Value construction and push. Boxed (cyclic) fields are wrapped in
+    // Box::new; the popped values themselves stay unboxed on the stack.
+    let field_expr = |f: &FieldPlan| -> String {
+        if f.boxed {
+            format!("{}: Box::new({})", f.name, f.name)
+        } else {
+            f.name.clone()
+        }
+    };
+    let names: Vec<String> = prod.fields.iter().map(&field_expr).collect();
     match prod.action {
         ProdAction::Regular | ProdAction::OptSome => {
             let struct_ty = prod.inner_struct.as_deref().unwrap_or(nt_name);
@@ -877,7 +964,7 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
         ProdAction::ListPush => {
             // The last field holds the accumulated vector (the self-reference).
             let tail = prod.fields.last().expect("list production has fields");
-            let body: Vec<&str> = names[..names.len() - 1].to_vec();
+            let body: Vec<String> = names[..names.len() - 1].to_vec();
             let item = if body.is_empty() {
                 format!("{nt_name} {{ phantom: PhantomData }}")
             } else {
@@ -979,6 +1066,25 @@ mod tests {
         let cfg = cfg_of("%start E\n%nt_type E = i64\n%%\nE: A | B;\nA: /[0-9]/; B: /[a-z]/;\n");
         let err = generate_grammar_trait_source(&cfg, "E").unwrap_err();
         assert!(err.to_string().contains("single terminal"), "{err}");
+    }
+
+    #[test]
+    fn test_recursive_grammar_boxes_cycles() {
+        // Value → Object → Members → Pair → Value is a type cycle; the
+        // reference closing it must be held behind a Box (finite struct size).
+        let cfg = cfg_of(
+            "%start Value\n%%\nValue: Object | Number;\nObject: '{' Members '}';\nMembers: Pair { ','@comma Pair };\nPair: Str ':' Value;\nStr: /\"[^\"]*\"/; Number: /[0-9]+/;\n",
+        );
+        let source = generate_grammar_trait_source(&cfg, "V").unwrap();
+        assert!(source.contains("Box<"), "cyclic reference not boxed");
+    }
+
+    #[test]
+    fn test_acyclic_grammar_not_boxed() {
+        // A strict chain (no reference cycles) needs no Box noise.
+        let cfg = cfg_of("%start Expr\n%%\nExpr: Pair | Number;\nPair: Str ':' Number;\nStr: /\"[a-z]+\"/; Number: /[0-9]+/;\n");
+        let source = generate_grammar_trait_source(&cfg, "Expr").unwrap();
+        assert!(!source.contains("Box<"), "acyclic grammar got boxed: {source}");
     }
 
     #[test]

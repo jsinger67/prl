@@ -140,6 +140,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "prl-example-json"
+version = "0.1.0"
+dependencies = [
+ "prl_runtime",
+]
+
+[[package]]
 name = "prl_runtime"
 version = "1.0.0"
 
