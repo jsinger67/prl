@@ -12,11 +12,13 @@
 //! Modules:
 //!
 //! - [`analysis`]: grammar analysis (FIRST(k), FOLLOW(k) computation)
+//! - [`generators`]: code generation (Cfg to LL(k) parser sources)
 //! - [`grammar`]: grammar data structures (Cfg, Symbol, Production)
 //! - [`par_parser`]: hand-written parser for `.par` grammar files
 //! - [`scanner`]: scanner compilation (regex patterns to DFA tables)
 
 pub mod analysis;
+pub mod generators;
 pub mod grammar;
 pub mod par_parser;
 pub mod scanner;

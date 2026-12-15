@@ -23,7 +23,7 @@ use crate::stream::TokenStream;
 use crate::token::{TerminalIndex, Token, EOI};
 use crate::tree::TreeBuilder;
 
-use lookahead_dfa::{LookaheadDFA, ProductionIndex};
+pub use lookahead_dfa::{LookaheadDFA, ProductionIndex};
 
 pub mod lookahead_dfa;
 
