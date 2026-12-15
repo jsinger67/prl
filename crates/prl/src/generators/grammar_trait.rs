@@ -17,12 +17,16 @@
 //! - `[ X ]` optionals become option auxiliaries (`CtxOpt`) of type
 //!   `Option<Item>`.
 //!
-//! `%nt_type <NonTerminal> <Type>;` converts the single-terminal wrapper
+//! Non-terminals with several plain alternatives (e.g. `E: A | B;`) become an
+//! enum with one arm per alternative (parol-style): each arm holds the
+//! alternative's node struct, and the semantic hook receives a reference to
+//! the enum. Arm names are derived from the alternative's symbols (non-terminal
+//! names plus named terminals); alternatives consisting only of anonymous
+//! literals fall back to `<NonTerminal>Var<i>`.
+//!
+//! `%nt_type <Name> = <Type>` converts the single-terminal wrapper
 //! productions of that non-terminal: the generated field has type `<Type>`
 //! and is populated from the token text via `FromStr`.
-//!
-//! Non-terminals with several alternatives (e.g. `E: A | B;`) are not yet
-//! supported and produce a clear generation error.
 
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -57,10 +61,26 @@ pub fn generate_grammar_trait_source(cfg: &Cfg, base_name: &str) -> Result<Strin
 enum NtKind {
     /// One production; nodes are pushed as-is.
     Regular,
+    /// Several plain alternatives (`E: A | B;`); the node is an enum with one
+    /// arm per alternative (parol-style).
+    Alt,
     /// `{ X }` expansion (`VecPush` + `VecNew`); AST type is `Vec<Item>`.
     ListAux,
     /// `[ X ]` expansion (`OptionSome` + `OptionNone`); AST type is `Option<Item>`.
     OptAux,
+}
+
+/// One alternative of an enum non-terminal: the parol-style variant name and
+/// its inner node struct.
+#[derive(Debug, Clone)]
+struct AltSpec {
+    /// Enum arm name (e.g. `Number`), unique within the enum.
+    variant: String,
+    /// Name of the alternative's node struct (`{NT}{variant}` when the
+    /// content naming applies, e.g. `FactorNumber`).
+    struct_name: String,
+    /// Fields of the alternative's node struct.
+    fields: Vec<FieldPlan>,
 }
 
 /// Where a field's value comes from when a production completes.
@@ -109,6 +129,10 @@ struct ProdMethod {
     nt_idx: NonTerminalIndex,
     action: ProdAction,
     fields: Vec<FieldPlan>,
+    /// Enum arm this production builds (`Some` for enum non-terminals).
+    variant: Option<String>,
+    /// Inner node struct name; `None` means the plain `{NT}<'t>` struct.
+    inner_struct: Option<String>,
 }
 
 /// A planned non-terminal entry.
@@ -116,13 +140,16 @@ struct ProdMethod {
 struct NtPlan {
     name: String,
     kind: NtKind,
-    /// Snake-case hook name (regular non-terminals only; unique).
+    /// Snake-case hook name (regular and enum non-terminals; unique).
     hook: Option<String>,
     /// Adapter pop helper for this non-terminal's AST payload.
     pop_method: String,
     /// Payload type inside `ASTType` (e.g. `X<'t>`, `Vec<X<'t>>`).
     payload_ty: String,
+    /// Per-alternative enum specs (only populated for `NtKind::Alt`).
+    alt_specs: Vec<AltSpec>,
     /// The struct fields, derived from the shape's primary production.
+    /// Empty for enum non-terminals (each alternative has its own).
     fields: Vec<FieldPlan>,
 }
 
@@ -141,40 +168,30 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
         per_nt[production.lhs as usize].push(pi);
     }
 
+    // All type names emitted so far; enum node structs get a _n suffix on
+    // collision.
+    let mut type_names: Vec<String> = Vec::new();
+
     let mut nonterminals: Vec<NtPlan> = Vec::with_capacity(cfg.nonterminals.len());
     for nt_idx in 0..cfg.nonterminals.len() {
         let name = cfg.nonterminals[nt_idx].name.clone();
         let prods = per_nt[nt_idx].clone();
 
-        let kind = match prods.len() {
-            1 => NtKind::Regular,
-            2 => {
-                let attrs = (
-                    cfg.productions[prods[0]].attribute,
-                    cfg.productions[prods[1]].attribute,
-                );
-                match attrs {
-                    (Some(ProdAttribute::VecPush), Some(ProdAttribute::VecNew)) => NtKind::ListAux,
-                    (Some(ProdAttribute::OptionSome), Some(ProdAttribute::OptionNone)) => {
-                        NtKind::OptAux
-                    }
-                    // Two plain productions: a multi-alternative non-terminal.
-                    (None, None) => bail!(
-                        "non-terminal '{name}' has 2 alternatives; the grammar trait generator \
-                         currently supports one production per non-terminal — split \
-                         alternations into separate non-terminals or use {{ }} / [ ] groupings"
-                    ),
-                    _ => bail!(
-                        "non-terminal '{name}' has two productions that do not form an EBNF \
-                         repetition/optional expansion"
-                    ),
-                }
+        let all_plain = prods.iter().all(|&p| cfg.productions[p].attribute.is_none());
+        let kind = if all_plain && prods.len() == 1 {
+            NtKind::Regular
+        } else if all_plain {
+            NtKind::Alt
+        } else {
+            match (prods.len(), &cfg.productions[prods[0]].attribute, &cfg.productions[prods[1]].attribute) {
+                (_, Some(ProdAttribute::VecPush), Some(ProdAttribute::VecNew)) => NtKind::ListAux,
+                (_, Some(ProdAttribute::OptionSome), Some(ProdAttribute::OptionNone)) => NtKind::OptAux,
+                _ => bail!(
+                    "non-terminal '{name}' has {} productions that do not form a valid EBNF \
+                     repetition/optional expansion",
+                    prods.len()
+                ),
             }
-            n => bail!(
-                "non-terminal '{name}' has {n} alternatives; the grammar trait generator \
-                 currently supports one production per non-terminal — split alternations into \
-                 separate non-terminals or use {{ }} / [ ] groupings"
-            ),
         };
 
         // %nt_type conversion check: only single-terminal regular wrappers.
@@ -193,24 +210,45 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
 
         let fields = plan_fields(cfg, &cfg.productions[prods[0]], nt_idx as u16, true)?;
 
+        // Enum alternatives: one variant + node struct per alternative.
+        let alt_specs = if kind == NtKind::Alt {
+            build_alt_specs(cfg, nt_idx as u16, &prods, &mut type_names)?
+        } else {
+            Vec::new()
+        };
+
         let snake = unique_snake(&name, &nonterminals);
         let pop_method = format!("pop_{snake}");
-        let hook = if kind == NtKind::Regular { Some(snake) } else { None };
+        // Hooks exist for regular and enum non-terminals; the hook receives
+        // the node (plain struct or enum).
+        let hook = matches!(kind, NtKind::Regular | NtKind::Alt).then_some(snake);
+        type_names.push(name.clone());
         nonterminals.push(NtPlan {
             name: name.clone(),
             kind,
             hook,
             pop_method,
             payload_ty: match kind {
-                NtKind::Regular => format!("{name}<'t>"),
+                NtKind::Regular | NtKind::Alt => format!("{name}<'t>"),
                 NtKind::ListAux => format!("Vec<{name}<'t>>"),
                 NtKind::OptAux => format!("Option<{name}<'t>>"),
             },
-            fields,
+            alt_specs,
+            fields: if kind == NtKind::Alt { Vec::new() } else { fields },
         });
     }
 
-    // Adapter methods: one per production, in production order.
+    // Adapter methods: one per production, in production order. For enum
+    // non-terminals the alternative index drives the method name (`x_0`, ...).
+    let mut alt_index_by_prod: Vec<Option<usize>> = vec![None; cfg.productions.len()];
+    for nt_idx in 0..cfg.nonterminals.len() {
+        if nonterminals[nt_idx].kind == NtKind::Alt {
+            for (i, &p) in per_nt[nt_idx].iter().enumerate() {
+                alt_index_by_prod[p] = Some(i);
+            }
+        }
+    }
+
     let mut productions = Vec::with_capacity(cfg.productions.len());
     let mut method_names: Vec<String> = Vec::new();
     for (pi, production) in cfg.productions.iter().enumerate() {
@@ -224,7 +262,8 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
             );
         }
 
-        // Method name: snake case; auxiliary productions get _0/_1 by attribute.
+        // Method name: snake case; auxiliary productions get _0/_1 by
+        // attribute, enum alternatives get _0.._n by alternative index.
         let base = match (nt_plan.kind, production.attribute) {
             (_, Some(ProdAttribute::VecPush)) | (_, Some(ProdAttribute::OptionSome)) => {
                 format!("{}_0", snake_case(&nt_plan.name))
@@ -233,6 +272,10 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
                 format!("{}_1", snake_case(&nt_plan.name))
             }
             (NtKind::Regular, None) => snake_case(&nt_plan.name),
+            (NtKind::Alt, None) => {
+                let i = alt_index_by_prod[pi].unwrap_or(0);
+                format!("{}_{}", snake_case(&nt_plan.name), i)
+            }
             _ => unreachable!(),
         };
         let mut method = base.clone();
@@ -246,12 +289,22 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
         method_names.push(method.clone());
 
         let action = match (nt_plan.kind, production.attribute) {
-            (NtKind::Regular, None) => ProdAction::Regular,
+            (NtKind::Regular, None) | (NtKind::Alt, None) => ProdAction::Regular,
             (_, Some(ProdAttribute::VecPush)) => ProdAction::ListPush,
             (_, Some(ProdAttribute::VecNew)) => ProdAction::ListNew,
             (_, Some(ProdAttribute::OptionSome)) => ProdAction::OptSome,
             (_, Some(ProdAttribute::OptionNone)) => ProdAction::OptNone,
             _ => unreachable!(),
+        };
+
+        // Enum alternative: variant + inner node struct from the alt specs.
+        let (variant, inner_struct) = match (nt_plan.kind, production.attribute) {
+            (NtKind::Alt, None) => {
+                let i = alt_index_by_prod[pi].unwrap_or(0);
+                let spec = &nt_plan.alt_specs[i.min(nt_plan.alt_specs.len() - 1)];
+                (Some(spec.variant.clone()), Some(spec.struct_name.clone()))
+            }
+            _ => (None, None),
         };
 
         productions.push(ProdMethod {
@@ -262,6 +315,8 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
             // Production methods work on the full RHS; for list iterations
             // that includes the trailing self-reference (the accumulator).
             fields: plan_fields(cfg, production, nt_idx, false)?,
+            variant,
+            inner_struct,
         });
     }
 
@@ -280,6 +335,93 @@ fn conversion_map(cfg: &Cfg) -> Result<BTreeMap<String, String>> {
         }
     }
     Ok(map)
+}
+
+/// Content-based variant name for an alternative: the non-terminal names and
+/// named terminal names of its RHS, PascalCase-concatenated. Anonymous
+/// literals contribute nothing; `None` if everything is anonymous (the caller
+/// falls back to an indexed name).
+fn alt_content_name(cfg: &Cfg, production: &Production) -> Option<String> {
+    let mut parts = String::new();
+    for symbol in &production.rhs {
+        match symbol {
+            Symbol::NonTerminal(nt_idx) => {
+                let nt = &cfg.nonterminals[*nt_idx as usize];
+                let _ = write!(parts, "{}", pascal_case(&nt.name));
+            }
+            Symbol::Terminal(t_idx) => {
+                let terminal = &cfg.terminals[*t_idx as usize];
+                if !terminal.name.is_empty() {
+                    let _ = write!(parts, "{}", pascal_case(&terminal.name));
+                }
+            }
+            Symbol::Epsilon => {}
+        }
+    }
+    (parts.len() >= 2).then_some(parts)
+}
+
+/// Build the variant/node-struct specs of an enum non-terminal. Names are
+/// deduplicated within the enum and against all previously planned type
+/// names; a colliding node struct gets a `_n` suffix.
+fn build_alt_specs(
+    cfg: &Cfg,
+    nt_idx: NonTerminalIndex,
+    prods: &[usize],
+    type_names: &mut Vec<String>,
+) -> Result<Vec<AltSpec>> {
+    let name = &cfg.nonterminals[nt_idx as usize].name;
+    let mut specs: Vec<AltSpec> = Vec::with_capacity(prods.len());
+    for (i, &pi) in prods.iter().enumerate() {
+        let production = &cfg.productions[pi];
+
+        // Variant name: content-based where possible, indexed fallback for
+        // alternatives consisting only of anonymous literals.
+        let content = alt_content_name(cfg, production);
+        let base_variant = match &content {
+            Some(c) => c.clone(),
+            None => format!("{name}Var{i}"),
+        };
+
+        // Inner node struct: `{NT}{variant}` when content naming applies,
+        // otherwise the same as the variant (unique by construction).
+        let base_struct = match &content {
+            Some(_) => format!("{name}{base_variant}"),
+            None => base_variant.clone(),
+        };
+
+        let mut variant = base_variant.clone();
+        if specs.iter().any(|s| s.variant == variant) {
+            let mut n = 2;
+            while specs.iter().any(|s| s.variant == format!("{variant}_{n}")) {
+                n += 1;
+            }
+            variant = format!("{variant}_{n}");
+        }
+
+        let mut struct_name = if content.is_some() {
+            base_struct
+        } else {
+            variant.clone()
+        };
+        if type_names.contains(&struct_name) || specs.iter().any(|s| s.struct_name == struct_name)
+        {
+            let mut n = 2;
+            while type_names.contains(&format!("{struct_name}_{n}")) {
+                n += 1;
+            }
+            struct_name = format!("{struct_name}_{n}");
+        }
+
+        let fields = plan_fields(cfg, production, nt_idx, false)?;
+        specs.push(AltSpec {
+            variant,
+            struct_name: struct_name.clone(),
+            fields,
+        });
+        type_names.push(struct_name);
+    }
+    Ok(specs)
 }
 
 /// Plan the struct fields of a production (in RHS order). For auxiliary
@@ -497,6 +639,26 @@ fn emit_imports(out: &mut String) {
     );
 }
 
+fn emit_struct(out: &mut String, type_name: &str, fields: &[FieldPlan]) {
+    let _ = write!(
+        out,
+        "///\n/// Type derived for the grammar production\n///\n#[derive(Debug)]\npub struct {}<'t> {{\n",
+        type_name
+    );
+    for field in fields {
+        let _ = write!(
+            out,
+            "    /// {}\n    pub {}: {},\n",
+            field.doc, field.name, field.ty
+        );
+    }
+    // The phantom keeps the scanned-text lifetime alive even for structs
+    // whose fields carry no `'t` (e.g. converted terminals).
+    out.push_str(
+        "    /// Holds the lifetime of the scanned text.\n    pub phantom: PhantomData<&'t str>,\n}\n\n",
+    );
+}
+
 fn emit_structs(out: &mut String, plan: &GrammarPlan) {
     out.push_str(
         "// ---------------------------------------------------------------------------\n\
@@ -504,23 +666,24 @@ fn emit_structs(out: &mut String, plan: &GrammarPlan) {
          // ---------------------------------------------------------------------------\n\n",
     );
     for nt in &plan.nonterminals {
-        let _ = write!(
-            out,
-            "///\n/// Type derived for non-terminal '{}'\n///\n#[derive(Debug)]\npub struct {}<'t> {{\n",
-            nt.name, nt.name
-        );
-        for field in &nt.fields {
-            let _ = write!(
-                out,
-                "    /// {}\n    pub {}: {},\n",
-                field.doc, field.name, field.ty
-            );
+        match nt.kind {
+            NtKind::Alt => {
+                // One node struct per alternative, then the enum itself.
+                for spec in &nt.alt_specs {
+                    emit_struct(out, &spec.struct_name, &spec.fields);
+                }
+                let _ = write!(
+                    out,
+                    "///\n/// Type derived for non-terminal '{}'\n///\n#[derive(Debug)]\npub enum {}<'t> {{\n",
+                    nt.name, nt.name
+                );
+                for spec in &nt.alt_specs {
+                    let _ = writeln!(out, "    {}({}<'t>),", spec.variant, spec.struct_name);
+                }
+                out.push_str("}\n\n");
+            }
+            _ => emit_struct(out, &nt.name, &nt.fields),
         }
-        // The phantom keeps the scanned-text lifetime alive even for structs
-        // whose fields carry no `'t` (e.g. converted terminals).
-        out.push_str(
-            "    /// Holds the lifetime of the scanned text.\n    pub phantom: PhantomData<&'t str>,\n}\n\n",
-        );
     }
 }
 
@@ -678,20 +841,36 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
     let names: Vec<&str> = prod.fields.iter().map(|f| f.name.as_str()).collect();
     match prod.action {
         ProdAction::Regular | ProdAction::OptSome => {
+            let struct_ty = prod.inner_struct.as_deref().unwrap_or(nt_name);
             let literal = if names.is_empty() {
-                format!("{nt_name} {{ phantom: PhantomData }}")
+                format!("{struct_ty} {{ phantom: PhantomData }}")
             } else {
-                format!("{nt_name} {{ {}, phantom: PhantomData }}", names.join(", "))
+                format!("{struct_ty} {{ {}, phantom: PhantomData }}", names.join(", "))
             };
             stmts.push(format!("let built = {literal};"));
+
+            // Enum non-terminals wrap the node into their arm before hooking.
+            let value = match &prod.variant {
+                Some(variant) => {
+                    stmts.push(format!(
+                        "let node = {}::{variant}(built);",
+                        nt_name
+                    ));
+                    "node".to_string()
+                }
+                None => "built".to_string(),
+            };
+
             if prod.action == ProdAction::Regular {
                 if let Some(hook) = plan.nonterminals[prod.nt_idx as usize].hook.as_ref() {
-                    stmts.push(format!("self.user_grammar.{hook}(&built)?;"));
+                    stmts.push(format!("self.user_grammar.{hook}(&{value})?;"));
                 }
-                stmts.push(format!("self.item_stack.push(ASTType::{nt_name}(built));"));
+                stmts.push(format!(
+                    "self.item_stack.push(ASTType::{nt_name}({value}));"
+                ));
             } else {
                 stmts.push(format!(
-                    "self.item_stack.push(ASTType::{nt_name}(Some(built)));"
+                    "self.item_stack.push(ASTType::{nt_name}(Some({value})));",
                 ));
             }
         }
@@ -775,10 +954,31 @@ mod tests {
     }
 
     #[test]
-    fn test_multi_alternative_rejected() {
-        let cfg = cfg_of("%start E\n%%\nE: T '+' E | T;\nT: /[0-9]/;\n");
+    fn test_multi_alternative_becomes_enum() {
+        let cfg = cfg_of("%start E\n%%\nE: Term '+' E | Number;\nTerm: /[0-9]/; Number: /[0-9]/;\n");
+        let source = generate_grammar_trait_source(&cfg, "E").unwrap();
+
+        // Enum with one arm per alternative...
+        assert!(source.contains("pub enum E<'t>"), "enum missing");
+        assert!(source.contains("TermE(ETermE<'t>),"), "content variant missing");
+        assert!(source.contains("Number(ENumber<'t>),"), "variant missing");
+        // ...each with its own node struct.
+        assert!(source.contains("pub struct ETermE<'t>"), "node struct missing");
+        assert!(source.contains("pub struct ENumber<'t>"), "node struct missing");
+        // The hook receives the enum; alternatives get indexed methods.
+        assert!(source.contains("fn e(&mut self, _arg: &E<'t>)"), "enum hook missing");
+        assert!(source.contains("fn e_0("), "alternative method missing");
+        assert!(source.contains("fn e_1("), "alternative method missing");
+        // The adapter wraps the node into the arm and pushes the enum.
+        assert!(source.contains("let node = E::Number(built);"));
+        assert!(source.contains("ASTType::E(node)"));
+    }
+
+    #[test]
+    fn test_nt_type_on_enum_rejected() {
+        let cfg = cfg_of("%start E\n%nt_type E = i64\n%%\nE: A | B;\nA: /[0-9]/; B: /[a-z]/;\n");
         let err = generate_grammar_trait_source(&cfg, "E").unwrap_err();
-        assert!(err.to_string().contains("alternatives"), "{err}");
+        assert!(err.to_string().contains("single terminal"), "{err}");
     }
 
     #[test]
