@@ -17,12 +17,17 @@
 //!   the end pattern.
 //! - `Raw` literals (`'...'`) have their regex meta characters escaped
 //!   before compilation.
+//! - After compilation, every user terminal must be reachable in at least
+//!   one DFA's accept states: scanning is longest-match with lowest-index
+//!   tie-breaking, so a terminal fully shadowed by an overlapping pattern
+//!   can never be emitted and its grammar would silently never parse.
 
-use anyhow::Result;
+use anyhow::{Result, bail};
 use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
 use super::classes::{collect_base_sets, ClassSet};
-use super::nfa_dfa::{determinize, determinize_with_restart, minimize, CompiledDfa, Label, Nfa};
+use super::nfa_dfa::{determinize, determinize_with_restart, minimize, CompiledDfa, Label, Nfa, NOT_ACCEPTING};
 use super::pattern::{RegexAst, compile_pattern};
 use crate::grammar::{Cfg, Terminal, TerminalIndex, TerminalKind, TerminalRole};
 
@@ -222,6 +227,48 @@ fn build_block_comment(
     Ok(s_start)
 }
 
+/// Verifies that every user terminal can actually be tokenized. Scanning is
+/// longest-match with the lowest terminal index winning ties, so a terminal
+/// whose language is fully shadowed by an overlapping pattern (e.g.
+/// `/[0-9]/` next to `/[0-9]+/`) never produces a token — the grammar could
+/// then never parse, and the failure would only surface at runtime as a
+/// confusing lookahead error. Reject such terminals at generation time.
+fn verify_terminals_reachable(scanner: &CompiledScanner, cfg: &Cfg) -> Result<()> {
+    let mut accepted: BTreeSet<TerminalIndex> = BTreeSet::new();
+    for dfa in &scanner.dfas {
+        for &a in &dfa.accept {
+            if a != NOT_ACCEPTING {
+                accepted.insert(a as TerminalIndex);
+            }
+        }
+    }
+
+    for (idx, terminal) in cfg.terminals.iter().enumerate() {
+        if terminal.role != TerminalRole::User || terminal.patterns.is_empty() {
+            continue;
+        }
+        if !accepted.contains(&(idx as TerminalIndex)) {
+            let name = if terminal.name.is_empty() {
+                format!("pattern '{}'", terminal.patterns.join("|"))
+            } else {
+                format!(
+                    "'{}' with pattern '{}'",
+                    terminal.name,
+                    terminal.patterns.join("|")
+                )
+            };
+            bail!(
+                "terminal {name} can never match: longest-match scanning with \
+                 lowest-index tie-breaking lets an overlapping terminal pattern \
+                 always win — declare the shadowing pattern first or restructure \
+                 the two patterns so they do not overlap"
+            );
+        }
+    }
+
+    Ok(())
+}
+
 /// Compiles the scanner of a grammar: character classes, one DFA per
 /// scanner state, switches and skip lists.
 pub fn compile_scanner(cfg: &Cfg) -> Result<CompiledScanner> {
@@ -279,12 +326,18 @@ pub fn compile_scanner(cfg: &Cfg) -> Result<CompiledScanner> {
         .map(|state| state.skip.clone())
         .collect();
 
-    Ok(CompiledScanner {
+    let scanner = CompiledScanner {
         dfas,
         switches,
         skip_tokens_by_state,
         class_set,
-    })
+    };
+
+    // 5. Reject terminals that can never be tokenized (fully shadowed by an
+    //    overlapping pattern).
+    verify_terminals_reachable(&scanner, cfg)?;
+
+    Ok(scanner)
 }
 
 /// Resolves a scanner state name to its index.
@@ -378,6 +431,30 @@ mod tests {
             .accept
             .iter()
             .any(|&a| a >= FIRST_USER_TERMINAL as i32));
+    }
+
+    #[test]
+    fn test_shadowed_terminal_rejected() {
+        // `/[0-9]+/` (declared first, lower index) shadows `/[0-9]/` under
+        // longest-match scanning: the second terminal can never be emitted.
+        let cfg = cfg_of("%start S\n%%\nS: A B;\nA: /[0-9]+/;\nB: /[0-9]/;\n");
+        let err = compile_scanner(&cfg).unwrap_err();
+        assert!(err.to_string().contains("can never match"), "{err}");
+    }
+
+    #[test]
+    fn test_disjoint_terminals_accepted() {
+        // Disjoint character classes must not trip the shadowing check.
+        let cfg = cfg_of("%start S\n%%\nS: Word Plus Number;\nWord: /[a-z]+/; Plus: '+'; Number: /[0-9]+/;\n");
+        compile_scanner(&cfg).expect("disjoint terminals should compile");
+    }
+
+    #[test]
+    fn test_identical_patterns_deduplicated() {
+        // Two non-terminals sharing one pattern must stay compilable (the
+        // transform deduplicates identical patterns into one terminal).
+        let cfg = cfg_of("%start S\n%%\nS: X Y;\nX: /[0-9]/; Y: /[0-9]/;\n");
+        compile_scanner(&cfg).expect("identical patterns should compile");
     }
 
     #[test]
