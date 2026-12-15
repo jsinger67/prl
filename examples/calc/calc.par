@@ -1,0 +1,5 @@
+%start S
+%line_comment "//"
+%%
+S: Num '+' S | Num;
+Num: /[0-9]+/;

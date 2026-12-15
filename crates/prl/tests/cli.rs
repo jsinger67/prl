@@ -1,0 +1,87 @@
+//! Integration test for the `prl` CLI: grammar file in, parser source out.
+
+use std::path::Path;
+use std::process::Command;
+
+const GRAMMAR: &str = "%start S\n%%\nS: Num '+' S | Num;\nNum: /[0-9]+/;\n";
+
+/// Runs the CLI binary on a grammar file and returns the generated source.
+fn run_cli(dir: &Path) -> String {
+    let grammar_path = dir.join("test.par");
+    std::fs::write(&grammar_path, GRAMMAR).expect("write grammar");
+    let parser_path = dir.join("test_parser.rs");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args([
+            "-f",
+            grammar_path.to_str().unwrap(),
+            "-p",
+            parser_path.to_str().unwrap(),
+        ])
+        .output()
+        .expect("run prl CLI");
+
+    assert!(
+        output.status.success(),
+        "CLI failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    std::fs::read_to_string(&parser_path).expect("read generated parser")
+}
+
+#[test]
+fn cli_generates_parser_source() {
+    let dir = std::env::temp_dir().join("prl_cli_test");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    let source = run_cli(&dir);
+
+    // The generated file is complete and self-contained.
+    assert!(source.contains("pub fn classify(c: char) -> u32"));
+    assert!(source.contains("static SCANNER_DFA_0: ScannerDfa"));
+    assert!(source.contains("static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &["));
+    assert!(source.contains("pub struct Parser"));
+    assert_eq!(source.matches("RtProduction {").count(), 3);
+
+    // Default output path derives from the grammar stem (in the CWD).
+    let default_path = dir.join("another.par");
+    std::fs::write(&default_path, GRAMMAR).expect("write second grammar");
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args(["-f", "another.par"])
+        .current_dir(&dir) // the default output lands in the CWD
+        .output()
+        .expect("run prl CLI without -p");
+    assert!(output.status.success());
+    assert!(dir.join("another_parser.rs").exists());
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn cli_reports_missing_grammar() {
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args(["-f", "does_not_exist.par"])
+        .output()
+        .expect("run prl CLI");
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("cannot read grammar"));
+}
+
+#[test]
+fn cli_reports_grammar_errors() {
+    let dir = std::env::temp_dir().join("prl_cli_test_err");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    let path = dir.join("broken.par");
+    std::fs::write(&path, "not a grammar at all").expect("write broken grammar");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args(["-f", path.to_str().unwrap()])
+        .output()
+        .expect("run prl CLI on broken grammar");
+
+    assert!(!output.status.success());
+    let _ = std::fs::remove_dir_all(&dir);
+}

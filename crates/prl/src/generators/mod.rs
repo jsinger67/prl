@@ -90,7 +90,9 @@ fn emit_header(out: &mut String) {
          //! Baked-in grammar tables for an LL(k) predictive parser driven by\n\
          //! `prl_runtime`. User semantic actions implement `UserActionsTrait`\n\
          //! and are passed to [`Parser::parse`].\n\n\
-         #![allow(dead_code, unused_imports)]\n\n",
+         #![allow(dead_code, unused_imports)]\n\
+         // Style lints do not apply to machine-generated tables.\n\
+         #![allow(clippy::all)]\n\n",
     );
 }
 
@@ -165,14 +167,14 @@ fn emit_scanner_tables(out: &mut String, cfg: &Cfg, scanner: &CompiledScanner) {
         // `ScannerDfa` is `Copy`, so the aggregate array holds values.
         .map(|(i, _)| format!("SCANNER_DFA_{i}"))
         .collect();
-    let _ = write!(out, "static SCANNER_DFAS: &[ScannerDfa] = &[\n");
+    let _ = writeln!(out, "static SCANNER_DFAS: &[ScannerDfa] = &[");
     for e in &entries {
         out.push_str(&format!("    {e},\n"));
     }
     out.push_str("];\n\n");
 
     // Terminal-triggered switches, one inner array per scanner state.
-    let _ = write!(out, "static SWITCHES: &[&[ScannerSwitch]] = &[\n");
+    let _ = writeln!(out, "static SWITCHES: &[&[ScannerSwitch]] = &[");
     for state_switches in &scanner.switches {
         if state_switches.is_empty() {
             out.push_str("    &[],\n");
@@ -198,7 +200,7 @@ fn emit_scanner_tables(out: &mut String, cfg: &Cfg, scanner: &CompiledScanner) {
     out.push_str("];\n\n");
 
     // Skip-token lists per scanner state.
-    let _ = write!(out, "static SKIP_TOKENS_BY_STATE: &[&[TerminalIndex]] = &[\n");
+    let _ = writeln!(out, "static SKIP_TOKENS_BY_STATE: &[&[TerminalIndex]] = &[");
     for skips in &scanner.skip_tokens_by_state {
         if skips.is_empty() {
             out.push_str("    &[],\n");
@@ -219,7 +221,7 @@ fn emit_lookahead_tables(
 ) {
     out.push_str("/// Lookahead DFAs, one per non-terminal (indexed by non-terminal index).\n");
     let mut entries: Vec<String> = Vec::new();
-    for (_, dfa) in lookahead {
+    for dfa in lookahead.values() {
         let trans: Vec<String> = dfa
             .transitions
             .iter()
@@ -245,7 +247,7 @@ fn emit_lookahead_tables(
             dfa.states[0].prod_num, dfa.k
         ));
     }
-    let _ = write!(out, "static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[\n");
+    let _ = writeln!(out, "static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[");
     for e in &entries {
         let indented: Vec<String> = e.split('\n').map(|l| format!("    {l}")).collect();
         out.push_str(&format!("{},\n", indented.join("\n")));
@@ -284,9 +286,9 @@ fn emit_production_table(out: &mut String, cfg: &Cfg) {
             .collect();
         let push = production.attribute == Some(ProdAttribute::VecPush);
         if syms.is_empty() {
-            let _ = write!(
+            let _ = writeln!(
                 out,
-                "    RtProduction {{ lhs: {}, production: &[], is_push_production: {push} }},\n",
+                "    RtProduction {{ lhs: {}, production: &[], is_push_production: {push} }},",
                 production.lhs
             );
         } else {
@@ -304,7 +306,7 @@ fn emit_production_table(out: &mut String, cfg: &Cfg) {
 /// Terminal and non-terminal name tables. Anonymous terminals (empty names)
 /// get a synthesized identifier so error messages stay readable.
 fn emit_name_tables(out: &mut String, cfg: &Cfg) {
-    let _ = write!(out, "static TERMINAL_NAMES: &[&str] = &[\n");
+    let _ = writeln!(out, "static TERMINAL_NAMES: &[&str] = &[");
     for terminal in &cfg.terminals {
         let name = if terminal.name.is_empty() {
             synth_terminal_name(&terminal.patterns.join("|"))
@@ -315,7 +317,7 @@ fn emit_name_tables(out: &mut String, cfg: &Cfg) {
     }
     out.push_str("];\n\n");
 
-    let _ = write!(out, "static NON_TERMINAL_NAMES: &[&str] = &[\n");
+    let _ = writeln!(out, "static NON_TERMINAL_NAMES: &[&str] = &[");
     for nt in &cfg.nonterminals {
         out.push_str(&format!("    \"{}\",\n", nt.name));
     }
