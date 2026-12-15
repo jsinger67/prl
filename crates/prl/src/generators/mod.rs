@@ -27,7 +27,7 @@ use std::fmt::Write as _;
 use anyhow::{bail, Result};
 
 use crate::analysis::lookahead_dfa::LookaheadDFA;
-use crate::grammar::{Cfg, ProdAttribute, Symbol};
+use crate::grammar::{Cfg, ProdAttribute, Symbol, TerminalKind};
 use crate::scanner::{compile_scanner, CompiledScanner};
 
 /// Which parser runtime the generated source drives.
@@ -517,15 +517,37 @@ fn emit_lalr_parser_struct(out: &mut String) {
     );
 }
 
-/// Terminal and non-terminal name tables. Anonymous terminals (empty names)
-/// get a synthesized identifier so error messages stay readable.
+/// Terminal and non-terminal name tables. Anonymous terminals get a readable
+/// display name: literals are shown quoted (`'+'`), regex patterns verbatim
+/// (`/[0-9]+/`) as long as they stay short, and anything else falls back to
+/// the synthesized identifier (used for error messages and tree rendering).
 fn emit_name_tables(out: &mut String, cfg: &Cfg) {
     let _ = writeln!(out, "static TERMINAL_NAMES: &[&str] = &[");
     for terminal in &cfg.terminals {
-        let name = if terminal.name.is_empty() {
-            synth_terminal_name(&terminal.patterns.join("|"))
-        } else {
+        let name = if !terminal.name.is_empty() {
             terminal.name.clone()
+        } else {
+            let literal = terminal.patterns.join("|");
+            let display = match terminal.kind {
+                // A `'...'` literal: show it quoted with single quotes.
+                TerminalKind::Raw => {
+                    let escaped = literal.replace('\'', "\\'");
+                    format!("'{escaped}'")
+                }
+                // Regex-ish patterns stay readable when they are short.
+                _ if !literal.is_empty() && literal.len() <= 40 && !literal.contains('"') => {
+                    literal.clone()
+                }
+                _ => synth_terminal_name(&literal),
+            };
+            // The display name must stay safe inside a generated string
+            // literal and be readable: empty names (auto terminals without
+            // patterns) fall back to the synthesized identifier.
+            if display.is_empty() || display.contains('"') {
+                synth_terminal_name(&literal)
+            } else {
+                display
+            }
         };
         out.push_str(&format!("    \"{name}\",\n"));
     }
@@ -612,17 +634,20 @@ mod tests {
     fn test_terminal_names_cover_all_terminals() {
         let cfg = cfg_of(CALC);
         let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
-        // The name table has exactly one entry per terminal.
+        // The name table has exactly one entry per terminal; each entry is
+        // its own quoted line (display names may contain quotes-like chars).
         let start = source.find("static TERMINAL_NAMES").expect("table present");
         let end = source[start..].find("];").expect("table closed") + start;
-        let names: Vec<&str> = source[start..end]
-            .split('"')
-            .skip(1) // the first fragment is the declaration prefix, not a name
-            .filter(|p| p.chars().any(|c| c.is_alphanumeric()))
+        let entries: Vec<&str> = source[start..end]
+            .lines()
+            .skip(1) // the declaration line itself
+            .map(|l| l.trim().trim_end_matches(','))
+            .filter(|l| l.starts_with('"'))
             .collect();
-        assert_eq!(names.len(), cfg.terminals.len());
-        // The declared terminal keeps its name; the inline '+' is synthesized.
-        assert!(names.contains(&"T"));
+        assert_eq!(entries.len(), cfg.terminals.len());
+        // The declared terminal keeps its name; the inline '+' is shown quoted.
+        assert!(entries.contains(&"\"T\""));
+        assert!(entries.contains(&"\"'+'\""));
     }
 
     #[test]
@@ -663,6 +688,16 @@ mod tests {
         let options = GeneratorOptions { kind: ParserKind::LALR, ..Default::default() };
         let source = generate_parser_source(&cfg, &options).unwrap();
         assert!(source.contains("shift-reduce conflict"), "{source}");
+    }
+
+    #[test]
+    fn test_anonymous_terminal_display_names() {
+        // Inline literals (no own identifier production) render quoted;
+        // pattern productions keep their declared name.
+        let cfg = cfg_of("%start S\n%%\nS: '+' Num;\nNum: /[0-9]+/;\n");
+        let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+        assert!(source.contains("\"'+'\""), "literal display name missing");
+        assert!(source.contains("\"Num\""), "named terminal kept");
     }
 
     #[test]

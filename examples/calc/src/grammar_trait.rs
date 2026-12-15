@@ -19,7 +19,7 @@ use prl_runtime::token::Token;
 // ---------------------------------------------------------------------------
 
 ///
-/// Type derived for non-terminal 'Calc'
+/// Type derived for the grammar production
 ///
 #[derive(Debug)]
 pub struct Calc<'t> {
@@ -32,7 +32,7 @@ pub struct Calc<'t> {
 }
 
 ///
-/// Type derived for non-terminal 'Term'
+/// Type derived for the grammar production
 ///
 #[derive(Debug)]
 pub struct Term<'t> {
@@ -45,7 +45,7 @@ pub struct Term<'t> {
 }
 
 ///
-/// Type derived for non-terminal 'Factor'
+/// Type derived for the grammar production
 ///
 #[derive(Debug)]
 pub struct Factor<'t> {
@@ -56,7 +56,7 @@ pub struct Factor<'t> {
 }
 
 ///
-/// Type derived for non-terminal 'Number'
+/// Type derived for the grammar production
 ///
 #[derive(Debug)]
 pub struct Number<'t> {
@@ -67,7 +67,7 @@ pub struct Number<'t> {
 }
 
 ///
-/// Type derived for non-terminal 'CalcList'
+/// Type derived for the grammar production
 ///
 #[derive(Debug)]
 pub struct CalcList<'t> {
@@ -80,7 +80,7 @@ pub struct CalcList<'t> {
 }
 
 ///
-/// Type derived for non-terminal 'TermList'
+/// Type derived for the grammar production
 ///
 #[derive(Debug)]
 pub struct TermList<'t> {

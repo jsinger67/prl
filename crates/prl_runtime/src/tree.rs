@@ -52,6 +52,8 @@ pub struct Tree {
     pub nodes: Vec<Node>,
     /// Terminal names for rendering.
     terminal_names: Vec<String>,
+    /// Non-terminal names for rendering (indexed by non-terminal index).
+    non_terminal_names: Vec<String>,
 }
 
 impl Tree {
@@ -72,6 +74,11 @@ impl Tree {
     /// Sets the terminal names used when rendering the tree.
     pub fn set_terminal_names(&mut self, names: Vec<String>) {
         self.terminal_names = names;
+    }
+
+    /// Sets the non-terminal names used when rendering the tree.
+    pub fn set_non_terminal_names(&mut self, names: Vec<String>) {
+        self.non_terminal_names = names;
     }
 
     /// Appends a node and returns its index.
@@ -134,9 +141,18 @@ impl Tree {
                 out.push('\n');
             }
             NodeKind::NonTerminal => {
-                out.push_str("<non-terminal ");
-                out.push_str(&node.symbol.to_string());
-                out.push_str(">\n");
+                match self
+                    .non_terminal_names
+                    .get(node.symbol as usize)
+                {
+                    Some(name) => out.push_str(name),
+                    None => {
+                        out.push_str("<non-terminal ");
+                        out.push_str(&node.symbol.to_string());
+                        out.push('>');
+                    }
+                }
+                out.push('\n');
             }
         }
         let mut child = node.first_child;
@@ -202,6 +218,11 @@ impl TreeBuilder {
             open: vec![0],
             last_number: 0,
         }
+    }
+
+    /// Sets the non-terminal names used when rendering the tree.
+    pub fn set_non_terminal_names(&mut self, names: Vec<String>) {
+        self.tree.set_non_terminal_names(names);
     }
 
     /// Opens a non-terminal node for the production being expanded.

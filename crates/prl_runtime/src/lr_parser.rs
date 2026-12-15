@@ -187,6 +187,12 @@ impl LRParser {
                 .map(|name| (*name).to_string())
                 .collect(),
         );
+        tree.set_non_terminal_names(
+            self.non_terminal_names
+                .iter()
+                .map(|name| (*name).to_string())
+                .collect(),
+        );
         Ok(tree)
     }
 

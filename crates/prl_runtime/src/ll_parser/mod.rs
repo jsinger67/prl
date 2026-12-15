@@ -136,9 +136,15 @@ impl<'t> LLKParser<'t> {
             parse_tree_stack: Vec::new(),
             production_depth: 0,
             max_parsing_depth,
-            tree_builder: TreeBuilder::new(
-                terminal_names.iter().map(|s| (*s).to_string()).collect(),
-            ),
+            tree_builder: {
+                let mut builder = TreeBuilder::new(
+                    terminal_names.iter().map(|s| (*s).to_string()).collect(),
+                );
+                builder.set_non_terminal_names(
+                    non_terminal_names.iter().map(|s| (*s).to_string()).collect(),
+                );
+                builder
+            },
         }
     }
 
