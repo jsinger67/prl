@@ -1,5 +1,13 @@
-%start S
+%start Calc
+%nt_type Number = i64
 %line_comment "//"
 %%
-S: Num '+' S | Num;
-Num: /[0-9]+/;
+
+// A sum of products: multiplication binds tighter than addition.
+Calc: Term { '+'@plus_op Term };
+
+Term: Factor { '*'@mult_op Factor };
+
+Factor: Number;
+
+Number: /[0-9]+/@value;

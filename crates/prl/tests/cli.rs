@@ -70,6 +70,44 @@ fn cli_reports_missing_grammar() {
 }
 
 #[test]
+fn cli_generates_grammar_trait() {
+    let dir = std::env::temp_dir().join("prl_cli_trait_test");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    let grammar_path = dir.join("test.par");
+    std::fs::write(
+        &grammar_path,
+        "%start Calc\n%nt_type Number = i64\n%%\nCalc: Number;\nNumber: /[0-9]+/;\n",
+    )
+    .expect("write grammar");
+
+    let run = |trait_name: Option<&str>| -> String {
+        let mut cmd = Command::new(env!("CARGO_BIN_EXE_prl"));
+        cmd.args(["-f", grammar_path.to_str().unwrap()])
+            .args(["-p", dir.join("test_parser.rs").to_str().unwrap()])
+            .args(["-a", dir.join("test_trait.rs").to_str().unwrap()]);
+        if let Some(name) = trait_name {
+            cmd.arg("-t").arg(name);
+        }
+        let output = cmd.output().expect("run prl CLI");
+        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        std::fs::read_to_string(dir.join("test_trait.rs")).expect("read trait file")
+    };
+
+    // Default trait base name: PascalCase of the grammar stem ("test" → Test).
+    let source = run(None);
+    assert!(source.contains("pub trait TestGrammarTrait"));
+    assert!(source.contains("TestGrammarAuto"));
+
+    // Explicit -t overrides the base name.
+    let source = run(Some("Expr"));
+    assert!(source.contains("pub trait ExprGrammarTrait"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn cli_reports_grammar_errors() {
     let dir = std::env::temp_dir().join("prl_cli_test_err");
     let _ = std::fs::remove_dir_all(&dir);

@@ -2,7 +2,8 @@
 //!
 //! Reads a `.par` grammar file and writes an LL(k) parser source file that
 //! is self-contained (all grammar tables baked in) and depends only on
-//! `prl_runtime`.
+//! `prl_runtime`. With `-a`, also writes the semantic-action grammar trait
+//! (AST struct types, user hook trait, auto adapter).
 
 use std::path::{Path, PathBuf};
 
@@ -22,6 +23,16 @@ struct Args {
     #[arg(short = 'p', long)]
     parser: Option<PathBuf>,
 
+    /// Write the semantic-action grammar trait (AST types, user hook trait
+    /// and auto adapter) to this path.
+    #[arg(short = 'a', long)]
+    actions: Option<PathBuf>,
+
+    /// Base name of the generated trait/adapter types (`{Base}GrammarTrait`,
+    /// `{Base}GrammarAuto`). Defaults to the PascalCase grammar file stem.
+    #[arg(short = 't', long)]
+    trait_name: Option<String>,
+
     /// Maximum lookahead used during analysis (FIRST/FOLLOW k-tuples).
     /// The baked-in parsers' token streams use the actual per-non-terminal
     /// limit, which never exceeds this value.
@@ -31,12 +42,24 @@ struct Args {
 
 fn main() -> Result<()> {
     let args = Args::parse();
-    run(&args.file, args.parser.as_deref(), args.lookahead)?;
+    run(
+        &args.file,
+        args.parser.as_deref(),
+        args.actions.as_deref(),
+        args.trait_name.as_deref(),
+        args.lookahead,
+    )?;
     Ok(())
 }
 
 /// The CLI backend (plain helper; exercised through the binary in tests).
-fn run(grammar_path: &Path, parser_path: Option<&Path>, max_k: usize) -> Result<()> {
+fn run(
+    grammar_path: &Path,
+    parser_path: Option<&Path>,
+    actions_path: Option<&Path>,
+    trait_name: Option<&str>,
+    max_k: usize,
+) -> Result<()> {
     let grammar_src = std::fs::read_to_string(grammar_path)
         .with_context(|| format!("cannot read grammar '{}'", grammar_path.display()))?;
 
@@ -54,10 +77,7 @@ fn run(grammar_path: &Path, parser_path: Option<&Path>, max_k: usize) -> Result<
     let out_path: PathBuf = match parser_path {
         Some(p) => p.to_path_buf(),
         None => {
-            let stem = grammar_path
-                .file_stem()
-                .and_then(|s| s.to_str())
-                .unwrap_or("grammar");
+            let stem = grammar_stem(grammar_path);
             PathBuf::from(format!("{stem}_parser.rs"))
         }
     };
@@ -65,11 +85,37 @@ fn run(grammar_path: &Path, parser_path: Option<&Path>, max_k: usize) -> Result<
     std::fs::write(&out_path, source)
         .with_context(|| format!("cannot write parser '{}'", out_path.display()))?;
 
-    println!(
+    let mut summary = format!(
         "Generated {} for grammar '{}' ({} productions).",
         out_path.display(),
         grammar_path.display(),
         cfg.productions.len()
     );
+
+    if let Some(actions_out) = actions_path {
+        let base = trait_name.map(String::from).unwrap_or_else(|| {
+            prl::generators::grammar_trait::pascal_case(&grammar_stem(grammar_path))
+        });
+        let trait_source = prl::generators::grammar_trait::generate_grammar_trait_source(
+            &cfg,
+            &base,
+        )
+        .context("grammar trait generation failed")?;
+        std::fs::write(actions_out, trait_source)
+            .with_context(|| format!("cannot write trait '{}'", actions_out.display()))?;
+        summary.push_str(&format!(
+            " Generated {} (trait '{base}'GrammarTrait).",
+            actions_out.display()
+        ));
+    }
+
+    println!("{summary}");
     Ok(())
+}
+
+fn grammar_stem(path: &Path) -> String {
+    path.file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("grammar")
+        .to_string()
 }
