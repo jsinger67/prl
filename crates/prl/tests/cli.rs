@@ -60,6 +60,46 @@ fn cli_generates_parser_source() {
 }
 
 #[test]
+fn cli_generates_lalr_parser() {
+    let dir = std::env::temp_dir().join("prl_cli_lalr_test");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    let grammar_path = dir.join("test.par");
+    std::fs::write(&grammar_path, GRAMMAR).expect("write grammar");
+    let parser_path = dir.join("lalr_parser.rs");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args([
+            "-f",
+            grammar_path.to_str().unwrap(),
+            "-p",
+            parser_path.to_str().unwrap(),
+            "-l",
+        ])
+        .output()
+        .expect("run prl CLI with -l");
+
+    assert!(
+        output.status.success(),
+        "CLI failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        String::from_utf8_lossy(&output.stdout).contains("LALR(1) parser"),
+        "summary should name the LALR(1) kind"
+    );
+
+    let source = std::fs::read_to_string(&parser_path).expect("read LALR parser");
+    assert!(source.contains("static PARSE_TABLE: LRParseTable"));
+    assert!(source.contains("LRParser::new"));
+    // The LALR kind emits no LL(k) lookahead tables.
+    assert!(!source.contains("LOOKAHEAD_AUTOMATA"));
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn cli_reports_missing_grammar() {
     let output = Command::new(env!("CARGO_BIN_EXE_prl"))
         .args(["-f", "does_not_exist.par"])

@@ -1,18 +1,19 @@
 //! `prl` — the command-line interface of the prl parser generator.
 //!
-//! Reads a `.par` grammar file and writes an LL(k) parser source file that
-//! is self-contained (all grammar tables baked in) and depends only on
-//! `prl_runtime`. With `-a`, also writes the semantic-action grammar trait
-//! (AST struct types, user hook trait, auto adapter).
+//! Reads a `.par` grammar file and writes a self-contained parser source file
+//! (all grammar tables baked in, depends only on `prl_runtime`). By default
+//! an LL(k) parser is generated; `-l` generates an LALR(1) parser instead.
+//! With `-a`, also writes the semantic-action grammar trait (AST struct types,
+//! user hook trait, auto adapter) — the same trait file works with both kinds.
 
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context, Result};
 use clap::Parser;
 
-/// Generate an LL(k) parser from a prl grammar file.
+/// Generate a parser from a prl grammar file.
 #[derive(Parser)]
-#[command(version, about = "prl — an LL(k) parser generator for Rust")]
+#[command(version, about = "prl — an LL(k)/LALR(1) parser generator for Rust")]
 struct Args {
     /// Input grammar file (`.par`).
     #[arg(short, long)]
@@ -22,6 +23,10 @@ struct Args {
     /// in the current directory.
     #[arg(short = 'p', long)]
     parser: Option<PathBuf>,
+
+    /// Generate an LALR(1) parse-table parser instead of the default LL(k).
+    #[arg(short = 'l', long)]
+    lalr: bool,
 
     /// Write the semantic-action grammar trait (AST types, user hook trait
     /// and auto adapter) to this path.
@@ -33,8 +38,8 @@ struct Args {
     #[arg(short = 't', long)]
     trait_name: Option<String>,
 
-    /// Maximum lookahead used during analysis (FIRST/FOLLOW k-tuples).
-    /// The baked-in parsers' token streams use the actual per-non-terminal
+    /// Maximum lookahead used during analysis (FIRST/FOLLOW k-tuples); LL(k)
+    /// only. The baked-in parsers' token streams use the actual per-non-terminal
     /// limit, which never exceeds this value.
     #[arg(short = 'k', long, default_value_t = 5)]
     lookahead: usize,
@@ -47,6 +52,7 @@ fn main() -> Result<()> {
         args.parser.as_deref(),
         args.actions.as_deref(),
         args.trait_name.as_deref(),
+        args.lalr,
         args.lookahead,
     )?;
     Ok(())
@@ -58,6 +64,7 @@ fn run(
     parser_path: Option<&Path>,
     actions_path: Option<&Path>,
     trait_name: Option<&str>,
+    lalr: bool,
     max_k: usize,
 ) -> Result<()> {
     let grammar_src = std::fs::read_to_string(grammar_path)
@@ -68,9 +75,14 @@ fn run(
     let cfg = prl::grammar::transform::build_cfg(&grammar)
         .context("grammar transformation failed")?;
 
+    let kind = if lalr {
+        prl::generators::ParserKind::LALR
+    } else {
+        prl::generators::ParserKind::LLK
+    };
     let source = prl::generators::generate_parser_source(
         &cfg,
-        &prl::generators::GeneratorOptions { max_k },
+        &prl::generators::GeneratorOptions { kind, max_k },
     )
     .context("parser generation failed")?;
 
@@ -86,10 +98,11 @@ fn run(
         .with_context(|| format!("cannot write parser '{}'", out_path.display()))?;
 
     let mut summary = format!(
-        "Generated {} for grammar '{}' ({} productions).",
+        "Generated {} for grammar '{}' ({} productions, {} parser).",
         out_path.display(),
         grammar_path.display(),
-        cfg.productions.len()
+        cfg.productions.len(),
+        if lalr { "LALR(1)" } else { "LL(k)" }
     );
 
     if let Some(actions_out) = actions_path {
