@@ -200,8 +200,11 @@ fn emit_classify(out: &mut String, scanner: &CompiledScanner) {
 }
 
 /// One `ScannerDfa` static per scanner state plus the aggregate array, the
-/// switch table and the skip-token lists.
+/// switch table and the skip-token lists. The transition tables use a short
+/// `MAX` alias for the dead-state sentinel: with the long literal rustfmt
+/// needs many more lines to lay out the arrays.
 fn emit_scanner_tables(out: &mut String, cfg: &Cfg, scanner: &CompiledScanner) {
+    let _ = write!(out, "const MAX: u32 = u32::MAX;\n\n");
     for (i, dfa) in scanner.dfas.iter().enumerate() {
         let _ = write!(
             out,
@@ -217,7 +220,7 @@ fn emit_scanner_tables(out: &mut String, cfg: &Cfg, scanner: &CompiledScanner) {
                 .iter()
                 .map(|t| {
                     if *t == u32::MAX {
-                        "u32::MAX".to_string()
+                        "MAX".to_string()
                     } else {
                         t.to_string()
                     }
@@ -636,6 +639,15 @@ mod tests {
         assert!(source.contains("static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &["));
         assert!(source.contains("static PRODUCTIONS: &[RtProduction] = &["));
         assert!(source.contains("pub struct Parser"));
+
+        // The dead-state sentinel goes through a short constant so the
+        // transition tables stay compact under rustfmt.
+        assert!(source.contains("const MAX: u32 = u32::MAX;"));
+        assert_eq!(
+            source.matches("u32::MAX").count(),
+            1,
+            "transition tables should reference MAX, not the literal"
+        );
 
         // One production entry per CFG production.
         let prod_count = source.matches("RtProduction {").count();
