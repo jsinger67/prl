@@ -113,27 +113,27 @@ pub enum ASTType<'t> {
 
 pub trait CalcGrammarTrait<'t> {
     /// Semantic action for non-terminal 'Calc'
-fn calc(&mut self, _arg: &Calc<'t>) -> Result<()> {
+    fn calc(&mut self, _arg: &Calc<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Term'
-fn term(&mut self, _arg: &Term<'t>) -> Result<()> {
+    fn term(&mut self, _arg: &Term<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Factor'
-fn factor(&mut self, _arg: &Factor<'t>) -> Result<()> {
+    fn factor(&mut self, _arg: &Factor<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Number'
-fn number(&mut self, _arg: &Number<'t>) -> Result<()> {
+    fn number(&mut self, _arg: &Number<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Comment tokens (skipped by the parser); override to collect them.
-fn on_comment(&mut self, _token: Token<'t>) {}
+    fn on_comment(&mut self, _token: Token<'t>) {}
 }
 
 // ---------------------------------------------------------------------------
@@ -141,172 +141,196 @@ fn on_comment(&mut self, _token: Token<'t>) {}
 // ---------------------------------------------------------------------------
 
 pub struct CalcGrammarAuto<'t, 'u> {
-/// The user's grammar implementation.
-user_grammar: &'u mut dyn CalcGrammarTrait<'t>,
-/// Completed production nodes awaiting consumption by their parent.
-item_stack: Vec<ASTType<'t>>,
+    /// The user's grammar implementation.
+    user_grammar: &'u mut dyn CalcGrammarTrait<'t>,
+    /// Completed production nodes awaiting consumption by their parent.
+    item_stack: Vec<ASTType<'t>>,
 }
 
 impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
-/// Wrap a user grammar implementation.
-pub fn new(user_grammar: &'u mut dyn CalcGrammarTrait<'t>) -> Self {
-Self { user_grammar, item_stack: Vec::new() }
-}
+    /// Wrap a user grammar implementation.
+    pub fn new(user_grammar: &'u mut dyn CalcGrammarTrait<'t>) -> Self {
+        Self {
+            user_grammar,
+            item_stack: Vec::new(),
+        }
+    }
 
     /// Pops a `Calc` node from the item stack.
-fn pop_calc(&mut self) -> Result<Calc<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Calc(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Calc' node")
-)),
-}
-}
+    fn pop_calc(&mut self) -> Result<Calc<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Calc(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Calc' node"
+            ))),
+        }
+    }
 
     /// Pops a `Term` node from the item stack.
-fn pop_term(&mut self) -> Result<Term<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Term(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Term' node")
-)),
-}
-}
+    fn pop_term(&mut self) -> Result<Term<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Term(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Term' node"
+            ))),
+        }
+    }
 
     /// Pops a `Factor` node from the item stack.
-fn pop_factor(&mut self) -> Result<Factor<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Factor(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Factor' node")
-)),
-}
-}
+    fn pop_factor(&mut self) -> Result<Factor<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Factor(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Factor' node"
+            ))),
+        }
+    }
 
     /// Pops a `Number` node from the item stack.
-fn pop_number(&mut self) -> Result<Number<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Number(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Number' node")
-)),
-}
-}
+    fn pop_number(&mut self) -> Result<Number<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Number(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Number' node"
+            ))),
+        }
+    }
 
     /// Pops a `CalcList` node from the item stack.
-fn pop_calc_list(&mut self) -> Result<Vec<CalcList<'t>>> {
-match self.item_stack.pop() {
-Some(ASTType::CalcList(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'CalcList' node")
-)),
-}
-}
+    fn pop_calc_list(&mut self) -> Result<Vec<CalcList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::CalcList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'CalcList' node"
+            ))),
+        }
+    }
 
     /// Pops a `TermList` node from the item stack.
-fn pop_term_list(&mut self) -> Result<Vec<TermList<'t>>> {
-match self.item_stack.pop() {
-Some(ASTType::TermList(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'TermList' node")
-)),
-}
-}
+    fn pop_term_list(&mut self) -> Result<Vec<TermList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::TermList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'TermList' node"
+            ))),
+        }
+    }
 
     /// Extracts terminal child `index` as a token.
-fn token_at<'x>(children: &[ParseTreeType<'x>], index: usize) -> Result<Token<'x>> {
-match children.get(index) {
-Some(ParseTreeType::T(token)) => Ok(token.clone()),
-_ => Err(ParserError::DataError(format!(
-"expected a terminal child at position {index}"
-)))
-}
-}
+    fn token_at<'x>(children: &[ParseTreeType<'x>], index: usize) -> Result<Token<'x>> {
+        match children.get(index) {
+            Some(ParseTreeType::T(token)) => Ok(token.clone()),
+            _ => Err(ParserError::DataError(format!(
+                "expected a terminal child at position {index}"
+            ))),
+        }
+    }
 
     /// Semantic action for `CalcList: "+" Term CalcList`.
-fn calc_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn calc_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let mut calc_list = self.pop_calc_list()?;
         let term = self.pop_term()?;
         let plus_op = Self::token_at(children, 0)?;
-        let built_item = CalcList { plus_op, term, phantom: PhantomData };
+        let built_item = CalcList {
+            plus_op,
+            term,
+            phantom: PhantomData,
+        };
         calc_list.push(built_item);
         self.item_stack.push(ASTType::CalcList(calc_list));
         Ok(())
     }
 
     /// Semantic action for `CalcList: ;`.
-fn calc_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn calc_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         self.item_stack.push(ASTType::CalcList(Vec::new()));
         Ok(())
     }
 
     /// Semantic action for `Calc: Term CalcList`.
-fn calc(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn calc(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let calc_list = self.pop_calc_list()?;
         let term = self.pop_term()?;
-        let built = Calc { term, calc_list, phantom: PhantomData };
+        let built = Calc {
+            term,
+            calc_list,
+            phantom: PhantomData,
+        };
         self.user_grammar.calc(&built)?;
         self.item_stack.push(ASTType::Calc(built));
         Ok(())
     }
 
     /// Semantic action for `TermList: "*" Factor TermList`.
-fn term_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn term_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let mut term_list = self.pop_term_list()?;
         let factor = self.pop_factor()?;
         let mult_op = Self::token_at(children, 0)?;
-        let built_item = TermList { mult_op, factor, phantom: PhantomData };
+        let built_item = TermList {
+            mult_op,
+            factor,
+            phantom: PhantomData,
+        };
         term_list.push(built_item);
         self.item_stack.push(ASTType::TermList(term_list));
         Ok(())
     }
 
     /// Semantic action for `TermList: ;`.
-fn term_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn term_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         self.item_stack.push(ASTType::TermList(Vec::new()));
         Ok(())
     }
 
     /// Semantic action for `Term: Factor TermList`.
-fn term(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn term(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let term_list = self.pop_term_list()?;
         let factor = self.pop_factor()?;
-        let built = Term { factor, term_list, phantom: PhantomData };
+        let built = Term {
+            factor,
+            term_list,
+            phantom: PhantomData,
+        };
         self.user_grammar.term(&built)?;
         self.item_stack.push(ASTType::Term(built));
         Ok(())
     }
 
     /// Semantic action for `Factor: Number`.
-fn factor(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn factor(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let number = self.pop_number()?;
-        let built = Factor { number, phantom: PhantomData };
+        let built = Factor {
+            number,
+            phantom: PhantomData,
+        };
         self.user_grammar.factor(&built)?;
         self.item_stack.push(ASTType::Factor(built));
         Ok(())
     }
 
     /// Semantic action for `Number: Number`.
-fn number(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn number(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let _value_text = Self::token_at(children, 0)?;
-        let value: i64 = _value_text.text.parse::<i64>().map_err(|e| ParserError::DataError(
-format!("terminal conversion for 'Number' failed: {e}")
-                    ))?;
-        let built = Number { value, phantom: PhantomData };
+        let value: i64 = _value_text.text.parse::<i64>().map_err(|e| {
+            ParserError::DataError(format!("terminal conversion for 'Number' failed: {e}"))
+        })?;
+        let built = Number {
+            value,
+            phantom: PhantomData,
+        };
         self.user_grammar.number(&built)?;
         self.item_stack.push(ASTType::Number(built));
         Ok(())
     }
-
 }
 
 impl<'t> UserActionsTrait<'t> for CalcGrammarAuto<'t, '_> {
     fn call_semantic_action_for_production_number(
-&mut self,
-prod_num: ProductionIndex,
-children: &[ParseTreeType<'t>],
-) -> Result<()> {
-match prod_num {
+        &mut self,
+        prod_num: ProductionIndex,
+        children: &[ParseTreeType<'t>],
+    ) -> Result<()> {
+        match prod_num {
             0 => self.calc_list_0(children),
             1 => self.calc_list_1(children),
             2 => self.calc(children),
@@ -315,9 +339,9 @@ match prod_num {
             5 => self.term(children),
             6 => self.factor(children),
             7 => self.number(children),
-            _ => Err(ParserError::DataError(
-                format!("unhandled production number {prod_num}")
-            )),
+            _ => Err(ParserError::DataError(format!(
+                "unhandled production number {prod_num}"
+            ))),
         }
     }
 

@@ -357,77 +357,77 @@ pub enum ASTType<'t> {
 
 pub trait JsonGrammarTrait<'t> {
     /// Semantic action for non-terminal 'Json'
-fn json(&mut self, _arg: &Json<'t>) -> Result<()> {
+    fn json(&mut self, _arg: &Json<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Value'
-fn value(&mut self, _arg: &Value<'t>) -> Result<()> {
+    fn value(&mut self, _arg: &Value<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Literal'
-fn literal(&mut self, _arg: &Literal<'t>) -> Result<()> {
+    fn literal(&mut self, _arg: &Literal<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'True'
-fn t_true(&mut self, _arg: &True<'t>) -> Result<()> {
+    fn t_true(&mut self, _arg: &True<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'False'
-fn t_false(&mut self, _arg: &False<'t>) -> Result<()> {
+    fn t_false(&mut self, _arg: &False<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Null'
-fn null(&mut self, _arg: &Null<'t>) -> Result<()> {
+    fn null(&mut self, _arg: &Null<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Object'
-fn object(&mut self, _arg: &Object<'t>) -> Result<()> {
+    fn object(&mut self, _arg: &Object<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Members'
-fn members(&mut self, _arg: &Members<'t>) -> Result<()> {
+    fn members(&mut self, _arg: &Members<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Item'
-fn item(&mut self, _arg: &Item<'t>) -> Result<()> {
+    fn item(&mut self, _arg: &Item<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Key'
-fn key(&mut self, _arg: &Key<'t>) -> Result<()> {
+    fn key(&mut self, _arg: &Key<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Array'
-fn array(&mut self, _arg: &Array<'t>) -> Result<()> {
+    fn array(&mut self, _arg: &Array<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Elements'
-fn elements(&mut self, _arg: &Elements<'t>) -> Result<()> {
+    fn elements(&mut self, _arg: &Elements<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Str'
-fn str(&mut self, _arg: &Str<'t>) -> Result<()> {
+    fn str(&mut self, _arg: &Str<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'Number'
-fn number(&mut self, _arg: &Number<'t>) -> Result<()> {
+    fn number(&mut self, _arg: &Number<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Comment tokens (skipped by the parser); override to collect them.
-fn on_comment(&mut self, _token: Token<'t>) {}
+    fn on_comment(&mut self, _token: Token<'t>) {}
 }
 
 // ---------------------------------------------------------------------------
@@ -435,221 +435,230 @@ fn on_comment(&mut self, _token: Token<'t>) {}
 // ---------------------------------------------------------------------------
 
 pub struct JsonGrammarAuto<'t, 'u> {
-/// The user's grammar implementation.
-user_grammar: &'u mut dyn JsonGrammarTrait<'t>,
-/// Completed production nodes awaiting consumption by their parent.
-item_stack: Vec<ASTType<'t>>,
+    /// The user's grammar implementation.
+    user_grammar: &'u mut dyn JsonGrammarTrait<'t>,
+    /// Completed production nodes awaiting consumption by their parent.
+    item_stack: Vec<ASTType<'t>>,
 }
 
 impl<'t, 'u> JsonGrammarAuto<'t, 'u> {
-/// Wrap a user grammar implementation.
-pub fn new(user_grammar: &'u mut dyn JsonGrammarTrait<'t>) -> Self {
-Self { user_grammar, item_stack: Vec::new() }
-}
+    /// Wrap a user grammar implementation.
+    pub fn new(user_grammar: &'u mut dyn JsonGrammarTrait<'t>) -> Self {
+        Self {
+            user_grammar,
+            item_stack: Vec::new(),
+        }
+    }
 
     /// Pops a `Json` node from the item stack.
-fn pop_json(&mut self) -> Result<Json<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Json(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Json' node")
-)),
-}
-}
+    fn pop_json(&mut self) -> Result<Json<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Json(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Json' node"
+            ))),
+        }
+    }
 
     /// Pops a `Value` node from the item stack.
-fn pop_value(&mut self) -> Result<Value<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Value(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Value' node")
-)),
-}
-}
+    fn pop_value(&mut self) -> Result<Value<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Value(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Value' node"
+            ))),
+        }
+    }
 
     /// Pops a `Literal` node from the item stack.
-fn pop_literal(&mut self) -> Result<Literal<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Literal(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Literal' node")
-)),
-}
-}
+    fn pop_literal(&mut self) -> Result<Literal<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Literal(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Literal' node"
+            ))),
+        }
+    }
 
     /// Pops a `True` node from the item stack.
-fn pop_t_true(&mut self) -> Result<True<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::True(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'True' node")
-)),
-}
-}
+    fn pop_t_true(&mut self) -> Result<True<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::True(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'True' node"
+            ))),
+        }
+    }
 
     /// Pops a `False` node from the item stack.
-fn pop_t_false(&mut self) -> Result<False<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::False(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'False' node")
-)),
-}
-}
+    fn pop_t_false(&mut self) -> Result<False<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::False(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'False' node"
+            ))),
+        }
+    }
 
     /// Pops a `Null` node from the item stack.
-fn pop_null(&mut self) -> Result<Null<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Null(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Null' node")
-)),
-}
-}
+    fn pop_null(&mut self) -> Result<Null<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Null(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Null' node"
+            ))),
+        }
+    }
 
     /// Pops a `Object` node from the item stack.
-fn pop_object(&mut self) -> Result<Object<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Object(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Object' node")
-)),
-}
-}
+    fn pop_object(&mut self) -> Result<Object<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Object(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Object' node"
+            ))),
+        }
+    }
 
     /// Pops a `Members` node from the item stack.
-fn pop_members(&mut self) -> Result<Members<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Members(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Members' node")
-)),
-}
-}
+    fn pop_members(&mut self) -> Result<Members<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Members(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Members' node"
+            ))),
+        }
+    }
 
     /// Pops a `Item` node from the item stack.
-fn pop_item(&mut self) -> Result<Item<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Item(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Item' node")
-)),
-}
-}
+    fn pop_item(&mut self) -> Result<Item<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Item(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Item' node"
+            ))),
+        }
+    }
 
     /// Pops a `Key` node from the item stack.
-fn pop_key(&mut self) -> Result<Key<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Key(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Key' node")
-)),
-}
-}
+    fn pop_key(&mut self) -> Result<Key<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Key(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Key' node"
+            ))),
+        }
+    }
 
     /// Pops a `Array` node from the item stack.
-fn pop_array(&mut self) -> Result<Array<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Array(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Array' node")
-)),
-}
-}
+    fn pop_array(&mut self) -> Result<Array<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Array(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Array' node"
+            ))),
+        }
+    }
 
     /// Pops a `Elements` node from the item stack.
-fn pop_elements(&mut self) -> Result<Elements<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Elements(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Elements' node")
-)),
-}
-}
+    fn pop_elements(&mut self) -> Result<Elements<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Elements(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Elements' node"
+            ))),
+        }
+    }
 
     /// Pops a `Str` node from the item stack.
-fn pop_str(&mut self) -> Result<Str<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Str(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Str' node")
-)),
-}
-}
+    fn pop_str(&mut self) -> Result<Str<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Str(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Str' node"
+            ))),
+        }
+    }
 
     /// Pops a `Number` node from the item stack.
-fn pop_number(&mut self) -> Result<Number<'t>> {
-match self.item_stack.pop() {
-Some(ASTType::Number(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'Number' node")
-)),
-}
-}
+    fn pop_number(&mut self) -> Result<Number<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Number(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Number' node"
+            ))),
+        }
+    }
 
     /// Pops a `ObjectOpt` node from the item stack.
-fn pop_object_opt(&mut self) -> Result<Option<ObjectOpt<'t>>> {
-match self.item_stack.pop() {
-Some(ASTType::ObjectOpt(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'ObjectOpt' node")
-)),
-}
-}
+    fn pop_object_opt(&mut self) -> Result<Option<ObjectOpt<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::ObjectOpt(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'ObjectOpt' node"
+            ))),
+        }
+    }
 
     /// Pops a `MembersList` node from the item stack.
-fn pop_members_list(&mut self) -> Result<Vec<MembersList<'t>>> {
-match self.item_stack.pop() {
-Some(ASTType::MembersList(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'MembersList' node")
-)),
-}
-}
+    fn pop_members_list(&mut self) -> Result<Vec<MembersList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::MembersList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'MembersList' node"
+            ))),
+        }
+    }
 
     /// Pops a `ArrayOpt` node from the item stack.
-fn pop_array_opt(&mut self) -> Result<Option<ArrayOpt<'t>>> {
-match self.item_stack.pop() {
-Some(ASTType::ArrayOpt(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'ArrayOpt' node")
-)),
-}
-}
+    fn pop_array_opt(&mut self) -> Result<Option<ArrayOpt<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::ArrayOpt(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'ArrayOpt' node"
+            ))),
+        }
+    }
 
     /// Pops a `ElementsList` node from the item stack.
-fn pop_elements_list(&mut self) -> Result<Vec<ElementsList<'t>>> {
-match self.item_stack.pop() {
-Some(ASTType::ElementsList(value)) => Ok(value),
-_ => Err(ParserError::DataError(
-format!("item stack: expected a 'ElementsList' node")
-)),
-}
-}
+    fn pop_elements_list(&mut self) -> Result<Vec<ElementsList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::ElementsList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'ElementsList' node"
+            ))),
+        }
+    }
 
     /// Extracts terminal child `index` as a token.
-fn token_at<'x>(children: &[ParseTreeType<'x>], index: usize) -> Result<Token<'x>> {
-match children.get(index) {
-Some(ParseTreeType::T(token)) => Ok(token.clone()),
-_ => Err(ParserError::DataError(format!(
-"expected a terminal child at position {index}"
-)))
-}
-}
+    fn token_at<'x>(children: &[ParseTreeType<'x>], index: usize) -> Result<Token<'x>> {
+        match children.get(index) {
+            Some(ParseTreeType::T(token)) => Ok(token.clone()),
+            _ => Err(ParserError::DataError(format!(
+                "expected a terminal child at position {index}"
+            ))),
+        }
+    }
 
     /// Semantic action for `Json: Value`.
-fn json(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn json(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let value = self.pop_value()?;
-        let built = Json { value, phantom: PhantomData };
+        let built = Json {
+            value,
+            phantom: PhantomData,
+        };
         self.user_grammar.json(&built)?;
         self.item_stack.push(ASTType::Json(built));
         Ok(())
     }
 
     /// Semantic action for `Value: Object`.
-fn value_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn value_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let object = self.pop_object()?;
-        let built = ValueObject { object: Box::new(object), phantom: PhantomData };
+        let built = ValueObject {
+            object: Box::new(object),
+            phantom: PhantomData,
+        };
         let node = Value::Object(built);
         self.user_grammar.value(&node)?;
         self.item_stack.push(ASTType::Value(node));
@@ -657,9 +666,12 @@ fn value_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
     }
 
     /// Semantic action for `Value: Array`.
-fn value_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn value_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let array = self.pop_array()?;
-        let built = ValueArray { array: Box::new(array), phantom: PhantomData };
+        let built = ValueArray {
+            array: Box::new(array),
+            phantom: PhantomData,
+        };
         let node = Value::Array(built);
         self.user_grammar.value(&node)?;
         self.item_stack.push(ASTType::Value(node));
@@ -667,9 +679,12 @@ fn value_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
     }
 
     /// Semantic action for `Value: Str`.
-fn value_2(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn value_2(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let str = self.pop_str()?;
-        let built = ValueStr { str, phantom: PhantomData };
+        let built = ValueStr {
+            str,
+            phantom: PhantomData,
+        };
         let node = Value::Str(built);
         self.user_grammar.value(&node)?;
         self.item_stack.push(ASTType::Value(node));
@@ -677,9 +692,12 @@ fn value_2(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
     }
 
     /// Semantic action for `Value: Number`.
-fn value_3(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn value_3(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let number = self.pop_number()?;
-        let built = ValueNumber { number, phantom: PhantomData };
+        let built = ValueNumber {
+            number,
+            phantom: PhantomData,
+        };
         let node = Value::Number(built);
         self.user_grammar.value(&node)?;
         self.item_stack.push(ASTType::Value(node));
@@ -687,9 +705,12 @@ fn value_3(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
     }
 
     /// Semantic action for `Value: Literal`.
-fn value_4(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn value_4(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let literal = self.pop_literal()?;
-        let built = ValueLiteral { literal, phantom: PhantomData };
+        let built = ValueLiteral {
+            literal,
+            phantom: PhantomData,
+        };
         let node = Value::Literal(built);
         self.user_grammar.value(&node)?;
         self.item_stack.push(ASTType::Value(node));
@@ -697,9 +718,12 @@ fn value_4(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
     }
 
     /// Semantic action for `Literal: True`.
-fn literal_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn literal_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let t_true = self.pop_t_true()?;
-        let built = LiteralTrue { t_true, phantom: PhantomData };
+        let built = LiteralTrue {
+            t_true,
+            phantom: PhantomData,
+        };
         let node = Literal::True(built);
         self.user_grammar.literal(&node)?;
         self.item_stack.push(ASTType::Literal(node));
@@ -707,9 +731,12 @@ fn literal_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
     }
 
     /// Semantic action for `Literal: False`.
-fn literal_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn literal_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let t_false = self.pop_t_false()?;
-        let built = LiteralFalse { t_false, phantom: PhantomData };
+        let built = LiteralFalse {
+            t_false,
+            phantom: PhantomData,
+        };
         let node = Literal::False(built);
         self.user_grammar.literal(&node)?;
         self.item_stack.push(ASTType::Literal(node));
@@ -717,9 +744,12 @@ fn literal_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
     }
 
     /// Semantic action for `Literal: Null`.
-fn literal_2(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn literal_2(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let null = self.pop_null()?;
-        let built = LiteralNull { null, phantom: PhantomData };
+        let built = LiteralNull {
+            null,
+            phantom: PhantomData,
+        };
         let node = Literal::Null(built);
         self.user_grammar.literal(&node)?;
         self.item_stack.push(ASTType::Literal(node));
@@ -727,183 +757,237 @@ fn literal_2(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
     }
 
     /// Semantic action for `True: True`.
-fn t_true(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn t_true(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let t_true = Self::token_at(children, 0)?;
-        let built = True { t_true, phantom: PhantomData };
+        let built = True {
+            t_true,
+            phantom: PhantomData,
+        };
         self.user_grammar.t_true(&built)?;
         self.item_stack.push(ASTType::True(built));
         Ok(())
     }
 
     /// Semantic action for `False: False`.
-fn t_false(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn t_false(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let t_false = Self::token_at(children, 0)?;
-        let built = False { t_false, phantom: PhantomData };
+        let built = False {
+            t_false,
+            phantom: PhantomData,
+        };
         self.user_grammar.t_false(&built)?;
         self.item_stack.push(ASTType::False(built));
         Ok(())
     }
 
     /// Semantic action for `Null: Null`.
-fn null(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn null(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let null = Self::token_at(children, 0)?;
-        let built = Null { null, phantom: PhantomData };
+        let built = Null {
+            null,
+            phantom: PhantomData,
+        };
         self.user_grammar.null(&built)?;
         self.item_stack.push(ASTType::Null(built));
         Ok(())
     }
 
     /// Semantic action for `ObjectOpt: Members`.
-fn object_opt_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn object_opt_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let members = self.pop_members()?;
-        let built = ObjectOpt { members: Box::new(members), phantom: PhantomData };
+        let built = ObjectOpt {
+            members: Box::new(members),
+            phantom: PhantomData,
+        };
         self.item_stack.push(ASTType::ObjectOpt(Some(built)));
         Ok(())
     }
 
     /// Semantic action for `ObjectOpt: ;`.
-fn object_opt_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn object_opt_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         self.item_stack.push(ASTType::ObjectOpt(None));
         Ok(())
     }
 
     /// Semantic action for `Object: "{" ObjectOpt "}"`.
-fn object(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn object(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let t_2 = Self::token_at(children, 2)?;
         let object_opt = self.pop_object_opt()?;
         let t = Self::token_at(children, 0)?;
-        let built = Object { t, object_opt: Box::new(object_opt), t_2, phantom: PhantomData };
+        let built = Object {
+            t,
+            object_opt: Box::new(object_opt),
+            t_2,
+            phantom: PhantomData,
+        };
         self.user_grammar.object(&built)?;
         self.item_stack.push(ASTType::Object(built));
         Ok(())
     }
 
     /// Semantic action for `MembersList: "," Item MembersList`.
-fn members_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn members_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let mut members_list = self.pop_members_list()?;
         let item = self.pop_item()?;
         let comma = Self::token_at(children, 0)?;
-        let built_item = MembersList { comma, item: Box::new(item), phantom: PhantomData };
+        let built_item = MembersList {
+            comma,
+            item: Box::new(item),
+            phantom: PhantomData,
+        };
         members_list.push(built_item);
         self.item_stack.push(ASTType::MembersList(members_list));
         Ok(())
     }
 
     /// Semantic action for `MembersList: ;`.
-fn members_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn members_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         self.item_stack.push(ASTType::MembersList(Vec::new()));
         Ok(())
     }
 
     /// Semantic action for `Members: Item MembersList`.
-fn members(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn members(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let members_list = self.pop_members_list()?;
         let item = self.pop_item()?;
-        let built = Members { item: Box::new(item), members_list: Box::new(members_list), phantom: PhantomData };
+        let built = Members {
+            item: Box::new(item),
+            members_list: Box::new(members_list),
+            phantom: PhantomData,
+        };
         self.user_grammar.members(&built)?;
         self.item_stack.push(ASTType::Members(built));
         Ok(())
     }
 
     /// Semantic action for `Item: Key ":" Value`.
-fn item(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn item(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let value = self.pop_value()?;
         let t = Self::token_at(children, 1)?;
         let key = self.pop_key()?;
-        let built = Item { key, t, value: Box::new(value), phantom: PhantomData };
+        let built = Item {
+            key,
+            t,
+            value: Box::new(value),
+            phantom: PhantomData,
+        };
         self.user_grammar.item(&built)?;
         self.item_stack.push(ASTType::Item(built));
         Ok(())
     }
 
     /// Semantic action for `Key: Str`.
-fn key(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn key(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let str = self.pop_str()?;
-        let built = Key { str, phantom: PhantomData };
+        let built = Key {
+            str,
+            phantom: PhantomData,
+        };
         self.user_grammar.key(&built)?;
         self.item_stack.push(ASTType::Key(built));
         Ok(())
     }
 
     /// Semantic action for `ArrayOpt: Elements`.
-fn array_opt_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn array_opt_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let elements = self.pop_elements()?;
-        let built = ArrayOpt { elements: Box::new(elements), phantom: PhantomData };
+        let built = ArrayOpt {
+            elements: Box::new(elements),
+            phantom: PhantomData,
+        };
         self.item_stack.push(ASTType::ArrayOpt(Some(built)));
         Ok(())
     }
 
     /// Semantic action for `ArrayOpt: ;`.
-fn array_opt_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn array_opt_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         self.item_stack.push(ASTType::ArrayOpt(None));
         Ok(())
     }
 
     /// Semantic action for `Array: "[" ArrayOpt "]"`.
-fn array(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn array(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let t_2 = Self::token_at(children, 2)?;
         let array_opt = self.pop_array_opt()?;
         let t = Self::token_at(children, 0)?;
-        let built = Array { t, array_opt: Box::new(array_opt), t_2, phantom: PhantomData };
+        let built = Array {
+            t,
+            array_opt: Box::new(array_opt),
+            t_2,
+            phantom: PhantomData,
+        };
         self.user_grammar.array(&built)?;
         self.item_stack.push(ASTType::Array(built));
         Ok(())
     }
 
     /// Semantic action for `ElementsList: "," Value ElementsList`.
-fn elements_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn elements_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let mut elements_list = self.pop_elements_list()?;
         let value = self.pop_value()?;
         let comma = Self::token_at(children, 0)?;
-        let built_item = ElementsList { comma, value: Box::new(value), phantom: PhantomData };
+        let built_item = ElementsList {
+            comma,
+            value: Box::new(value),
+            phantom: PhantomData,
+        };
         elements_list.push(built_item);
         self.item_stack.push(ASTType::ElementsList(elements_list));
         Ok(())
     }
 
     /// Semantic action for `ElementsList: ;`.
-fn elements_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn elements_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         self.item_stack.push(ASTType::ElementsList(Vec::new()));
         Ok(())
     }
 
     /// Semantic action for `Elements: Value ElementsList`.
-fn elements(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn elements(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let elements_list = self.pop_elements_list()?;
         let value = self.pop_value()?;
-        let built = Elements { value: Box::new(value), elements_list: Box::new(elements_list), phantom: PhantomData };
+        let built = Elements {
+            value: Box::new(value),
+            elements_list: Box::new(elements_list),
+            phantom: PhantomData,
+        };
         self.user_grammar.elements(&built)?;
         self.item_stack.push(ASTType::Elements(built));
         Ok(())
     }
 
     /// Semantic action for `Str: Str`.
-fn str(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn str(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let str = Self::token_at(children, 0)?;
-        let built = Str { str, phantom: PhantomData };
+        let built = Str {
+            str,
+            phantom: PhantomData,
+        };
         self.user_grammar.str(&built)?;
         self.item_stack.push(ASTType::Str(built));
         Ok(())
     }
 
     /// Semantic action for `Number: Number`.
-fn number(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn number(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let number = Self::token_at(children, 0)?;
-        let built = Number { number, phantom: PhantomData };
+        let built = Number {
+            number,
+            phantom: PhantomData,
+        };
         self.user_grammar.number(&built)?;
         self.item_stack.push(ASTType::Number(built));
         Ok(())
     }
-
 }
 
 impl<'t> UserActionsTrait<'t> for JsonGrammarAuto<'t, '_> {
     fn call_semantic_action_for_production_number(
-&mut self,
-prod_num: ProductionIndex,
-children: &[ParseTreeType<'t>],
-) -> Result<()> {
-match prod_num {
+        &mut self,
+        prod_num: ProductionIndex,
+        children: &[ParseTreeType<'t>],
+    ) -> Result<()> {
+        match prod_num {
             0 => self.json(children),
             1 => self.value_0(children),
             2 => self.value_1(children),
@@ -932,9 +1016,9 @@ match prod_num {
             25 => self.elements(children),
             26 => self.str(children),
             27 => self.number(children),
-            _ => Err(ParserError::DataError(
-                format!("unhandled production number {prod_num}")
-            )),
+            _ => Err(ParserError::DataError(format!(
+                "unhandled production number {prod_num}"
+            ))),
         }
     }
 

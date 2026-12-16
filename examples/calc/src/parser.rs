@@ -10,8 +10,10 @@
 #![allow(clippy::all)]
 
 use prl_runtime::errors::Result;
-use prl_runtime::ll_parser::{LookaheadDFA as RtLookaheadDFA, ParseType, Production as RtProduction, UserActionsTrait};
 use prl_runtime::ll_parser::lookahead_dfa::Trans as RtTrans;
+use prl_runtime::ll_parser::{
+    LookaheadDFA as RtLookaheadDFA, ParseType, Production as RtProduction, UserActionsTrait,
+};
 use prl_runtime::location::FileName;
 use prl_runtime::scanner::{ScannerDfa, ScannerSwitch, SwitchAction};
 use prl_runtime::stream::TokenStream;
@@ -22,95 +24,65 @@ use prl_runtime::tree::Tree;
 pub fn classify(c: char) -> u32 {
     if c >= '\0' && c <= '\u{8}' {
         0
-    }
-    else if c >= '\t' && c <= '\t' {
+    } else if c >= '\t' && c <= '\t' {
         1
-    }
-    else if c >= '\n' && c <= '\n' {
+    } else if c >= '\n' && c <= '\n' {
         2
-    }
-    else if c >= '\u{b}' && c <= '\u{c}' {
+    } else if c >= '\u{b}' && c <= '\u{c}' {
         3
-    }
-    else if c >= '\r' && c <= '\r' {
+    } else if c >= '\r' && c <= '\r' {
         4
-    }
-    else if c >= '\u{e}' && c <= '\u{1f}' {
+    } else if c >= '\u{e}' && c <= '\u{1f}' {
         5
-    }
-    else if c >= ' ' && c <= ' ' {
+    } else if c >= ' ' && c <= ' ' {
         6
-    }
-    else if c >= '!' && c <= ')' {
+    } else if c >= '!' && c <= ')' {
         7
-    }
-    else if c >= '*' && c <= '*' {
+    } else if c >= '*' && c <= '*' {
         8
-    }
-    else if c >= '+' && c <= '+' {
+    } else if c >= '+' && c <= '+' {
         9
-    }
-    else if c >= ',' && c <= '.' {
+    } else if c >= ',' && c <= '.' {
         10
-    }
-    else if c >= '/' && c <= '/' {
+    } else if c >= '/' && c <= '/' {
         11
-    }
-    else if c >= '0' && c <= '9' {
+    } else if c >= '0' && c <= '9' {
         12
-    }
-    else if c >= ':' && c <= '\u{84}' {
+    } else if c >= ':' && c <= '\u{84}' {
         13
-    }
-    else if c >= '\u{85}' && c <= '\u{85}' {
+    } else if c >= '\u{85}' && c <= '\u{85}' {
         14
-    }
-    else if c >= '\u{86}' && c <= '\u{9f}' {
+    } else if c >= '\u{86}' && c <= '\u{9f}' {
         15
-    }
-    else if c >= '\u{a0}' && c <= '\u{a0}' {
+    } else if c >= '\u{a0}' && c <= '\u{a0}' {
         16
-    }
-    else if c >= '¡' && c <= 'ᙿ' {
+    } else if c >= '¡' && c <= 'ᙿ' {
         17
-    }
-    else if c >= '\u{1680}' && c <= '\u{1680}' {
+    } else if c >= '\u{1680}' && c <= '\u{1680}' {
         18
-    }
-    else if c >= 'ᚁ' && c <= '\u{1fff}' {
+    } else if c >= 'ᚁ' && c <= '\u{1fff}' {
         19
-    }
-    else if c >= '\u{2000}' && c <= '\u{200a}' {
+    } else if c >= '\u{2000}' && c <= '\u{200a}' {
         20
-    }
-    else if c >= '\u{200b}' && c <= '‧' {
+    } else if c >= '\u{200b}' && c <= '‧' {
         21
-    }
-    else if c >= '\u{2028}' && c <= '\u{2029}' {
+    } else if c >= '\u{2028}' && c <= '\u{2029}' {
         22
-    }
-    else if c >= '\u{202a}' && c <= '\u{202e}' {
+    } else if c >= '\u{202a}' && c <= '\u{202e}' {
         23
-    }
-    else if c >= '\u{202f}' && c <= '\u{202f}' {
+    } else if c >= '\u{202f}' && c <= '\u{202f}' {
         24
-    }
-    else if c >= '‰' && c <= '⁞' {
+    } else if c >= '‰' && c <= '⁞' {
         25
-    }
-    else if c >= '\u{205f}' && c <= '\u{205f}' {
+    } else if c >= '\u{205f}' && c <= '\u{205f}' {
         26
-    }
-    else if c >= '\u{2060}' && c <= '⿿' {
+    } else if c >= '\u{2060}' && c <= '⿿' {
         27
-    }
-    else if c >= '\u{3000}' && c <= '\u{3000}' {
+    } else if c >= '\u{3000}' && c <= '\u{3000}' {
         28
-    }
-    else if c >= '、' && c <= '\u{10ffff}' {
+    } else if c >= '、' && c <= '\u{10ffff}' {
         29
-    }
-    else {
+    } else {
         // Unreachable: the partition covers all characters.
         29
     }
@@ -120,77 +92,398 @@ pub fn classify(c: char) -> u32 {
 static SCANNER_DFA_0: ScannerDfa = ScannerDfa {
     num_classes: 30,
     transitions: &[
-        u32::MAX, 1, 2, 1, 3, u32::MAX, 1, u32::MAX, 4, 5, u32::MAX, 6, 7, u32::MAX, 1, u32::MAX, 1, u32::MAX, 1, u32::MAX, 1, u32::MAX, u32::MAX, u32::MAX, 1, u32::MAX, 1, u32::MAX, 1, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, 2, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 8, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 7, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        8, 8, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
+        u32::MAX,
+        1,
+        2,
+        1,
+        3,
+        u32::MAX,
+        1,
+        u32::MAX,
+        4,
+        5,
+        u32::MAX,
+        6,
+        7,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        2,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        8,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        7,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        8,
+        8,
+        9,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        8,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
     ],
     accept: &[-1, 2, 1, 1, 6, 5, -1, 7, 3, 3],
 };
 
-static SCANNER_DFAS: &[ScannerDfa] = &[
-    SCANNER_DFA_0,
-];
+static SCANNER_DFAS: &[ScannerDfa] = &[SCANNER_DFA_0];
 
-static SWITCHES: &[&[ScannerSwitch]] = &[
-    &[],
-];
+static SWITCHES: &[&[ScannerSwitch]] = &[&[]];
 
-static SKIP_TOKENS_BY_STATE: &[&[TerminalIndex]] = &[
-    &[],
-];
+static SKIP_TOKENS_BY_STATE: &[&[TerminalIndex]] = &[&[]];
 
 /// Lookahead DFAs, one per non-terminal (indexed by non-terminal index).
 static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
-        transitions: &[
-                RtTrans { from: 0, terminal: 7, to: 1, prod_num: 2 }
-            ],
+        transitions: &[RtTrans {
+            from: 0,
+            terminal: 7,
+            to: 1,
+            prod_num: 2,
+        }],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[RtTrans {
+            from: 0,
+            terminal: 7,
+            to: 1,
+            prod_num: 5,
+        }],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[RtTrans {
+            from: 0,
+            terminal: 7,
+            to: 1,
+            prod_num: 6,
+        }],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[RtTrans {
+            from: 0,
+            terminal: 7,
+            to: 1,
+            prod_num: 7,
+        }],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-                RtTrans { from: 0, terminal: 7, to: 1, prod_num: 5 }
-            ],
+            RtTrans {
+                from: 0,
+                terminal: 0,
+                to: 2,
+                prod_num: 1,
+            },
+            RtTrans {
+                from: 0,
+                terminal: 5,
+                to: 1,
+                prod_num: 0,
+            },
+        ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-                RtTrans { from: 0, terminal: 7, to: 1, prod_num: 6 }
-            ],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[
-                RtTrans { from: 0, terminal: 7, to: 1, prod_num: 7 }
-            ],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[
-                RtTrans { from: 0, terminal: 0, to: 2, prod_num: 1 },
-                RtTrans { from: 0, terminal: 5, to: 1, prod_num: 0 }
-            ],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[
-                RtTrans { from: 0, terminal: 0, to: 2, prod_num: 4 },
-                RtTrans { from: 0, terminal: 5, to: 3, prod_num: 4 },
-                RtTrans { from: 0, terminal: 6, to: 1, prod_num: 3 }
-            ],
+            RtTrans {
+                from: 0,
+                terminal: 0,
+                to: 2,
+                prod_num: 4,
+            },
+            RtTrans {
+                from: 0,
+                terminal: 5,
+                to: 3,
+                prod_num: 4,
+            },
+            RtTrans {
+                from: 0,
+                terminal: 6,
+                to: 1,
+                prod_num: 3,
+            },
+        ],
         k: 1,
     },
 ];
@@ -199,52 +492,42 @@ static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
 static PRODUCTIONS: &[RtProduction] = &[
     RtProduction {
         lhs: 4,
-        production: &[
-            ParseType::N(4),
-            ParseType::N(1),
-            ParseType::T(5),
-        ],
+        production: &[ParseType::N(4), ParseType::N(1), ParseType::T(5)],
         is_push_production: true,
     },
-    RtProduction { lhs: 4, production: &[], is_push_production: false },
+    RtProduction {
+        lhs: 4,
+        production: &[],
+        is_push_production: false,
+    },
     RtProduction {
         lhs: 0,
-        production: &[
-            ParseType::N(4),
-            ParseType::N(1),
-        ],
+        production: &[ParseType::N(4), ParseType::N(1)],
         is_push_production: false,
     },
     RtProduction {
         lhs: 5,
-        production: &[
-            ParseType::N(5),
-            ParseType::N(2),
-            ParseType::T(6),
-        ],
+        production: &[ParseType::N(5), ParseType::N(2), ParseType::T(6)],
         is_push_production: true,
     },
-    RtProduction { lhs: 5, production: &[], is_push_production: false },
+    RtProduction {
+        lhs: 5,
+        production: &[],
+        is_push_production: false,
+    },
     RtProduction {
         lhs: 1,
-        production: &[
-            ParseType::N(5),
-            ParseType::N(2),
-        ],
+        production: &[ParseType::N(5), ParseType::N(2)],
         is_push_production: false,
     },
     RtProduction {
         lhs: 2,
-        production: &[
-            ParseType::N(3),
-        ],
+        production: &[ParseType::N(3)],
         is_push_production: false,
     },
     RtProduction {
         lhs: 3,
-        production: &[
-            ParseType::T(7),
-        ],
+        production: &[ParseType::T(7)],
         is_push_production: false,
     },
 ];
@@ -260,14 +543,7 @@ static TERMINAL_NAMES: &[&str] = &[
     "Number",
 ];
 
-static NON_TERMINAL_NAMES: &[&str] = &[
-    "Calc",
-    "Term",
-    "Factor",
-    "Number",
-    "CalcList",
-    "TermList",
-];
+static NON_TERMINAL_NAMES: &[&str] = &["Calc", "Term", "Factor", "Number", "CalcList", "TermList"];
 
 /// Index of the grammar's start symbol.
 const START_SYMBOL: TerminalIndex = 0;
@@ -284,7 +560,7 @@ impl Parser {
         Self {}
     }
 
-  /// Parse `input`, running the user's semantic actions.
+    /// Parse `input`, running the user's semantic actions.
     pub fn parse<'i>(
         &self,
         input: &'i str,

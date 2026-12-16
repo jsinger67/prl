@@ -47,6 +47,11 @@ struct Args {
     /// limit, which never exceeds this value.
     #[arg(short = 'k', long, default_value_t = 5)]
     lookahead: usize,
+
+    /// Skip the final rustfmt pass over the generated files (they are
+    /// formatted by default when the rustfmt binary is available).
+    #[arg(long)]
+    no_rustfmt: bool,
 }
 
 fn main() -> Result<()> {
@@ -63,6 +68,7 @@ fn main() -> Result<()> {
         actions_out: args.actions.clone(),
         trait_base: args.trait_name.clone(),
         max_k: args.lookahead,
+        format_outputs: !args.no_rustfmt,
         kind_override: if args.lalr {
             Some(prl::generators::ParserKind::LALR)
         } else {
@@ -100,6 +106,10 @@ fn main() -> Result<()> {
             " Generated {} (trait '{base}GrammarTrait').",
             actions_out.display()
         ));
+    }
+
+    if let Some(note) = &outcome.format_note {
+        summary.push_str(&format!(" Note: {note}"));
     }
 
     println!("{summary}");

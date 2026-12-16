@@ -12,7 +12,7 @@
 use prl_runtime::errors::Result;
 use prl_runtime::ll_parser::{NonTerminalIndex, UserActionsTrait};
 use prl_runtime::location::FileName;
-use prl_runtime::lr_parser::{LRAction, LR1State, LRParseTable, LRProduction};
+use prl_runtime::lr_parser::{LR1State, LRAction, LRParseTable, LRProduction};
 use prl_runtime::scanner::{ScannerDfa, ScannerSwitch, SwitchAction};
 use prl_runtime::stream::TokenStream;
 use prl_runtime::token::TerminalIndex;
@@ -22,179 +22,121 @@ use prl_runtime::tree::Tree;
 pub fn classify(c: char) -> u32 {
     if c >= '\0' && c <= '\u{8}' {
         0
-    }
-    else if c >= '\t' && c <= '\t' {
+    } else if c >= '\t' && c <= '\t' {
         1
-    }
-    else if c >= '\n' && c <= '\n' {
+    } else if c >= '\n' && c <= '\n' {
         2
-    }
-    else if c >= '\u{b}' && c <= '\u{c}' {
+    } else if c >= '\u{b}' && c <= '\u{c}' {
         3
-    }
-    else if c >= '\r' && c <= '\r' {
+    } else if c >= '\r' && c <= '\r' {
         4
-    }
-    else if c >= '\u{e}' && c <= '\u{1f}' {
+    } else if c >= '\u{e}' && c <= '\u{1f}' {
         5
-    }
-    else if c >= ' ' && c <= ' ' {
+    } else if c >= ' ' && c <= ' ' {
         6
-    }
-    else if c >= '!' && c <= '!' {
+    } else if c >= '!' && c <= '!' {
         7
-    }
-    else if c >= '"' && c <= '"' {
+    } else if c >= '"' && c <= '"' {
         8
-    }
-    else if c >= '#' && c <= '*' {
+    } else if c >= '#' && c <= '*' {
         9
-    }
-    else if c >= '+' && c <= '+' {
+    } else if c >= '+' && c <= '+' {
         10
-    }
-    else if c >= ',' && c <= ',' {
+    } else if c >= ',' && c <= ',' {
         11
-    }
-    else if c >= '-' && c <= '-' {
+    } else if c >= '-' && c <= '-' {
         12
-    }
-    else if c >= '.' && c <= '.' {
+    } else if c >= '.' && c <= '.' {
         13
-    }
-    else if c >= '/' && c <= '/' {
+    } else if c >= '/' && c <= '/' {
         14
-    }
-    else if c >= '0' && c <= '9' {
+    } else if c >= '0' && c <= '9' {
         15
-    }
-    else if c >= ':' && c <= ':' {
+    } else if c >= ':' && c <= ':' {
         16
-    }
-    else if c >= ';' && c <= 'D' {
+    } else if c >= ';' && c <= 'D' {
         17
-    }
-    else if c >= 'E' && c <= 'E' {
+    } else if c >= 'E' && c <= 'E' {
         18
-    }
-    else if c >= 'F' && c <= 'Z' {
+    } else if c >= 'F' && c <= 'Z' {
         19
-    }
-    else if c >= '[' && c <= '[' {
+    } else if c >= '[' && c <= '[' {
         20
-    }
-    else if c >= '\\' && c <= '\\' {
+    } else if c >= '\\' && c <= '\\' {
         21
-    }
-    else if c >= ']' && c <= ']' {
+    } else if c >= ']' && c <= ']' {
         22
-    }
-    else if c >= '^' && c <= '`' {
+    } else if c >= '^' && c <= '`' {
         23
-    }
-    else if c >= 'a' && c <= 'a' {
+    } else if c >= 'a' && c <= 'a' {
         24
-    }
-    else if c >= 'b' && c <= 'd' {
+    } else if c >= 'b' && c <= 'd' {
         25
-    }
-    else if c >= 'e' && c <= 'e' {
+    } else if c >= 'e' && c <= 'e' {
         26
-    }
-    else if c >= 'f' && c <= 'f' {
+    } else if c >= 'f' && c <= 'f' {
         27
-    }
-    else if c >= 'g' && c <= 'k' {
+    } else if c >= 'g' && c <= 'k' {
         28
-    }
-    else if c >= 'l' && c <= 'l' {
+    } else if c >= 'l' && c <= 'l' {
         29
-    }
-    else if c >= 'm' && c <= 'm' {
+    } else if c >= 'm' && c <= 'm' {
         30
-    }
-    else if c >= 'n' && c <= 'n' {
+    } else if c >= 'n' && c <= 'n' {
         31
-    }
-    else if c >= 'o' && c <= 'q' {
+    } else if c >= 'o' && c <= 'q' {
         32
-    }
-    else if c >= 'r' && c <= 'r' {
+    } else if c >= 'r' && c <= 'r' {
         33
-    }
-    else if c >= 's' && c <= 's' {
+    } else if c >= 's' && c <= 's' {
         34
-    }
-    else if c >= 't' && c <= 't' {
+    } else if c >= 't' && c <= 't' {
         35
-    }
-    else if c >= 'u' && c <= 'u' {
+    } else if c >= 'u' && c <= 'u' {
         36
-    }
-    else if c >= 'v' && c <= 'z' {
+    } else if c >= 'v' && c <= 'z' {
         37
-    }
-    else if c >= '{' && c <= '{' {
+    } else if c >= '{' && c <= '{' {
         38
-    }
-    else if c >= '|' && c <= '|' {
+    } else if c >= '|' && c <= '|' {
         39
-    }
-    else if c >= '}' && c <= '}' {
+    } else if c >= '}' && c <= '}' {
         40
-    }
-    else if c >= '~' && c <= '\u{84}' {
+    } else if c >= '~' && c <= '\u{84}' {
         41
-    }
-    else if c >= '\u{85}' && c <= '\u{85}' {
+    } else if c >= '\u{85}' && c <= '\u{85}' {
         42
-    }
-    else if c >= '\u{86}' && c <= '\u{9f}' {
+    } else if c >= '\u{86}' && c <= '\u{9f}' {
         43
-    }
-    else if c >= '\u{a0}' && c <= '\u{a0}' {
+    } else if c >= '\u{a0}' && c <= '\u{a0}' {
         44
-    }
-    else if c >= '¡' && c <= 'ᙿ' {
+    } else if c >= '¡' && c <= 'ᙿ' {
         45
-    }
-    else if c >= '\u{1680}' && c <= '\u{1680}' {
+    } else if c >= '\u{1680}' && c <= '\u{1680}' {
         46
-    }
-    else if c >= 'ᚁ' && c <= '\u{1fff}' {
+    } else if c >= 'ᚁ' && c <= '\u{1fff}' {
         47
-    }
-    else if c >= '\u{2000}' && c <= '\u{200a}' {
+    } else if c >= '\u{2000}' && c <= '\u{200a}' {
         48
-    }
-    else if c >= '\u{200b}' && c <= '‧' {
+    } else if c >= '\u{200b}' && c <= '‧' {
         49
-    }
-    else if c >= '\u{2028}' && c <= '\u{2029}' {
+    } else if c >= '\u{2028}' && c <= '\u{2029}' {
         50
-    }
-    else if c >= '\u{202a}' && c <= '\u{202e}' {
+    } else if c >= '\u{202a}' && c <= '\u{202e}' {
         51
-    }
-    else if c >= '\u{202f}' && c <= '\u{202f}' {
+    } else if c >= '\u{202f}' && c <= '\u{202f}' {
         52
-    }
-    else if c >= '‰' && c <= '⁞' {
+    } else if c >= '‰' && c <= '⁞' {
         53
-    }
-    else if c >= '\u{205f}' && c <= '\u{205f}' {
+    } else if c >= '\u{205f}' && c <= '\u{205f}' {
         54
-    }
-    else if c >= '\u{2060}' && c <= '⿿' {
+    } else if c >= '\u{2060}' && c <= '⿿' {
         55
-    }
-    else if c >= '\u{3000}' && c <= '\u{3000}' {
+    } else if c >= '\u{3000}' && c <= '\u{3000}' {
         56
-    }
-    else if c >= '、' && c <= '\u{10ffff}' {
+    } else if c >= '、' && c <= '\u{10ffff}' {
         57
-    }
-    else {
+    } else {
         // Unreachable: the partition covers all characters.
         57
     }
@@ -204,54 +146,1932 @@ pub fn classify(c: char) -> u32 {
 static SCANNER_DFA_0: ScannerDfa = ScannerDfa {
     num_classes: 58,
     transitions: &[
-        u32::MAX, 1, 2, 1, 3, u32::MAX, 1, u32::MAX, 4, u32::MAX, u32::MAX, 5, 6, u32::MAX, u32::MAX, 7, 8, u32::MAX, u32::MAX, u32::MAX, 9, u32::MAX, 10, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 11, u32::MAX, u32::MAX, u32::MAX, 12, u32::MAX, u32::MAX, u32::MAX, 13, u32::MAX, u32::MAX, 14, u32::MAX, 15, u32::MAX, 1, u32::MAX, 1, u32::MAX, 1, u32::MAX, 1, u32::MAX, u32::MAX, u32::MAX, 1, u32::MAX, 1, u32::MAX, 1, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, 2, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        4, 4, 4, 4, 4, 4, 4, 4, 31, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 32, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 7, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 26, u32::MAX, 7, u32::MAX, u32::MAX, 27, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 27, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 22, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 19, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 16, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 17, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 18, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 20, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 21, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 23, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 24, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 25, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 30, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 28, u32::MAX, 28, u32::MAX, u32::MAX, 29, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 29, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 29, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 30, u32::MAX, u32::MAX, 27, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, 27, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX, u32::MAX,
-        4, 4, u32::MAX, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4,
+        u32::MAX,
+        1,
+        2,
+        1,
+        3,
+        u32::MAX,
+        1,
+        u32::MAX,
+        4,
+        u32::MAX,
+        u32::MAX,
+        5,
+        6,
+        u32::MAX,
+        u32::MAX,
+        7,
+        8,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        9,
+        u32::MAX,
+        10,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        11,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        12,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        13,
+        u32::MAX,
+        u32::MAX,
+        14,
+        u32::MAX,
+        15,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        1,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        2,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        31,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        32,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        7,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        26,
+        u32::MAX,
+        7,
+        u32::MAX,
+        u32::MAX,
+        27,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        27,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        22,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        19,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        16,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        17,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        18,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        20,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        21,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        23,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        24,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        25,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        30,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        28,
+        u32::MAX,
+        28,
+        u32::MAX,
+        u32::MAX,
+        29,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        29,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        29,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        30,
+        u32::MAX,
+        u32::MAX,
+        27,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        27,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        u32::MAX,
+        4,
+        4,
+        u32::MAX,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
+        4,
     ],
-    accept: &[-1, 2, 1, 1, -1, 10, -1, 15, 11, 12, 13, -1, -1, -1, 8, 9, -1, -1, 5, -1, -1, 7, -1, -1, -1, 6, -1, -1, -1, 15, 15, 14, -1],
+    accept: &[
+        -1, 2, 1, 1, -1, 10, -1, 15, 11, 12, 13, -1, -1, -1, 8, 9, -1, -1, 5, -1, -1, 7, -1, -1,
+        -1, 6, -1, -1, -1, 15, 15, 14, -1,
+    ],
 };
 
-static SCANNER_DFAS: &[ScannerDfa] = &[
-    SCANNER_DFA_0,
-];
+static SCANNER_DFAS: &[ScannerDfa] = &[SCANNER_DFA_0];
 
-static SWITCHES: &[&[ScannerSwitch]] = &[
-    &[],
-];
+static SWITCHES: &[&[ScannerSwitch]] = &[&[]];
 
-static SKIP_TOKENS_BY_STATE: &[&[TerminalIndex]] = &[
-    &[],
-];
+static SKIP_TOKENS_BY_STATE: &[&[TerminalIndex]] = &[&[]];
 
 /// The LALR(1) parse table (state 0 is the start state).
 ///
@@ -259,404 +2079,544 @@ static SKIP_TOKENS_BY_STATE: &[&[TerminalIndex]] = &[
 
 /// Actions of LALR state 0.
 static ACTIONS_0: &[(TerminalIndex, LRAction)] = &[
-    (5, LRAction::Shift(1)), (6, LRAction::Shift(2)), (7, LRAction::Shift(3)), (8, LRAction::Shift(4)), (12, LRAction::Shift(5)), (14, LRAction::Shift(6)),
+    (5, LRAction::Shift(1)),
+    (6, LRAction::Shift(2)),
+    (7, LRAction::Shift(3)),
+    (8, LRAction::Shift(4)),
+    (12, LRAction::Shift(5)),
+    (14, LRAction::Shift(6)),
     (15, LRAction::Shift(7)),
 ];
 
 /// Goto targets of LALR state 0.
 static GOTOS_0: &[(NonTerminalIndex, usize)] = &[
-    (0, 8), (1, 9), (2, 10), (3, 11), (4, 12), (5, 13),
-    (6, 14), (10, 15), (12, 16), (13, 17),
+    (0, 8),
+    (1, 9),
+    (2, 10),
+    (3, 11),
+    (4, 12),
+    (5, 13),
+    (6, 14),
+    (10, 15),
+    (12, 16),
+    (13, 17),
 ];
 
 /// Actions of LALR state 1.
 static ACTIONS_1: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(9)), (9, LRAction::Reduce(9)), (10, LRAction::Reduce(9)), (13, LRAction::Reduce(9)),
+    (0, LRAction::Reduce(9)),
+    (9, LRAction::Reduce(9)),
+    (10, LRAction::Reduce(9)),
+    (13, LRAction::Reduce(9)),
 ];
 
 /// Goto targets of LALR state 1.
-static GOTOS_1: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_1: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 2.
 static ACTIONS_2: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(10)), (9, LRAction::Reduce(10)), (10, LRAction::Reduce(10)), (13, LRAction::Reduce(10)),
+    (0, LRAction::Reduce(10)),
+    (9, LRAction::Reduce(10)),
+    (10, LRAction::Reduce(10)),
+    (13, LRAction::Reduce(10)),
 ];
 
 /// Goto targets of LALR state 2.
-static GOTOS_2: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_2: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 3.
 static ACTIONS_3: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(11)), (9, LRAction::Reduce(11)), (10, LRAction::Reduce(11)), (13, LRAction::Reduce(11)),
+    (0, LRAction::Reduce(11)),
+    (9, LRAction::Reduce(11)),
+    (10, LRAction::Reduce(11)),
+    (13, LRAction::Reduce(11)),
 ];
 
 /// Goto targets of LALR state 3.
-static GOTOS_3: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_3: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 4.
-static ACTIONS_4: &[(TerminalIndex, LRAction)] = &[
-    (9, LRAction::Reduce(13)), (14, LRAction::Shift(6)),
-];
+static ACTIONS_4: &[(TerminalIndex, LRAction)] =
+    &[(9, LRAction::Reduce(13)), (14, LRAction::Shift(6))];
 
 /// Goto targets of LALR state 4.
-static GOTOS_4: &[(NonTerminalIndex, usize)] = &[
-    (7, 26), (8, 27), (9, 28), (12, 29), (14, 30),
-];
+static GOTOS_4: &[(NonTerminalIndex, usize)] = &[(7, 26), (8, 27), (9, 28), (12, 29), (14, 30)];
 
 /// Actions of LALR state 5.
 static ACTIONS_5: &[(TerminalIndex, LRAction)] = &[
-    (5, LRAction::Shift(1)), (6, LRAction::Shift(2)), (7, LRAction::Shift(3)), (8, LRAction::Shift(4)), (12, LRAction::Shift(5)), (13, LRAction::Reduce(21)),
-    (14, LRAction::Shift(6)), (15, LRAction::Shift(7)),
+    (5, LRAction::Shift(1)),
+    (6, LRAction::Shift(2)),
+    (7, LRAction::Shift(3)),
+    (8, LRAction::Shift(4)),
+    (12, LRAction::Shift(5)),
+    (13, LRAction::Reduce(21)),
+    (14, LRAction::Shift(6)),
+    (15, LRAction::Shift(7)),
 ];
 
 /// Goto targets of LALR state 5.
 static GOTOS_5: &[(NonTerminalIndex, usize)] = &[
-    (1, 18), (2, 10), (3, 11), (4, 12), (5, 13), (6, 14),
-    (10, 15), (11, 19), (12, 16), (13, 17), (16, 20),
+    (1, 18),
+    (2, 10),
+    (3, 11),
+    (4, 12),
+    (5, 13),
+    (6, 14),
+    (10, 15),
+    (11, 19),
+    (12, 16),
+    (13, 17),
+    (16, 20),
 ];
 
 /// Actions of LALR state 6.
 static ACTIONS_6: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(26)), (9, LRAction::Reduce(26)), (10, LRAction::Reduce(26)), (11, LRAction::Reduce(26)), (13, LRAction::Reduce(26)),
+    (0, LRAction::Reduce(26)),
+    (9, LRAction::Reduce(26)),
+    (10, LRAction::Reduce(26)),
+    (11, LRAction::Reduce(26)),
+    (13, LRAction::Reduce(26)),
 ];
 
 /// Goto targets of LALR state 6.
-static GOTOS_6: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_6: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 7.
 static ACTIONS_7: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(27)), (9, LRAction::Reduce(27)), (10, LRAction::Reduce(27)), (13, LRAction::Reduce(27)),
+    (0, LRAction::Reduce(27)),
+    (9, LRAction::Reduce(27)),
+    (10, LRAction::Reduce(27)),
+    (13, LRAction::Reduce(27)),
 ];
 
 /// Goto targets of LALR state 7.
-static GOTOS_7: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_7: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 8.
-static ACTIONS_8: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Accept),
-];
+static ACTIONS_8: &[(TerminalIndex, LRAction)] = &[(0, LRAction::Accept)];
 
 /// Goto targets of LALR state 8.
-static GOTOS_8: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_8: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 9.
-static ACTIONS_9: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(0)),
-];
+static ACTIONS_9: &[(TerminalIndex, LRAction)] = &[(0, LRAction::Reduce(0))];
 
 /// Goto targets of LALR state 9.
-static GOTOS_9: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_9: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 10.
 static ACTIONS_10: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(5)), (9, LRAction::Reduce(5)), (10, LRAction::Reduce(5)), (13, LRAction::Reduce(5)),
+    (0, LRAction::Reduce(5)),
+    (9, LRAction::Reduce(5)),
+    (10, LRAction::Reduce(5)),
+    (13, LRAction::Reduce(5)),
 ];
 
 /// Goto targets of LALR state 10.
-static GOTOS_10: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_10: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 11.
 static ACTIONS_11: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(6)), (9, LRAction::Reduce(6)), (10, LRAction::Reduce(6)), (13, LRAction::Reduce(6)),
+    (0, LRAction::Reduce(6)),
+    (9, LRAction::Reduce(6)),
+    (10, LRAction::Reduce(6)),
+    (13, LRAction::Reduce(6)),
 ];
 
 /// Goto targets of LALR state 11.
-static GOTOS_11: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_11: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 12.
 static ACTIONS_12: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(7)), (9, LRAction::Reduce(7)), (10, LRAction::Reduce(7)), (13, LRAction::Reduce(7)),
+    (0, LRAction::Reduce(7)),
+    (9, LRAction::Reduce(7)),
+    (10, LRAction::Reduce(7)),
+    (13, LRAction::Reduce(7)),
 ];
 
 /// Goto targets of LALR state 12.
-static GOTOS_12: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_12: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 13.
 static ACTIONS_13: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(8)), (9, LRAction::Reduce(8)), (10, LRAction::Reduce(8)), (13, LRAction::Reduce(8)),
+    (0, LRAction::Reduce(8)),
+    (9, LRAction::Reduce(8)),
+    (10, LRAction::Reduce(8)),
+    (13, LRAction::Reduce(8)),
 ];
 
 /// Goto targets of LALR state 13.
-static GOTOS_13: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_13: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 14.
 static ACTIONS_14: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(1)), (9, LRAction::Reduce(1)), (10, LRAction::Reduce(1)), (13, LRAction::Reduce(1)),
+    (0, LRAction::Reduce(1)),
+    (9, LRAction::Reduce(1)),
+    (10, LRAction::Reduce(1)),
+    (13, LRAction::Reduce(1)),
 ];
 
 /// Goto targets of LALR state 14.
-static GOTOS_14: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_14: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 15.
 static ACTIONS_15: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(2)), (9, LRAction::Reduce(2)), (10, LRAction::Reduce(2)), (13, LRAction::Reduce(2)),
+    (0, LRAction::Reduce(2)),
+    (9, LRAction::Reduce(2)),
+    (10, LRAction::Reduce(2)),
+    (13, LRAction::Reduce(2)),
 ];
 
 /// Goto targets of LALR state 15.
-static GOTOS_15: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_15: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 16.
 static ACTIONS_16: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(3)), (9, LRAction::Reduce(3)), (10, LRAction::Reduce(3)), (13, LRAction::Reduce(3)),
+    (0, LRAction::Reduce(3)),
+    (9, LRAction::Reduce(3)),
+    (10, LRAction::Reduce(3)),
+    (13, LRAction::Reduce(3)),
 ];
 
 /// Goto targets of LALR state 16.
-static GOTOS_16: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_16: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 17.
 static ACTIONS_17: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(4)), (9, LRAction::Reduce(4)), (10, LRAction::Reduce(4)), (13, LRAction::Reduce(4)),
+    (0, LRAction::Reduce(4)),
+    (9, LRAction::Reduce(4)),
+    (10, LRAction::Reduce(4)),
+    (13, LRAction::Reduce(4)),
 ];
 
 /// Goto targets of LALR state 17.
-static GOTOS_17: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_17: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 18.
-static ACTIONS_18: &[(TerminalIndex, LRAction)] = &[
-    (10, LRAction::Shift(22)), (13, LRAction::Reduce(24)),
-];
+static ACTIONS_18: &[(TerminalIndex, LRAction)] =
+    &[(10, LRAction::Shift(22)), (13, LRAction::Reduce(24))];
 
 /// Goto targets of LALR state 18.
-static GOTOS_18: &[(NonTerminalIndex, usize)] = &[
-    (17, 23),
-];
+static GOTOS_18: &[(NonTerminalIndex, usize)] = &[(17, 23)];
 
 /// Actions of LALR state 19.
-static ACTIONS_19: &[(TerminalIndex, LRAction)] = &[
-    (13, LRAction::Reduce(20)),
-];
+static ACTIONS_19: &[(TerminalIndex, LRAction)] = &[(13, LRAction::Reduce(20))];
 
 /// Goto targets of LALR state 19.
-static GOTOS_19: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_19: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 20.
-static ACTIONS_20: &[(TerminalIndex, LRAction)] = &[
-    (13, LRAction::Shift(21)),
-];
+static ACTIONS_20: &[(TerminalIndex, LRAction)] = &[(13, LRAction::Shift(21))];
 
 /// Goto targets of LALR state 20.
-static GOTOS_20: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_20: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 21.
 static ACTIONS_21: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(22)), (9, LRAction::Reduce(22)), (10, LRAction::Reduce(22)), (13, LRAction::Reduce(22)),
+    (0, LRAction::Reduce(22)),
+    (9, LRAction::Reduce(22)),
+    (10, LRAction::Reduce(22)),
+    (13, LRAction::Reduce(22)),
 ];
 
 /// Goto targets of LALR state 21.
-static GOTOS_21: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_21: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 22.
 static ACTIONS_22: &[(TerminalIndex, LRAction)] = &[
-    (5, LRAction::Shift(1)), (6, LRAction::Shift(2)), (7, LRAction::Shift(3)), (8, LRAction::Shift(4)), (12, LRAction::Shift(5)), (14, LRAction::Shift(6)),
+    (5, LRAction::Shift(1)),
+    (6, LRAction::Shift(2)),
+    (7, LRAction::Shift(3)),
+    (8, LRAction::Shift(4)),
+    (12, LRAction::Shift(5)),
+    (14, LRAction::Shift(6)),
     (15, LRAction::Shift(7)),
 ];
 
 /// Goto targets of LALR state 22.
 static GOTOS_22: &[(NonTerminalIndex, usize)] = &[
-    (1, 24), (2, 10), (3, 11), (4, 12), (5, 13), (6, 14),
-    (10, 15), (12, 16), (13, 17),
+    (1, 24),
+    (2, 10),
+    (3, 11),
+    (4, 12),
+    (5, 13),
+    (6, 14),
+    (10, 15),
+    (12, 16),
+    (13, 17),
 ];
 
 /// Actions of LALR state 23.
-static ACTIONS_23: &[(TerminalIndex, LRAction)] = &[
-    (13, LRAction::Reduce(25)),
-];
+static ACTIONS_23: &[(TerminalIndex, LRAction)] = &[(13, LRAction::Reduce(25))];
 
 /// Goto targets of LALR state 23.
-static GOTOS_23: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_23: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 24.
-static ACTIONS_24: &[(TerminalIndex, LRAction)] = &[
-    (10, LRAction::Shift(22)), (13, LRAction::Reduce(24)),
-];
+static ACTIONS_24: &[(TerminalIndex, LRAction)] =
+    &[(10, LRAction::Shift(22)), (13, LRAction::Reduce(24))];
 
 /// Goto targets of LALR state 24.
-static GOTOS_24: &[(NonTerminalIndex, usize)] = &[
-    (17, 25),
-];
+static GOTOS_24: &[(NonTerminalIndex, usize)] = &[(17, 25)];
 
 /// Actions of LALR state 25.
-static ACTIONS_25: &[(TerminalIndex, LRAction)] = &[
-    (13, LRAction::Reduce(23)),
-];
+static ACTIONS_25: &[(TerminalIndex, LRAction)] = &[(13, LRAction::Reduce(23))];
 
 /// Goto targets of LALR state 25.
-static GOTOS_25: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_25: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 26.
-static ACTIONS_26: &[(TerminalIndex, LRAction)] = &[
-    (9, LRAction::Reduce(12)),
-];
+static ACTIONS_26: &[(TerminalIndex, LRAction)] = &[(9, LRAction::Reduce(12))];
 
 /// Goto targets of LALR state 26.
-static GOTOS_26: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_26: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 27.
-static ACTIONS_27: &[(TerminalIndex, LRAction)] = &[
-    (9, LRAction::Reduce(16)), (10, LRAction::Shift(34)),
-];
+static ACTIONS_27: &[(TerminalIndex, LRAction)] =
+    &[(9, LRAction::Reduce(16)), (10, LRAction::Shift(34))];
 
 /// Goto targets of LALR state 27.
-static GOTOS_27: &[(NonTerminalIndex, usize)] = &[
-    (15, 35),
-];
+static GOTOS_27: &[(NonTerminalIndex, usize)] = &[(15, 35)];
 
 /// Actions of LALR state 28.
-static ACTIONS_28: &[(TerminalIndex, LRAction)] = &[
-    (11, LRAction::Shift(32)),
-];
+static ACTIONS_28: &[(TerminalIndex, LRAction)] = &[(11, LRAction::Shift(32))];
 
 /// Goto targets of LALR state 28.
-static GOTOS_28: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_28: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 29.
-static ACTIONS_29: &[(TerminalIndex, LRAction)] = &[
-    (11, LRAction::Reduce(19)),
-];
+static ACTIONS_29: &[(TerminalIndex, LRAction)] = &[(11, LRAction::Reduce(19))];
 
 /// Goto targets of LALR state 29.
-static GOTOS_29: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_29: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 30.
-static ACTIONS_30: &[(TerminalIndex, LRAction)] = &[
-    (9, LRAction::Shift(31)),
-];
+static ACTIONS_30: &[(TerminalIndex, LRAction)] = &[(9, LRAction::Shift(31))];
 
 /// Goto targets of LALR state 30.
-static GOTOS_30: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_30: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 31.
 static ACTIONS_31: &[(TerminalIndex, LRAction)] = &[
-    (0, LRAction::Reduce(14)), (9, LRAction::Reduce(14)), (10, LRAction::Reduce(14)), (13, LRAction::Reduce(14)),
+    (0, LRAction::Reduce(14)),
+    (9, LRAction::Reduce(14)),
+    (10, LRAction::Reduce(14)),
+    (13, LRAction::Reduce(14)),
 ];
 
 /// Goto targets of LALR state 31.
-static GOTOS_31: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_31: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 32.
 static ACTIONS_32: &[(TerminalIndex, LRAction)] = &[
-    (5, LRAction::Shift(1)), (6, LRAction::Shift(2)), (7, LRAction::Shift(3)), (8, LRAction::Shift(4)), (12, LRAction::Shift(5)), (14, LRAction::Shift(6)),
+    (5, LRAction::Shift(1)),
+    (6, LRAction::Shift(2)),
+    (7, LRAction::Shift(3)),
+    (8, LRAction::Shift(4)),
+    (12, LRAction::Shift(5)),
+    (14, LRAction::Shift(6)),
     (15, LRAction::Shift(7)),
 ];
 
 /// Goto targets of LALR state 32.
 static GOTOS_32: &[(NonTerminalIndex, usize)] = &[
-    (1, 33), (2, 10), (3, 11), (4, 12), (5, 13), (6, 14),
-    (10, 15), (12, 16), (13, 17),
+    (1, 33),
+    (2, 10),
+    (3, 11),
+    (4, 12),
+    (5, 13),
+    (6, 14),
+    (10, 15),
+    (12, 16),
+    (13, 17),
 ];
 
 /// Actions of LALR state 33.
-static ACTIONS_33: &[(TerminalIndex, LRAction)] = &[
-    (9, LRAction::Reduce(18)), (10, LRAction::Reduce(18)),
-];
+static ACTIONS_33: &[(TerminalIndex, LRAction)] =
+    &[(9, LRAction::Reduce(18)), (10, LRAction::Reduce(18))];
 
 /// Goto targets of LALR state 33.
-static GOTOS_33: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_33: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 34.
-static ACTIONS_34: &[(TerminalIndex, LRAction)] = &[
-    (14, LRAction::Shift(6)),
-];
+static ACTIONS_34: &[(TerminalIndex, LRAction)] = &[(14, LRAction::Shift(6))];
 
 /// Goto targets of LALR state 34.
-static GOTOS_34: &[(NonTerminalIndex, usize)] = &[
-    (8, 36), (9, 28), (12, 29),
-];
+static GOTOS_34: &[(NonTerminalIndex, usize)] = &[(8, 36), (9, 28), (12, 29)];
 
 /// Actions of LALR state 35.
-static ACTIONS_35: &[(TerminalIndex, LRAction)] = &[
-    (9, LRAction::Reduce(17)),
-];
+static ACTIONS_35: &[(TerminalIndex, LRAction)] = &[(9, LRAction::Reduce(17))];
 
 /// Goto targets of LALR state 35.
-static GOTOS_35: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_35: &[(NonTerminalIndex, usize)] = &[];
 
 /// Actions of LALR state 36.
-static ACTIONS_36: &[(TerminalIndex, LRAction)] = &[
-    (9, LRAction::Reduce(16)), (10, LRAction::Shift(34)),
-];
+static ACTIONS_36: &[(TerminalIndex, LRAction)] =
+    &[(9, LRAction::Reduce(16)), (10, LRAction::Shift(34))];
 
 /// Goto targets of LALR state 36.
-static GOTOS_36: &[(NonTerminalIndex, usize)] = &[
-    (15, 37),
-];
+static GOTOS_36: &[(NonTerminalIndex, usize)] = &[(15, 37)];
 
 /// Actions of LALR state 37.
-static ACTIONS_37: &[(TerminalIndex, LRAction)] = &[
-    (9, LRAction::Reduce(15)),
-];
+static ACTIONS_37: &[(TerminalIndex, LRAction)] = &[(9, LRAction::Reduce(15))];
 
 /// Goto targets of LALR state 37.
-static GOTOS_37: &[(NonTerminalIndex, usize)] = &[
-];
+static GOTOS_37: &[(NonTerminalIndex, usize)] = &[];
 
 /// All parse-table states in index order.
 static STATES: &[LR1State] = &[
-    LR1State { actions: ACTIONS_0, gotos: GOTOS_0 },
-    LR1State { actions: ACTIONS_1, gotos: GOTOS_1 },
-    LR1State { actions: ACTIONS_2, gotos: GOTOS_2 },
-    LR1State { actions: ACTIONS_3, gotos: GOTOS_3 },
-    LR1State { actions: ACTIONS_4, gotos: GOTOS_4 },
-    LR1State { actions: ACTIONS_5, gotos: GOTOS_5 },
-    LR1State { actions: ACTIONS_6, gotos: GOTOS_6 },
-    LR1State { actions: ACTIONS_7, gotos: GOTOS_7 },
-    LR1State { actions: ACTIONS_8, gotos: GOTOS_8 },
-    LR1State { actions: ACTIONS_9, gotos: GOTOS_9 },
-    LR1State { actions: ACTIONS_10, gotos: GOTOS_10 },
-    LR1State { actions: ACTIONS_11, gotos: GOTOS_11 },
-    LR1State { actions: ACTIONS_12, gotos: GOTOS_12 },
-    LR1State { actions: ACTIONS_13, gotos: GOTOS_13 },
-    LR1State { actions: ACTIONS_14, gotos: GOTOS_14 },
-    LR1State { actions: ACTIONS_15, gotos: GOTOS_15 },
-    LR1State { actions: ACTIONS_16, gotos: GOTOS_16 },
-    LR1State { actions: ACTIONS_17, gotos: GOTOS_17 },
-    LR1State { actions: ACTIONS_18, gotos: GOTOS_18 },
-    LR1State { actions: ACTIONS_19, gotos: GOTOS_19 },
-    LR1State { actions: ACTIONS_20, gotos: GOTOS_20 },
-    LR1State { actions: ACTIONS_21, gotos: GOTOS_21 },
-    LR1State { actions: ACTIONS_22, gotos: GOTOS_22 },
-    LR1State { actions: ACTIONS_23, gotos: GOTOS_23 },
-    LR1State { actions: ACTIONS_24, gotos: GOTOS_24 },
-    LR1State { actions: ACTIONS_25, gotos: GOTOS_25 },
-    LR1State { actions: ACTIONS_26, gotos: GOTOS_26 },
-    LR1State { actions: ACTIONS_27, gotos: GOTOS_27 },
-    LR1State { actions: ACTIONS_28, gotos: GOTOS_28 },
-    LR1State { actions: ACTIONS_29, gotos: GOTOS_29 },
-    LR1State { actions: ACTIONS_30, gotos: GOTOS_30 },
-    LR1State { actions: ACTIONS_31, gotos: GOTOS_31 },
-    LR1State { actions: ACTIONS_32, gotos: GOTOS_32 },
-    LR1State { actions: ACTIONS_33, gotos: GOTOS_33 },
-    LR1State { actions: ACTIONS_34, gotos: GOTOS_34 },
-    LR1State { actions: ACTIONS_35, gotos: GOTOS_35 },
-    LR1State { actions: ACTIONS_36, gotos: GOTOS_36 },
-    LR1State { actions: ACTIONS_37, gotos: GOTOS_37 },
+    LR1State {
+        actions: ACTIONS_0,
+        gotos: GOTOS_0,
+    },
+    LR1State {
+        actions: ACTIONS_1,
+        gotos: GOTOS_1,
+    },
+    LR1State {
+        actions: ACTIONS_2,
+        gotos: GOTOS_2,
+    },
+    LR1State {
+        actions: ACTIONS_3,
+        gotos: GOTOS_3,
+    },
+    LR1State {
+        actions: ACTIONS_4,
+        gotos: GOTOS_4,
+    },
+    LR1State {
+        actions: ACTIONS_5,
+        gotos: GOTOS_5,
+    },
+    LR1State {
+        actions: ACTIONS_6,
+        gotos: GOTOS_6,
+    },
+    LR1State {
+        actions: ACTIONS_7,
+        gotos: GOTOS_7,
+    },
+    LR1State {
+        actions: ACTIONS_8,
+        gotos: GOTOS_8,
+    },
+    LR1State {
+        actions: ACTIONS_9,
+        gotos: GOTOS_9,
+    },
+    LR1State {
+        actions: ACTIONS_10,
+        gotos: GOTOS_10,
+    },
+    LR1State {
+        actions: ACTIONS_11,
+        gotos: GOTOS_11,
+    },
+    LR1State {
+        actions: ACTIONS_12,
+        gotos: GOTOS_12,
+    },
+    LR1State {
+        actions: ACTIONS_13,
+        gotos: GOTOS_13,
+    },
+    LR1State {
+        actions: ACTIONS_14,
+        gotos: GOTOS_14,
+    },
+    LR1State {
+        actions: ACTIONS_15,
+        gotos: GOTOS_15,
+    },
+    LR1State {
+        actions: ACTIONS_16,
+        gotos: GOTOS_16,
+    },
+    LR1State {
+        actions: ACTIONS_17,
+        gotos: GOTOS_17,
+    },
+    LR1State {
+        actions: ACTIONS_18,
+        gotos: GOTOS_18,
+    },
+    LR1State {
+        actions: ACTIONS_19,
+        gotos: GOTOS_19,
+    },
+    LR1State {
+        actions: ACTIONS_20,
+        gotos: GOTOS_20,
+    },
+    LR1State {
+        actions: ACTIONS_21,
+        gotos: GOTOS_21,
+    },
+    LR1State {
+        actions: ACTIONS_22,
+        gotos: GOTOS_22,
+    },
+    LR1State {
+        actions: ACTIONS_23,
+        gotos: GOTOS_23,
+    },
+    LR1State {
+        actions: ACTIONS_24,
+        gotos: GOTOS_24,
+    },
+    LR1State {
+        actions: ACTIONS_25,
+        gotos: GOTOS_25,
+    },
+    LR1State {
+        actions: ACTIONS_26,
+        gotos: GOTOS_26,
+    },
+    LR1State {
+        actions: ACTIONS_27,
+        gotos: GOTOS_27,
+    },
+    LR1State {
+        actions: ACTIONS_28,
+        gotos: GOTOS_28,
+    },
+    LR1State {
+        actions: ACTIONS_29,
+        gotos: GOTOS_29,
+    },
+    LR1State {
+        actions: ACTIONS_30,
+        gotos: GOTOS_30,
+    },
+    LR1State {
+        actions: ACTIONS_31,
+        gotos: GOTOS_31,
+    },
+    LR1State {
+        actions: ACTIONS_32,
+        gotos: GOTOS_32,
+    },
+    LR1State {
+        actions: ACTIONS_33,
+        gotos: GOTOS_33,
+    },
+    LR1State {
+        actions: ACTIONS_34,
+        gotos: GOTOS_34,
+    },
+    LR1State {
+        actions: ACTIONS_35,
+        gotos: GOTOS_35,
+    },
+    LR1State {
+        actions: ACTIONS_36,
+        gotos: GOTOS_36,
+    },
+    LR1State {
+        actions: ACTIONS_37,
+        gotos: GOTOS_37,
+    },
 ];
 
 /// The baked-in LALR(1) parse table.
@@ -747,7 +2707,7 @@ impl Parser {
         Self {}
     }
 
-  /// Parse `input`, running the user's semantic actions.
+    /// Parse `input`, running the user's semantic actions.
     pub fn parse<'i>(
         &self,
         input: &'i str,

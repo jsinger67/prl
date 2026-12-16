@@ -25,6 +25,7 @@ use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::io::Write;
 use std::path::{Path, PathBuf};
+use std::process::Command;
 
 use anyhow::{bail, Context, Result};
 
@@ -49,6 +50,11 @@ pub struct BuildRequest {
     /// Explicit parser-kind override (the CLI's `-l`). `None` consults the
     /// grammar file's `%grammar_type` directive, falling back to LL(k).
     pub kind_override: Option<ParserKind>,
+    /// Run `rustfmt` over the generated files after writing them, so they
+    /// come out in repository style without a separate `cargo fmt`. A
+    /// missing rustfmt binary is not fatal — the reason is reported via
+    /// [`BuildOutcome::format_note`].
+    pub format_outputs: bool,
 }
 
 impl Default for BuildRequest {
@@ -60,6 +66,7 @@ impl Default for BuildRequest {
             trait_base: None,
             max_k: 5,
             kind_override: None,
+            format_outputs: true,
         }
     }
 }
@@ -79,6 +86,9 @@ pub struct BuildOutcome {
     /// Written output files.
     pub parser_written: PathBuf,
     pub actions_written: Option<PathBuf>,
+    /// `Some` when rustfmt formatting was requested but could not run
+    /// (binary missing or failed) — generation itself succeeded.
+    pub format_note: Option<String>,
 }
 
 /// Marker line prepended to every generated file; carries the grammar
@@ -151,7 +161,7 @@ pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
     write_with_marker(&request.parser_out, &marker, &parser_source)
         .with_context(|| format!("cannot write parser '{}'", request.parser_out.display()))?;
 
-    let mut actions_written = None;
+    let mut written: Vec<PathBuf> = vec![request.parser_out.clone()];
     if let Some(actions_out) = &request.actions_out {
         let base = request.trait_base.clone().unwrap_or_else(|| {
             crate::generators::grammar_trait::pascal_case(&file_stem(&request.grammar))
@@ -160,17 +170,46 @@ pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
             crate::generators::grammar_trait::generate_grammar_trait_source(&cfg, &base)
                 .context("grammar trait generation failed")?;
         write_with_marker(actions_out, &marker, &trait_source)?;
-        actions_written = Some(actions_out.clone());
+        written.push(actions_out.clone());
     }
+
+    // Generated code comes out rustfmt-formatted (opt-out via the request).
+    let format_note = request
+        .format_outputs
+        .then(|| format_with_rustfmt(&written))
+        .flatten();
 
     Ok(BuildOutcome {
         kind,
         from_directive,
         productions: cfg.productions.len(),
         grammar_hash: hash,
-        parser_written: request.parser_out.clone(),
-        actions_written,
+        parser_written: written[0].clone(),
+        actions_written: written.into_iter().nth(1),
+        format_note,
     })
+}
+
+/// Format freshly generated files with rustfmt, so consumers do not need a
+/// separate `cargo fmt` pass. A missing or failing rustfmt is reported (not
+/// fatal — generation itself succeeded).
+fn format_with_rustfmt(paths: &[PathBuf]) -> Option<String> {
+    let mut failure = None;
+    for path in paths {
+        let result = Command::new("rustfmt")
+            .arg("--edition")
+            .arg("2021")
+            .arg(path)
+            .status();
+        match result {
+            Ok(status) if status.success() => {}
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+                return Some("rustfmt binary not found; outputs left unformatted".to_string());
+            }
+            _ => failure = Some(format!("rustfmt failed on '{}'", path.display())),
+        }
+    }
+    failure.map(|msg| format!("{msg}; outputs left unformatted"))
 }
 
 /// `true` when at least one output file is missing, carries a different
@@ -322,6 +361,23 @@ mod tests {
         })
         .unwrap_err();
         assert!(err.to_string().contains("%grammar_type"), "{err}");
+    }
+
+    #[test]
+    fn test_format_outputs_runs_rustfmt() {
+        // Only meaningful where a rustfmt binary exists; skip otherwise.
+        if Command::new("rustfmt").arg("--version").status().is_err() {
+            return;
+        }
+        let dir = temp_dir("format");
+        let grammar = write_grammar(&dir, "calc.par", GRAMMAR);
+        let request = BuildRequest {
+            grammar: grammar.clone(),
+            parser_out: dir.join("parser.rs"),
+            ..Default::default()
+        };
+        let outcome = build(&request).expect("build");
+        assert_eq!(outcome.format_note, None, "rustfmt should have run cleanly");
     }
 
     #[test]
