@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
+<svg width="512" height="512" viewBox="0 0 512 512" version="1.1" xmlns="http://www.w3.org/2000/svg" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;">
+    <defs>
+        <linearGradient id="prlGradient" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
+            <stop offset="0" style="stop-color:rgb(0,246,255);stop-opacity:1"/>
+            <stop offset="0.52" style="stop-color:rgb(188,65,245);stop-opacity:1"/>
+            <stop offset="1" style="stop-color:rgb(255,0,242);stop-opacity:1"/>
+        </linearGradient>
+    </defs>
+
+    <!-- Double-print frame, echoing the parol mark -->
+    <rect x="44" y="44" width="424" height="424" style="fill:none;stroke:url(#prlGradient);stroke-width:26px"/>
+    <rect x="37" y="51" width="424" height="424" style="fill:none;stroke:black;stroke-width:1.5px"/>
+    <rect x="51" y="37" width="424" height="424" style="fill:none;stroke:black;stroke-width:1.5px"/>
+
+    <!-- Big P with gradient fill and black outline -->
+    <path d="M150,88 L262,88 C328,88 368,119 368,168 C368,217 328,248 262,248 L224,248 L224,296 L150,296 Z
+             M224,124 L258,124 C286,124 304,140 304,168 C304,196 286,212 258,212 L224,212 Z"
+          style="fill:url(#prlGradient);stroke:black;stroke-width:1.2px"/>
+
+    <!-- Wordmark "prl": black under-stroke, then magenta stroke -->
+    <g style="fill:none;stroke-linecap:round">
+        <g style="stroke:black;stroke-width:20px">
+            <path d="M172,352 L172,440 M172,360 L198,360 C222,360 238,375 238,385 C238,397 222,410 198,410 L172,410"/>
+            <path d="M258,410 L258,368 C258,357 265,354 275,354 L286,354"/>
+            <path d="M318,344 L318,410"/>
+        </g>
+        <g style="stroke:rgb(255,0,242);stroke-width:14px">
+            <path d="M172,352 L172,440 M172,360 L198,360 C222,360 238,375 238,385 C238,397 222,410 198,410 L172,410"/>
+            <path d="M258,410 L258,368 C258,357 265,354 275,354 L286,354"/>
+            <path d="M318,344 L318,410"/>
+        </g>
+    </g>
+</svg>
