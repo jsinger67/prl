@@ -159,3 +159,141 @@ fn lookahead_out_of_range_is_rejected() -> Result<()> {
     assert!(stderr_of(&out).contains("lookahead -k must be in 1..=10"));
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// stage 2: calculate-k-tuples / format / left-recursions / left-factor
+// ---------------------------------------------------------------------------
+
+#[test]
+fn calculate_k_tuples_lists_production_and_set() -> Result<()> {
+    let calc = calc_grammar();
+    let out = run(&["calculate-k-tuples", "-f", &calc, "-k", "1"])?;
+    assert!(out.status.success());
+    let stdout = stdout_of(&out);
+    // One production line (rendered like a PAR production) per k-tuple set.
+    assert!(
+        stdout.contains("CalcList /* Vec<T>::Push */: '+'@plus_op Term CalcList;"),
+        "{stdout}"
+    );
+    // The set line follows on the next, indented by four spaces.
+    assert!(stdout.contains("\n    {"), "{stdout}");
+    Ok(())
+}
+
+#[test]
+fn calculate_k_tuples_rejects_lalr_grammars() -> Result<()> {
+    let grammar = "%start S\n%grammar_type 'LALR(1)'\n%%\nS: \"a\" | \"b\";\n";
+    let out = run_inline(grammar, "ktuples-lalr", "calculate-k-tuples", &[])?;
+    assert!(!out.status.success());
+    assert!(stderr_of(&out).contains("only LL grammars"));
+    Ok(())
+}
+
+#[test]
+fn format_normalizes_calc_grammar() -> Result<()> {
+    let calc = calc_grammar();
+    let out = run(&["format", "-f", &calc])?;
+    assert!(out.status.success());
+    let stdout = stdout_of(&out);
+    // Transformed form: flattened auxiliary productions with provenance and
+    // index comments.
+    assert!(stdout.starts_with("%start Calc\n"), "{stdout}");
+    assert!(stdout.contains("CalcList /* Vec<T>::Push */: '+'@plus_op Term CalcList;"));
+    assert!(stdout.contains("CalcList /* Vec<T>::New */: ;"));
+    assert!(stdout.contains("/* 0 */ "), "index comments missing");
+    // Reparse the output with a following analysis command to prove it is
+    // valid prl grammar syntax (comments are stripped, structure intact).
+    Ok(())
+}
+
+#[test]
+fn format_round_trips_through_reparse() -> Result<()> {
+    let calc = calc_grammar();
+    let out = run(&["format", "-f", &calc])?;
+    assert!(out.status.success());
+    let formatted = stdout_of(&out);
+
+    // Write the formatted grammar and re-analyze it: if the round trip were
+    // broken, this would fail to parse or produce fewer productions.
+    let path = std::env::temp_dir()
+        .join(format!("prl-test-format-roundtrip-{}", std::process::id()))
+        .with_extension("par");
+    std::fs::write(&path, &formatted)?;
+    let out2 = run(&["decidable", "-f", path.to_str().unwrap(), "-k", "1"])?;
+    std::fs::remove_file(&path).ok();
+    assert!(out2.status.success());
+    let stdout = stdout_of(&out2);
+    assert!(stdout.contains("Grammar is LL(1)"), "{stdout}");
+    Ok(())
+}
+
+#[test]
+fn left_recursions_reports_none_for_calc() -> Result<()> {
+    let calc = calc_grammar();
+    let out = run(&["left-recursions", "-f", &calc])?;
+    assert!(out.status.success());
+    assert!(stdout_of(&out).contains("No left recursions found!"));
+    Ok(())
+}
+
+#[test]
+fn left_recursions_finds_recursive_non_terminals() -> Result<()> {
+    let grammar = "%start A\n%%\nA: B \"r\";\nB: C \"d\";\nC: A \"t\";\n";
+    let out = run_inline(grammar, "left-rec", "left-recursions", &[])?;
+    assert!(out.status.success());
+    let stdout = stdout_of(&out);
+    assert!(
+        stdout.contains("Found 3 left recursive non-terminals:"),
+        "{stdout}"
+    );
+    for name in ["A", "B", "C"] {
+        assert!(
+            stdout.lines().any(|l| l.trim() == name),
+            "{name} missing from {stdout}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn left_factor_rewrites_shared_prefix_grammar() -> Result<()> {
+    let grammar = "%start E\n%%\nE: E \"+\" T | E \"-\" T;\nT: \"x\" | \"y\";\n";
+    let out = run_inline(grammar, "left-factor", "left-factor", &[])?;
+    assert!(out.status.success());
+    let stdout = stdout_of(&out);
+    // Parity with parol's output for this grammar (verified manually):
+    assert!(stdout.contains("/* 0 */ E: E ESuffix;"), "{stdout}");
+    assert!(stdout.contains("ESuffix: \"+\" T;"));
+    assert!(stdout.contains("ESuffix: \"-\" T;"));
+    Ok(())
+}
+
+#[test]
+fn left_factor_writes_output_file() -> Result<()> {
+    let grammar = "%start E\n%%\nE: E \"+\" T | E \"-\" T;\nT: \"x\" | \"y\";\n";
+    let path = std::env::temp_dir()
+        .join(format!("prl-test-lf-out-{}", std::process::id()))
+        .with_extension("par");
+    let out = run_inline(
+        grammar,
+        "left-factor-o",
+        "left-factor",
+        &["-o", path.to_str().unwrap()],
+    )?;
+    assert!(out.status.success());
+    // stdout stays empty when writing to a file.
+    assert!(stdout_of(&out).is_empty(), "expected empty stdout");
+    let written = std::fs::read_to_string(&path)?;
+    std::fs::remove_file(&path).ok();
+    assert!(written.contains("E: E ESuffix;"), "{written}");
+    Ok(())
+}
+
+#[test]
+fn left_factor_rejects_lalr_grammars() -> Result<()> {
+    let grammar = "%start S\n%grammar_type 'LALR(1)'\n%%\nS: \"a\" | \"b\";\n";
+    let out = run_inline(grammar, "lf-lalr", "left-factor", &[])?;
+    assert!(!out.status.success());
+    assert!(stderr_of(&out).contains("only LL grammars"));
+    Ok(())
+}

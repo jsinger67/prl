@@ -14,6 +14,7 @@
 //!   - `{ X }` → `{Lhs}List` with `Vec<T>::Push` / `Vec<T>::New`
 //! - Scanner state collection
 
+pub mod left_factoring;
 pub mod transform;
 
 /// Index type for terminals.

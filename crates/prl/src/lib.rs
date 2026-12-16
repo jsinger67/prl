@@ -20,6 +20,7 @@
 
 pub mod analysis;
 pub mod builder;
+pub mod conversions;
 pub mod generators;
 pub mod grammar;
 pub mod par_parser;

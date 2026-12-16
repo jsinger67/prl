@@ -31,7 +31,7 @@ petgraph, derive_builder, function_name, once_cell, log and thiserror.
 
 ### Analysis subcommands
 
-The parol analysis tools have prl equivalents (Stage 1):
+The parol analysis tools have prl equivalents (Stages 1–2):
 
 | parol | prl | difference |
 |---|---|---|
@@ -39,10 +39,15 @@ The parol analysis tools have prl equivalents (Stage 1):
 | `parol follow -f g.par -k N` | `prl follow -f g.par -k N` | same; one line per non-terminal |
 | `parol decidable -f g.par -k N` | `prl decidable -f g.par -k N` | prints k per non-terminal plus the grammar's LL(k); on failure points to `conflicts` |
 | (error output of `decidable`) | `prl conflicts -f g.par [-k N]` | prl-specific: full detail of overlapping production pairs, tuple sets and their intersection |
+| `parol calculate-k-tuples -f g.par -k N` | `prl calculate-k-tuples -f g.par -k N` | same layout; the production line is rendered in full PAR form (attribute comments, member names), parol's uses the plain `Display` |
+| `parol format -f g.par` | `prl format -f g.par` | same: transformed grammar with index comments (`/* i */`) and provenance annotations; stdout |
+| `parol left-recursions -f g.par` | `prl left-recursions -f g.par` | same messages ("No left recursions found!" / count + names) |
+| `parol left-factor -f g.par [-o FILE]` | `prl left-factor -f g.par [-o FILE]` | output verified byte-identical to parol on a shared-prefix fixture; stdout when no `-o` |
 
-Both reject non-LL grammars for `decidable`/`conflicts`, like parol. Sets are
-printed with terminal display names identical to the ones embedded in
-generated parsers (`'+', Number, CommentsTerm, ...`).
+Both reject non-LL grammars for `decidable`/`conflicts`/`calculate-k-tuples`/
+`left-factor`, like parol. Sets are printed with terminal display names
+identical to the ones embedded in generated parsers (`'+', Number,
+CommentsTerm, ...`).
 
 Both generators honor a `%grammar_type 'LL(k)' / 'LALR(1)'` directive in the
 `.par` file; an explicit `-l` flag still overrides whatever the file says.

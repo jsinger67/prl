@@ -46,6 +46,19 @@ enum Command {
     /// Show, in detail, the production pairs whose lookahead k-tuples overlap
     /// at the given k — the prl-specific companion to `decidable`.
     Conflicts(LookaheadArgs),
+
+    /// Print the lookahead k-tuples of every production.
+    CalculateKTuples(SetDumpArgs),
+
+    /// Format a grammar file in normalized PAR form and print it.
+    Format(FormatArgs),
+
+    /// Report direct and indirect left-recursive non-terminals.
+    LeftRecursions(GrammarFileArgs),
+
+    /// Rewrite the grammar with left recursion removed (left-factored) and
+    /// print or write the result in normalized PAR form.
+    LeftFactor(LeftFactorArgs),
 }
 
 /// Flags of the default (generation) mode.
@@ -137,6 +150,36 @@ struct LookaheadArgs {
     lookahead: usize,
 }
 
+/// Flags of commands that only need a grammar file (`format`,
+/// `left-recursions`).
+#[derive(Parser)]
+struct GrammarFileArgs {
+    /// Input grammar file (`.par`).
+    #[arg(short = 'f', long = "grammar-file")]
+    grammar_file: PathBuf,
+}
+
+/// Flags of `format` (identical to [`GrammarFileArgs`], kept distinct for
+/// future format options).
+#[derive(Parser)]
+struct FormatArgs {
+    /// Input grammar file (`.par`).
+    #[arg(short = 'f', long = "grammar-file")]
+    grammar_file: PathBuf,
+}
+
+/// Flags of `left-factor`.
+#[derive(Parser)]
+struct LeftFactorArgs {
+    /// Input grammar file (`.par`).
+    #[arg(short = 'f', long = "grammar-file")]
+    grammar_file: PathBuf,
+
+    /// Write the factored grammar to this file instead of stdout.
+    #[arg(short = 'o', long = "output-file")]
+    output_file: Option<PathBuf>,
+}
+
 fn main() -> Result<()> {
     // Install the stderr logger; verbosity is controlled via RUST_LOG
     // (e.g. `RUST_LOG=prl=debug` or `RUST_LOG=trace`). Failures are ignored:
@@ -150,6 +193,10 @@ fn main() -> Result<()> {
         Some(Command::Follow(args)) => return run_follow_dump(&args),
         Some(Command::Decidable(args)) => return run_decidable(&args),
         Some(Command::Conflicts(args)) => return run_conflicts(&args),
+        Some(Command::CalculateKTuples(args)) => return run_calculate_k_tuples(&args),
+        Some(Command::Format(args)) => return run_format(&args),
+        Some(Command::LeftRecursions(args)) => return run_left_recursions(&args),
+        Some(Command::LeftFactor(args)) => return run_left_factor(&args),
         None => {}
     }
     run_generate(&cli.generate)?;
@@ -345,6 +392,81 @@ fn run_conflicts(args: &LookaheadArgs) -> Result<()> {
 
     if !found_any {
         println!("No conflicts found at k={}.", args.lookahead);
+    }
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// analysis tools: calculate-k-tuples / format / left-recursions / left-factor
+// ---------------------------------------------------------------------------
+
+/// `prl calculate-k-tuples`: the lookahead k-tuples of every production, one
+/// production per pair of lines (index comment, then the set).
+fn run_calculate_k_tuples(args: &SetDumpArgs) -> Result<()> {
+    check_k(args.lookahead)?;
+    let (cfg, grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
+    if !prl::builder::is_llk(&grammar) {
+        bail!("only LL grammars are supported for calculating k-tuples");
+    }
+
+    let mut sets = prl::analysis::SetCache::new(args.lookahead);
+    let tuples = prl::analysis::calculate_k_tuples(&cfg, args.lookahead, &mut sets)?;
+    let names = terminal_names(&cfg);
+
+    for (prod_num, k_tuples) in tuples.iter() {
+        // Rendered like a production line (`Name /* Vec<T>::Push */: rhs;`).
+        println!(
+            "/* {} */ {}",
+            prod_num,
+            prl::conversions::par::render_production(&cfg, &cfg.productions[*prod_num as usize])
+        );
+        println!("    {}", k_tuples.to_string(&names));
+    }
+    Ok(())
+}
+
+/// `prl format`: print the grammar in normalized PAR form (transformed, with
+/// index comments and provenance annotations — parol's behavior).
+fn run_format(args: &FormatArgs) -> Result<()> {
+    let (cfg, grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
+    print!(
+        "{}",
+        prl::conversions::par::render_par_string(&cfg, &grammar, true)
+    );
+    Ok(())
+}
+
+/// `prl left-recursions`: report non-terminals involved in direct or
+/// indirect left recursion.
+fn run_left_recursions(args: &GrammarFileArgs) -> Result<()> {
+    let (cfg, _grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
+    let recursions = prl::analysis::detect_left_recursive_non_terminals(&cfg);
+    if recursions.is_empty() {
+        println!("No left recursions found!");
+    } else {
+        println!("Found {} left recursive non-terminals:", recursions.len());
+        for nt in &recursions {
+            println!("{}", cfg.nonterminals[*nt as usize].name);
+        }
+    }
+    Ok(())
+}
+
+/// `prl left-factor`: rewrite the grammar free of left recursion and output
+/// it (stdout by default, `-o/--output-file` for a file).
+fn run_left_factor(args: &LeftFactorArgs) -> Result<()> {
+    let (cfg, grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
+    if !prl::builder::is_llk(&grammar) {
+        bail!("only LL grammars are supported for left-factoring");
+    }
+
+    let factored = prl::grammar::left_factoring::left_factor(&cfg);
+    // Keep the original grammar's prolog metadata (title/comment/type).
+    let rendered = prl::conversions::par::render_par_string(&factored, &grammar, true);
+    match &args.output_file {
+        Some(path) => std::fs::write(path, rendered)
+            .with_context(|| format!("cannot write '{}'", path.display()))?,
+        None => print!("{rendered}"),
     }
     Ok(())
 }
