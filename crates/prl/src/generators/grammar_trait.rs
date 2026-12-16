@@ -31,10 +31,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
-use anyhow::{Result, bail};
+use anyhow::{bail, Result};
 
-use crate::grammar::{Cfg, NonTerminalIndex, ProdAttribute, Production, Symbol};
 use super::synth_terminal_name;
+use crate::grammar::{Cfg, NonTerminalIndex, ProdAttribute, Production, Symbol};
 
 /// Generate the grammar trait source (structs, `ASTType`, user trait and the
 /// auto adapter) for `cfg`. `base_name` is the PascalCase base used for the
@@ -105,6 +105,11 @@ struct FieldPlan {
     /// The value is held behind a `Box<...>` — the reference lies on a type
     /// cycle and needs indirection for finite struct size.
     boxed: bool,
+    /// Cut-marked (`^`): the symbol produces no AST member. Terminals are
+    /// skipped entirely (their token child stays unread); non-terminals are
+    /// popped from the stack and discarded so the remaining pops keep their
+    /// alignment. The parse tree itself is unaffected — it stays lossless.
+    discarded: bool,
 }
 
 /// What a production does when it completes.
@@ -183,15 +188,23 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
         let name = cfg.nonterminals[nt_idx].name.clone();
         let prods = per_nt[nt_idx].clone();
 
-        let all_plain = prods.iter().all(|&p| cfg.productions[p].attribute.is_none());
+        let all_plain = prods
+            .iter()
+            .all(|&p| cfg.productions[p].attribute.is_none());
         let kind = if all_plain && prods.len() == 1 {
             NtKind::Regular
         } else if all_plain {
             NtKind::Alt
         } else {
-            match (prods.len(), &cfg.productions[prods[0]].attribute, &cfg.productions[prods[1]].attribute) {
+            match (
+                prods.len(),
+                &cfg.productions[prods[0]].attribute,
+                &cfg.productions[prods[1]].attribute,
+            ) {
                 (_, Some(ProdAttribute::VecPush), Some(ProdAttribute::VecNew)) => NtKind::ListAux,
-                (_, Some(ProdAttribute::OptionSome), Some(ProdAttribute::OptionNone)) => NtKind::OptAux,
+                (_, Some(ProdAttribute::OptionSome), Some(ProdAttribute::OptionNone)) => {
+                    NtKind::OptAux
+                }
                 _ => bail!(
                     "non-terminal '{name}' has {} productions that do not form a valid EBNF \
                      repetition/optional expansion",
@@ -214,7 +227,13 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
             }
         }
 
-        let fields = plan_fields(cfg, &cfg.productions[prods[0]], nt_idx as u16, true, &cycles)?;
+        let fields = plan_fields(
+            cfg,
+            &cfg.productions[prods[0]],
+            nt_idx as u16,
+            true,
+            &cycles,
+        )?;
 
         // Enum alternatives: one variant + node struct per alternative.
         let alt_specs = if kind == NtKind::Alt {
@@ -240,7 +259,11 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
                 NtKind::OptAux => format!("Option<{name}<'t>>"),
             },
             alt_specs,
-            fields: if kind == NtKind::Alt { Vec::new() } else { fields },
+            fields: if kind == NtKind::Alt {
+                Vec::new()
+            } else {
+                fields
+            },
         });
     }
 
@@ -365,7 +388,11 @@ fn reference_cycles(cfg: &Cfg) -> BTreeSet<(NonTerminalIndex, NonTerminalIndex)>
     };
 
     /// Can `target` be reached from `start` (over ≥ 0 edges)?
-    fn reaches(start: NonTerminalIndex, target: NonTerminalIndex, adj: &[Vec<NonTerminalIndex>]) -> bool {
+    fn reaches(
+        start: NonTerminalIndex,
+        target: NonTerminalIndex,
+        adj: &[Vec<NonTerminalIndex>],
+    ) -> bool {
         let mut seen = vec![false; adj.len()];
         let mut queue = vec![start as usize];
         while let Some(x) = queue.pop() {
@@ -463,8 +490,7 @@ fn build_alt_specs(
         } else {
             variant.clone()
         };
-        if type_names.contains(&struct_name) || specs.iter().any(|s| s.struct_name == struct_name)
-        {
+        if type_names.contains(&struct_name) || specs.iter().any(|s| s.struct_name == struct_name) {
             let mut n = 2;
             while type_names.contains(&format!("{struct_name}_{n}")) {
                 n += 1;
@@ -498,9 +524,10 @@ fn plan_fields(
     let user_ty = conversions.get(&cfg.nonterminals[nt_idx as usize].name);
 
     // Drop the self-reference for list/option item shapes.
-    let rhs_end = if strip_trailing
-        && matches!(production.rhs.last(), Some(Symbol::NonTerminal(n)) if *n == nt_idx)
-    {
+    let tail_is_self = strip_trailing
+        && !production.rhs.is_empty()
+        && matches!(production.rhs.last(), Some(Symbol::NonTerminal(n)) if *n == nt_idx);
+    let rhs_end = if tail_is_self {
         production.rhs.len() - 1
     } else {
         production.rhs.len()
@@ -515,6 +542,11 @@ fn plan_fields(
     for (pos, symbol) in production.rhs[..rhs_end].iter().enumerate() {
         let attr = production.attributes.get(pos);
         let member = attr.and_then(|a| a.member_name.as_deref());
+        // Cut-marked symbols produce no AST member — except the trailing
+        // self-reference of a list/option accumulation, which must stay
+        // poppable (the method pops and pushes it back regardless).
+        let tail_pos = pos == rhs_end - 1 && production.attribute.is_some();
+        let discarded = attr.map(|a| a.cut).unwrap_or(false) && !(tail_is_self || tail_pos);
         match symbol {
             Symbol::NonTerminal(nt) => {
                 let child = &cfg.nonterminals[*nt as usize];
@@ -528,6 +560,7 @@ fn plan_fields(
                     source: FieldSource::Pop(*nt),
                     doc: format!("Reference to non-terminal '{}'", child.name),
                     boxed: cyclic,
+                    discarded,
                 });
             }
             Symbol::Terminal(t_idx) => {
@@ -551,9 +584,20 @@ fn plan_fields(
                         format!("Terminal '{literal}' converted to `{ty}`"),
                     )
                 } else {
-                    ("Token<'t>".to_string(), FieldSource::Token(pos), format!("Terminal '{literal}'"))
+                    (
+                        "Token<'t>".to_string(),
+                        FieldSource::Token(pos),
+                        format!("Terminal '{literal}'"),
+                    )
                 };
-                fields.push(FieldPlan { name, ty, source, doc, boxed: false });
+                fields.push(FieldPlan {
+                    name,
+                    ty,
+                    source,
+                    doc,
+                    boxed: false,
+                    discarded,
+                });
             }
             Symbol::Epsilon => unreachable!("epsilon symbols are rejected upfront"),
         }
@@ -564,12 +608,14 @@ fn plan_fields(
 /// The AST payload type for referencing non-terminal `nt_idx`.
 fn payload_type(cfg: &Cfg, nt_idx: NonTerminalIndex) -> String {
     let name = &cfg.nonterminals[nt_idx as usize].name;
-    let is_list = cfg.productions.iter().any(
-        |p| p.lhs == nt_idx && p.attribute == Some(ProdAttribute::VecPush),
-    );
-    let is_opt = cfg.productions.iter().any(
-        |p| p.lhs == nt_idx && p.attribute == Some(ProdAttribute::OptionSome),
-    );
+    let is_list = cfg
+        .productions
+        .iter()
+        .any(|p| p.lhs == nt_idx && p.attribute == Some(ProdAttribute::VecPush));
+    let is_opt = cfg
+        .productions
+        .iter()
+        .any(|p| p.lhs == nt_idx && p.attribute == Some(ProdAttribute::OptionSome));
     match (is_list, is_opt) {
         (true, false) => format!("Vec<{name}<'t>>"),
         (false, true) => format!("Option<{name}<'t>>"),
@@ -584,13 +630,14 @@ fn field_name(member: Option<&str>, base: &str, fields: &[FieldPlan]) -> Result<
         None => base,
     };
     let raw = snake_case(raw_base);
-    if fields.iter().all(|f| f.name != raw) {
+    // Cut-marked fields are not emitted, so they do not occupy a name slot.
+    if fields.iter().all(|f| f.discarded || f.name != raw) {
         return Ok(raw);
     }
     let mut n = 2;
     loop {
         let candidate = format!("{raw}_{n}");
-        if fields.iter().all(|f| f.name != candidate) {
+        if fields.iter().all(|f| f.discarded || f.name != candidate) {
             return Ok(candidate);
         }
         n += 1;
@@ -632,7 +679,10 @@ const RUST_KEYWORDS: &[&str] = &[
 fn snake_case(name: &str) -> String {
     let mut out = String::with_capacity(name.len() + 4);
     for (i, c) in name.chars().enumerate() {
-        if c.is_ascii_uppercase() && i > 0 && !name.chars().nth(i - 1).unwrap_or('a').is_ascii_uppercase() {
+        if c.is_ascii_uppercase()
+            && i > 0
+            && !name.chars().nth(i - 1).unwrap_or('a').is_ascii_uppercase()
+        {
             out.push('_');
         }
         out.push(c.to_ascii_lowercase());
@@ -658,7 +708,10 @@ fn unique_snake(name: &str, planned: &[NtPlan]) -> String {
     let mut n = 2;
     loop {
         let candidate = format!("{raw}_{n}");
-        if !planned.iter().any(|p| p.hook.as_deref() == Some(&candidate)) {
+        if !planned
+            .iter()
+            .any(|p| p.hook.as_deref() == Some(&candidate))
+        {
             return candidate;
         }
         n += 1;
@@ -725,6 +778,9 @@ fn emit_struct(out: &mut String, type_name: &str, fields: &[FieldPlan]) {
         type_name
     );
     for field in fields {
+        if field.discarded {
+            continue; // cut-marked: no AST member (tree stays lossless)
+        }
         let _ = write!(
             out,
             "    /// {}\n    pub {}: {},\n",
@@ -873,7 +929,10 @@ fn emit_adapter(out: &mut String, plan: &GrammarPlan, base_name: &str) {
              match prod_num {\n",
     );
     for (pi, prod) in plan.productions.iter().enumerate() {
-        out.push_str(&format!("            {pi} => self.{}(children),\n", prod.method));
+        out.push_str(&format!(
+            "            {pi} => self.{}(children),\n",
+            prod.method
+        ));
     }
     out.push_str("            _ => Err(ParserError::DataError(\n                format!(\"unhandled production number {prod_num}\")\n            )),\n        }\n    }\n\n");
     out.push_str(
@@ -886,10 +945,20 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
     let nt_name = &plan.nonterminals[prod.nt_idx as usize].name;
 
     // Value extraction statements in stack-pop order (reverse field order);
-    // tokens/converts read directly from the children slice.
+    // tokens/converts read directly from the children slice. Cut-marked
+    // non-terminals are still popped — their stack entry must be discarded
+    // so the remaining pops stay aligned; cut-marked terminals need no code
+    // (their token child is simply never read).
     let mut stmts: Vec<String> = Vec::new();
     for (pos, field) in prod.fields.iter().rev().enumerate() {
         let is_tail = pos == 0 && prod.action == ProdAction::ListPush;
+        if field.discarded {
+            if let FieldSource::Pop(nt_idx) = field.source {
+                let pop_method = &plan.nonterminals[nt_idx as usize].pop_method;
+                stmts.push(format!("let _ = self.{pop_method}()?;"));
+            }
+            continue;
+        }
         match field.source {
             FieldSource::Pop(nt_idx) => {
                 let child_plan = &plan.nonterminals[nt_idx as usize];
@@ -900,7 +969,10 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
                 ));
             }
             FieldSource::Token(pos) => {
-                stmts.push(format!("let {} = Self::token_at(children, {pos})?;", field.name));
+                stmts.push(format!(
+                    "let {} = Self::token_at(children, {pos})?;",
+                    field.name
+                ));
             }
             FieldSource::Convert(pos) => {
                 let token_local = format!("_{}_text", field.name);
@@ -925,24 +997,29 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
             f.name.clone()
         }
     };
-    let names: Vec<String> = prod.fields.iter().map(&field_expr).collect();
+    let names: Vec<String> = prod
+        .fields
+        .iter()
+        .filter(|f| !f.discarded)
+        .map(&field_expr)
+        .collect();
     match prod.action {
         ProdAction::Regular | ProdAction::OptSome => {
             let struct_ty = prod.inner_struct.as_deref().unwrap_or(nt_name);
             let literal = if names.is_empty() {
                 format!("{struct_ty} {{ phantom: PhantomData }}")
             } else {
-                format!("{struct_ty} {{ {}, phantom: PhantomData }}", names.join(", "))
+                format!(
+                    "{struct_ty} {{ {}, phantom: PhantomData }}",
+                    names.join(", ")
+                )
             };
             stmts.push(format!("let built = {literal};"));
 
             // Enum non-terminals wrap the node into their arm before hooking.
             let value = match &prod.variant {
                 Some(variant) => {
-                    stmts.push(format!(
-                        "let node = {}::{variant}(built);",
-                        nt_name
-                    ));
+                    stmts.push(format!("let node = {}::{variant}(built);", nt_name));
                     "node".to_string()
                 }
                 None => "built".to_string(),
@@ -968,10 +1045,7 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
             let item = if body.is_empty() {
                 format!("{nt_name} {{ phantom: PhantomData }}")
             } else {
-                format!(
-                    "{nt_name} {{ {}, phantom: PhantomData }}",
-                    body.join(", ")
-                )
+                format!("{nt_name} {{ {}, phantom: PhantomData }}", body.join(", "))
             };
             stmts.push(format!("let built_item = {item};"));
             stmts.push(format!("{}.push(built_item);", tail.name));
@@ -986,7 +1060,9 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
             } else {
                 "None"
             };
-            stmts.push(format!("self.item_stack.push(ASTType::{nt_name}({empty}));"));
+            stmts.push(format!(
+                "self.item_stack.push(ASTType::{nt_name}({empty}));"
+            ));
         }
     }
 
@@ -1022,13 +1098,20 @@ mod tests {
 
     #[test]
     fn test_generates_core_sections() {
-        let cfg = cfg_of("%start Calc\n%nt_type Number = i64\n%%\nCalc: Number;\nNumber: /[0-9]+/;\n");
+        let cfg =
+            cfg_of("%start Calc\n%nt_type Number = i64\n%%\nCalc: Number;\nNumber: /[0-9]+/;\n");
         let source = generate_grammar_trait_source(&cfg, "Calc").unwrap();
         assert!(source.contains("pub struct Calc<'t>"));
         assert!(source.contains("pub enum ASTType<'t>"));
         assert!(source.contains("pub trait CalcGrammarTrait<'t>"));
-        assert!(source.contains("for CalcGrammarAuto<'t"), "adapter impl missing");
-        assert!(source.contains(".parse::<i64>()"), "%nt_type conversion missing");
+        assert!(
+            source.contains("for CalcGrammarAuto<'t"),
+            "adapter impl missing"
+        );
+        assert!(
+            source.contains(".parse::<i64>()"),
+            "%nt_type conversion missing"
+        );
         assert!(source.contains(": i64,"), "converted field type missing");
     }
 
@@ -1037,23 +1120,39 @@ mod tests {
         let cfg = cfg_of("%start S\n%%\nS: Num { Op Num }; Op: '+'; Num: /[0-9]/;\n");
         let source = generate_grammar_trait_source(&cfg, "S").unwrap();
         assert!(source.contains("Vec<SList<'t>>"), "list field missing");
-        assert!(source.contains("SList(Vec<SList<'t>>)"), "list variant missing");
+        assert!(
+            source.contains("SList(Vec<SList<'t>>)"),
+            "list variant missing"
+        );
     }
 
     #[test]
     fn test_multi_alternative_becomes_enum() {
-        let cfg = cfg_of("%start E\n%%\nE: Term '+' E | Number;\nTerm: /[0-9]/; Number: /[0-9]/;\n");
+        let cfg =
+            cfg_of("%start E\n%%\nE: Term '+' E | Number;\nTerm: /[0-9]/; Number: /[0-9]/;\n");
         let source = generate_grammar_trait_source(&cfg, "E").unwrap();
 
         // Enum with one arm per alternative...
         assert!(source.contains("pub enum E<'t>"), "enum missing");
-        assert!(source.contains("TermE(ETermE<'t>),"), "content variant missing");
+        assert!(
+            source.contains("TermE(ETermE<'t>),"),
+            "content variant missing"
+        );
         assert!(source.contains("Number(ENumber<'t>),"), "variant missing");
         // ...each with its own node struct.
-        assert!(source.contains("pub struct ETermE<'t>"), "node struct missing");
-        assert!(source.contains("pub struct ENumber<'t>"), "node struct missing");
+        assert!(
+            source.contains("pub struct ETermE<'t>"),
+            "node struct missing"
+        );
+        assert!(
+            source.contains("pub struct ENumber<'t>"),
+            "node struct missing"
+        );
         // The hook receives the enum; alternatives get indexed methods.
-        assert!(source.contains("fn e(&mut self, _arg: &E<'t>)"), "enum hook missing");
+        assert!(
+            source.contains("fn e(&mut self, _arg: &E<'t>)"),
+            "enum hook missing"
+        );
         assert!(source.contains("fn e_0("), "alternative method missing");
         assert!(source.contains("fn e_1("), "alternative method missing");
         // The adapter wraps the node into the arm and pushes the enum.
@@ -1084,7 +1183,66 @@ mod tests {
         // A strict chain (no reference cycles) needs no Box noise.
         let cfg = cfg_of("%start Expr\n%%\nExpr: Pair | Number;\nPair: Str ':' Number;\nStr: /\"[a-z]+\"/; Number: /[0-9]+/;\n");
         let source = generate_grammar_trait_source(&cfg, "Expr").unwrap();
-        assert!(!source.contains("Box<"), "acyclic grammar got boxed: {source}");
+        assert!(
+            !source.contains("Box<"),
+            "acyclic grammar got boxed: {source}"
+        );
+    }
+
+    #[test]
+    fn test_cut_terminal_has_no_field() {
+        // `':'^` is cut: the colon produces no AST member; the string field
+        // stays and keeps its position (the method reads children[0]).
+        let cfg = cfg_of("%start P\n%%\nP: Str ':'^ V;\nStr: /\"[a-z]+\"/; V: /[0-9]/;\n");
+        let source = generate_grammar_trait_source(&cfg, "P").unwrap();
+        assert!(
+            source.contains("pub str: Token<'t>"),
+            "string field missing"
+        );
+        assert!(
+            !source.contains("colon"),
+            "cut terminal leaked a field: {source}"
+        );
+        // The remaining token child is still read at its original position.
+        assert!(source.contains("Self::token_at(children, 0)"));
+    }
+
+    #[test]
+    fn test_cut_nonterminal_is_popped_and_discarded() {
+        // `Wrapper^` has no AST member, but the adapter must still pop its
+        // stack entry so remaining pops stay aligned.
+        let cfg = cfg_of("%start Root\n%%\nRoot: Wrapper^ ;\nWrapper: /[0-9]/;\n");
+        let source = generate_grammar_trait_source(&cfg, "Root").unwrap();
+        assert!(
+            source.contains("let _ = self.pop_wrapper()?;"),
+            "discard pop missing"
+        );
+        // The Root struct is empty apart from the phantom.
+        let struct_block = source
+            .split("pub struct Root<'t> {")
+            .nth(1)
+            .and_then(|b| b.split('}').next())
+            .expect("Root struct not found");
+        assert!(
+            !struct_block.contains("wrapper"),
+            "cut nonterminal leaked a field: {struct_block}"
+        );
+    }
+
+    #[test]
+    fn test_cut_list_item_discards_but_keeps_accumulation() {
+        // A cut repetition element is popped and discarded, while the list's
+        // trailing self-reference (the accumulator) stays intact.
+        let cfg = cfg_of("%start S\n%%\nS: Item { ','@comma Item^ }; Item: /[0-9]/;\n");
+        let source = generate_grammar_trait_source(&cfg, "S").unwrap();
+        assert!(
+            source.contains("let _ = self.pop_item()?;"),
+            "item discard pop missing"
+        );
+        assert!(
+            source.contains("Vec<SList<'t>>"),
+            "accumulator field missing"
+        );
     }
 
     #[test]

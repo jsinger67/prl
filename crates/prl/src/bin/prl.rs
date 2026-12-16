@@ -1,10 +1,13 @@
 //! `prl` — the command-line interface of the prl parser generator.
 //!
 //! Reads a `.par` grammar file and writes a self-contained parser source file
-//! (all grammar tables baked in, depends only on `prl_runtime`). By default
-//! an LL(k) parser is generated; `-l` generates an LALR(1) parser instead.
-//! With `-a`, also writes the semantic-action grammar trait (AST struct types,
-//! user hook trait, auto adapter) — the same trait file works with both kinds.
+//! (all grammar tables baked in, depends only on `prl_runtime`) plus an
+//! optional semantic-action grammar trait. The parser kind defaults to the
+//! grammar file's `%grammar_type` directive (LL(k) if absent); `-l` overrides
+//! it with LALR(1).
+//!
+//! All generation goes through [`prl::builder`] — the same public API that
+//! consumer crates use from their `build.rs`.
 
 use std::path::{Path, PathBuf};
 
@@ -24,7 +27,8 @@ struct Args {
     #[arg(short = 'p', long)]
     parser: Option<PathBuf>,
 
-    /// Generate an LALR(1) parse-table parser instead of the default LL(k).
+    /// Generate an LALR(1) parse-table parser instead of the kind given by
+    /// `%grammar_type` (default: LL(k)).
     #[arg(short = 'l', long)]
     lalr: bool,
 
@@ -47,77 +51,53 @@ struct Args {
 
 fn main() -> Result<()> {
     let args = Args::parse();
-    run(
-        &args.file,
-        args.parser.as_deref(),
-        args.actions.as_deref(),
-        args.trait_name.as_deref(),
-        args.lalr,
-        args.lookahead,
-    )?;
-    Ok(())
-}
 
-/// The CLI backend (plain helper; exercised through the binary in tests).
-fn run(
-    grammar_path: &Path,
-    parser_path: Option<&Path>,
-    actions_path: Option<&Path>,
-    trait_name: Option<&str>,
-    lalr: bool,
-    max_k: usize,
-) -> Result<()> {
-    let grammar_src = std::fs::read_to_string(grammar_path)
-        .with_context(|| format!("cannot read grammar '{}'", grammar_path.display()))?;
+    let parser_out = match &args.parser {
+        Some(p) => p.clone(),
+        None => PathBuf::from(format!("{}_parser.rs", file_stem(&args.file))),
+    };
 
-    let grammar = prl::par_parser::parse_grammar(&grammar_src)
-        .with_context(|| format!("grammar '{}' has parse errors", grammar_path.display()))?;
-    let cfg = prl::grammar::transform::build_cfg(&grammar)
-        .context("grammar transformation failed")?;
+    let request = prl::builder::BuildRequest {
+        grammar: args.file.clone(),
+        parser_out,
+        actions_out: args.actions.clone(),
+        trait_base: args.trait_name.clone(),
+        max_k: args.lookahead,
+        kind_override: if args.lalr {
+            Some(prl::generators::ParserKind::LALR)
+        } else {
+            None // grammar directive decides, LL(k) default
+        },
+    };
 
-    let kind = if lalr {
-        prl::generators::ParserKind::LALR
+    let outcome = prl::builder::build(&request)
+        .with_context(|| format!("generation failed for '{}'", request.grammar.display()))?;
+
+    let kind_name = match outcome.kind {
+        prl::generators::ParserKind::LALR => "LALR(1)",
+        prl::generators::ParserKind::LLK => "LL(k)",
+    };
+    let directive_note = if outcome.from_directive {
+        " (per %grammar_type)"
     } else {
-        prl::generators::ParserKind::LLK
+        ""
     };
-    let source = prl::generators::generate_parser_source(
-        &cfg,
-        &prl::generators::GeneratorOptions { kind, max_k },
-    )
-    .context("parser generation failed")?;
-
-    let out_path: PathBuf = match parser_path {
-        Some(p) => p.to_path_buf(),
-        None => {
-            let stem = grammar_stem(grammar_path);
-            PathBuf::from(format!("{stem}_parser.rs"))
-        }
-    };
-
-    std::fs::write(&out_path, source)
-        .with_context(|| format!("cannot write parser '{}'", out_path.display()))?;
 
     let mut summary = format!(
-        "Generated {} for grammar '{}' ({} productions, {} parser).",
-        out_path.display(),
-        grammar_path.display(),
-        cfg.productions.len(),
-        if lalr { "LALR(1)" } else { "LL(k)" }
+        "Generated {} for grammar '{}' ({} productions, {kind_name} parser{directive_note}).",
+        request.parser_out.display(),
+        request.grammar.display(),
+        outcome.productions,
     );
 
-    if let Some(actions_out) = actions_path {
-        let base = trait_name.map(String::from).unwrap_or_else(|| {
-            prl::generators::grammar_trait::pascal_case(&grammar_stem(grammar_path))
-        });
-        let trait_source = prl::generators::grammar_trait::generate_grammar_trait_source(
-            &cfg,
-            &base,
-        )
-        .context("grammar trait generation failed")?;
-        std::fs::write(actions_out, trait_source)
-            .with_context(|| format!("cannot write trait '{}'", actions_out.display()))?;
+    if let Some(actions_out) = &outcome.actions_written {
+        let base = args
+            .trait_name
+            .as_deref()
+            .map(String::from)
+            .unwrap_or_else(|| prl::generators::grammar_trait::pascal_case(&file_stem(&args.file)));
         summary.push_str(&format!(
-            " Generated {} (trait '{base}'GrammarTrait).",
+            " Generated {} (trait '{base}GrammarTrait').",
             actions_out.display()
         ));
     }
@@ -126,7 +106,7 @@ fn run(
     Ok(())
 }
 
-fn grammar_stem(path: &Path) -> String {
+fn file_stem(path: &Path) -> String {
     path.file_stem()
         .and_then(|s| s.to_str())
         .unwrap_or("grammar")

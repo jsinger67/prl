@@ -1,0 +1,360 @@
+//! Public build API — the same pipeline the `prl` CLI runs, exposed as a
+//! library so consumer crates can regenerate their parsers from `build.rs`.
+//!
+//! ```ignore
+//! // build.rs of a crate using prl
+//! fn main() {
+//!     prl::builder::regenerate_if_changed(
+//!         &prl::builder::BuildRequest {
+//!             grammar: "src/grammar/json.par".into(),
+//!             parser_out: "generated/parser.rs".into(),
+//!             actions_out: Some("generated/grammar_trait.rs".into()),
+//!             ..Default::default()
+//!         },
+//!     )
+//!     .expect("prl generation failed");
+//! }
+//! ```
+//!
+//! `regenerate_if_changed` only rewrites outputs when the grammar file's
+//! content hash (or the generator version) changed — the hash is embedded as
+//! a marker comment in every generated file, so no external state or config
+//! file is needed.
+
+use std::collections::hash_map::DefaultHasher;
+use std::hash::{Hash, Hasher};
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+use anyhow::{bail, Context, Result};
+
+use crate::generators::ParserKind;
+use crate::grammar::transform::build_cfg;
+use crate::par_parser::{parse_grammar, Grammar};
+
+/// One generation run: grammar input, output targets and options.
+#[derive(Debug, Clone)]
+pub struct BuildRequest {
+    /// Input `.par` grammar file.
+    pub grammar: PathBuf,
+    /// Output parser source (always written).
+    pub parser_out: PathBuf,
+    /// Optional output for the semantic-action grammar trait.
+    pub actions_out: Option<PathBuf>,
+    /// Base name of generated trait/adapter types; defaults to the
+    /// PascalCase grammar file stem.
+    pub trait_base: Option<String>,
+    /// Maximum lookahead used during analysis (FIRST/FOLLOW k-tuples).
+    pub max_k: usize,
+    /// Explicit parser-kind override (the CLI's `-l`). `None` consults the
+    /// grammar file's `%grammar_type` directive, falling back to LL(k).
+    pub kind_override: Option<ParserKind>,
+}
+
+impl Default for BuildRequest {
+    fn default() -> Self {
+        Self {
+            grammar: PathBuf::new(),
+            parser_out: PathBuf::new(),
+            actions_out: None,
+            trait_base: None,
+            max_k: 5,
+            kind_override: None,
+        }
+    }
+}
+
+/// What a successful build produced.
+#[derive(Debug)]
+pub struct BuildOutcome {
+    /// Parser kind actually used (after directive/override resolution).
+    pub kind: ParserKind,
+    /// `true` when the grammar file declared `%grammar_type` and it decided
+    /// the kind (no override was given).
+    pub from_directive: bool,
+    /// Number of productions in the transformed grammar.
+    pub productions: usize,
+    /// Content hash marker embedded into the generated files.
+    pub grammar_hash: String,
+    /// Written output files.
+    pub parser_written: PathBuf,
+    pub actions_written: Option<PathBuf>,
+}
+
+/// Marker line prepended to every generated file; carries the grammar
+/// content hash and the generator version so `needs_rebuild` can decide
+/// whether regeneration is required.
+fn marker_line(hash: &str) -> String {
+    format!(
+        "// prl-generated-by: prl {} | grammar-hash {}",
+        env!("CARGO_PKG_VERSION"),
+        hash
+    )
+}
+
+/// Content hash of a file (std hasher — stable within a compiler release).
+fn file_hash(bytes: &[u8]) -> String {
+    let mut hasher = DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    format!("{:016x}", hasher.finish())
+}
+
+/// Read the grammar file and its hash.
+fn read_grammar(grammar_path: &Path) -> Result<(String, String)> {
+    let bytes = std::fs::read(grammar_path)
+        .with_context(|| format!("cannot read grammar '{}'", grammar_path.display()))?;
+    let src = String::from_utf8(bytes.clone())
+        .with_context(|| format!("grammar '{}' is not valid UTF-8", grammar_path.display()))?;
+    Ok((src, file_hash(&bytes)))
+}
+
+/// Resolve the parser kind: explicit override first, then the grammar file's
+/// `%grammar_type` directive, finally the LL(k) default.
+fn resolve_kind(
+    grammar: &Grammar,
+    kind_override: Option<ParserKind>,
+) -> Result<(ParserKind, bool)> {
+    if let Some(kind) = kind_override {
+        return Ok((kind, false));
+    }
+    if let Some(spec) = grammar.grammar_type.as_ref() {
+        let normalized = spec.trim().to_ascii_lowercase();
+        match normalized.as_str() {
+            "ll(k)" => return Ok((ParserKind::LLK, true)),
+            "lalr(1)" | "lr(1)" => return Ok((ParserKind::LALR, true)),
+            _ => bail!("unsupported %grammar_type '{spec}': expected 'LL(k)' or 'LALR(1)'"),
+        }
+    }
+    Ok((ParserKind::LLK, false))
+}
+
+/// Generate parser (and optionally trait) sources from the grammar file and
+/// write them, including the rebuild marker. Runs unconditionally.
+pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
+    let (src, hash) = read_grammar(&request.grammar)?;
+
+    let grammar = parse_grammar(&src)
+        .with_context(|| format!("grammar '{}' has parse errors", request.grammar.display()))?;
+    let cfg = build_cfg(&grammar).context("grammar transformation failed")?;
+    let (kind, from_directive) = resolve_kind(&grammar, request.kind_override)?;
+
+    let parser_source = crate::generators::generate_parser_source(
+        &cfg,
+        &crate::generators::GeneratorOptions {
+            kind,
+            max_k: request.max_k,
+        },
+    )
+    .context("parser generation failed")?;
+
+    let marker = marker_line(&hash);
+    write_with_marker(&request.parser_out, &marker, &parser_source)
+        .with_context(|| format!("cannot write parser '{}'", request.parser_out.display()))?;
+
+    let mut actions_written = None;
+    if let Some(actions_out) = &request.actions_out {
+        let base = request.trait_base.clone().unwrap_or_else(|| {
+            crate::generators::grammar_trait::pascal_case(&file_stem(&request.grammar))
+        });
+        let trait_source =
+            crate::generators::grammar_trait::generate_grammar_trait_source(&cfg, &base)
+                .context("grammar trait generation failed")?;
+        write_with_marker(actions_out, &marker, &trait_source)?;
+        actions_written = Some(actions_out.clone());
+    }
+
+    Ok(BuildOutcome {
+        kind,
+        from_directive,
+        productions: cfg.productions.len(),
+        grammar_hash: hash,
+        parser_written: request.parser_out.clone(),
+        actions_written,
+    })
+}
+
+/// `true` when at least one output file is missing, carries a different
+/// grammar hash or a different generator version than the current state.
+pub fn needs_rebuild(grammar_path: &Path, outputs: &[&Path]) -> Result<bool> {
+    let (_, hash) = read_grammar(grammar_path)?;
+    let current_version = env!("CARGO_PKG_VERSION");
+    for path in outputs {
+        let content = match std::fs::read_to_string(path) {
+            Ok(c) => c,
+            // A missing output means there is nothing to compare against:
+            // treat it as "needs rebuild" rather than an error.
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(true),
+            Err(e) => {
+                return Err(e).with_context(|| format!("cannot read output '{}'", path.display()));
+            }
+        };
+        let first = content.lines().next().unwrap_or("");
+        if !first.starts_with("// prl-generated-by:") {
+            return Ok(true); // foreign file or written by an older generator
+        }
+        let rest = first
+            .strip_prefix("// prl-generated-by: prl ")
+            .unwrap_or("");
+        let (version, hash_part) = rest
+            .split_once(" | grammar-hash ")
+            .context("malformed prl marker line")?;
+        if version != current_version || hash_part != hash {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Rebuild only when the grammar (or generator version) changed. Returns
+/// `None` when nothing had to be done — ideal for `build.rs`.
+pub fn regenerate_if_changed(request: &BuildRequest) -> Result<Option<BuildOutcome>> {
+    let outputs: Vec<&Path> = std::iter::once(request.parser_out.as_path())
+        .chain(request.actions_out.as_deref())
+        .collect();
+    if needs_rebuild(&request.grammar, &outputs)? {
+        Ok(Some(build(request)?))
+    } else {
+        Ok(None)
+    }
+}
+
+fn write_with_marker(path: &Path, marker: &str, content: &str) -> std::io::Result<()> {
+    let mut file = std::fs::File::create(path)?;
+    writeln!(file, "{marker}")?;
+    file.write_all(content.as_bytes())?;
+    Ok(())
+}
+
+fn file_stem(path: &Path) -> String {
+    path.file_stem()
+        .and_then(|s| s.to_str())
+        .unwrap_or("grammar")
+        .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn temp_dir(name: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("prl_builder_test_{name}_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        dir
+    }
+
+    fn write_grammar(dir: &Path, name: &str, content: &str) -> PathBuf {
+        let path = dir.join(name);
+        std::fs::write(&path, content).expect("write grammar");
+        path
+    }
+
+    const GRAMMAR: &str = "%start Calc\n%%\nCalc: Term '+' Term;\nTerm: Num;\nNum: /[0-9]+/;\n";
+
+    #[test]
+    fn test_build_writes_marked_outputs() {
+        let dir = temp_dir("build");
+        let grammar = write_grammar(&dir, "calc.par", GRAMMAR);
+        let request = BuildRequest {
+            grammar: grammar.clone(),
+            parser_out: dir.join("parser.rs"),
+            actions_out: Some(dir.join("trait.rs")),
+            ..Default::default()
+        };
+        let outcome = build(&request).expect("build");
+        assert_eq!(outcome.productions, 3);
+        assert!(!outcome.from_directive);
+        for path in [&request.parser_out, &dir.join("trait.rs")] {
+            let first = std::fs::read_to_string(path)
+                .unwrap()
+                .lines()
+                .next()
+                .unwrap()
+                .to_string();
+            assert!(
+                first.starts_with("// prl-generated-by: prl "),
+                "missing marker in {path:?}: {first}"
+            );
+        }
+    }
+
+    #[test]
+    fn test_kind_from_directive_and_override() {
+        let dir = temp_dir("kind");
+        let grammar = write_grammar(
+            &dir,
+            "lalr.par",
+            "%start Calc\n%grammar_type 'LALR(1)'\n%%\nCalc: Num;\nNum: /[0-9]+/;\n",
+        );
+        let parser_out = dir.join("p.rs");
+
+        // Directive decides.
+        let outcome = build(&BuildRequest {
+            grammar: grammar.clone(),
+            parser_out: parser_out.clone(),
+            ..Default::default()
+        })
+        .expect("build with directive");
+        assert_eq!(outcome.kind, ParserKind::LALR);
+        assert!(outcome.from_directive);
+
+        // Explicit override wins over the directive.
+        let outcome = build(&BuildRequest {
+            grammar: grammar.clone(),
+            parser_out: parser_out.clone(),
+            kind_override: Some(ParserKind::LLK),
+            ..Default::default()
+        })
+        .expect("build with override");
+        assert_eq!(outcome.kind, ParserKind::LLK);
+        assert!(!outcome.from_directive);
+
+        // Unsupported directive value fails.
+        let bad = write_grammar(
+            &dir,
+            "bad.par",
+            "%start Calc\n%grammar_type 'LR-3'\n%%\nCalc: Num;\nNum: /[0-9]+/;\n",
+        );
+        let err = build(&BuildRequest {
+            grammar: bad,
+            parser_out: dir.join("p2.rs"),
+            ..Default::default()
+        })
+        .unwrap_err();
+        assert!(err.to_string().contains("%grammar_type"), "{err}");
+    }
+
+    #[test]
+    fn test_regenerate_if_changed_skips_and_rebuilds() {
+        let dir = temp_dir("regen");
+        let grammar = write_grammar(&dir, "calc.par", GRAMMAR);
+        let request = BuildRequest {
+            grammar: grammar.clone(),
+            parser_out: dir.join("parser.rs"),
+            ..Default::default()
+        };
+
+        // First run builds.
+        assert!(regenerate_if_changed(&request)
+            .expect("first build")
+            .is_some());
+        // Unchanged grammar (and version) → skip.
+        assert!(regenerate_if_changed(&request)
+            .expect("no-op build")
+            .is_none());
+
+        // Grammar edited → rebuild.
+        std::fs::write(&grammar, GRAMMAR.replace('+', "-")).expect("edit grammar");
+        assert!(regenerate_if_changed(&request)
+            .expect("edit build")
+            .is_some());
+
+        // Output removed → rebuild even without grammar change.
+        std::fs::remove_file(request.parser_out.clone()).expect("remove output");
+        assert!(regenerate_if_changed(&request)
+            .expect("missing output build")
+            .is_some());
+
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
