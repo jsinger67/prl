@@ -66,7 +66,9 @@ impl<'t> CalcGrammarTrait<'t> for Eval {
 }
 
 fn main() -> Result<()> {
-    let input = std::env::args().nth(1).unwrap_or_else(|| "12 + 34 * 2".to_string());
+    let input = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| "12 + 34 * 2".to_string());
 
     let mut eval = Eval::default();
     let mut adapter = CalcGrammarAuto::new(&mut eval);

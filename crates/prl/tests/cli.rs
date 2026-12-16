@@ -131,7 +131,11 @@ fn cli_generates_grammar_trait() {
             cmd.arg("-t").arg(name);
         }
         let output = cmd.output().expect("run prl CLI");
-        assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
         std::fs::read_to_string(dir.join("test_trait.rs")).expect("read trait file")
     };
 

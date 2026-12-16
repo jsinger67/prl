@@ -49,11 +49,7 @@ fn main() -> Result<()> {
     let mut collector = JsonCollector::default();
     let mut adapter = JsonGrammarAuto::new(&mut collector);
 
-    let tree = parser::Parser::new().parse(
-        &input,
-        FileName::from("json.txt"),
-        &mut adapter,
-    )?;
+    let tree = parser::Parser::new().parse(&input, FileName::from("json.txt"), &mut adapter)?;
 
     println!("Parse tree:");
     println!("{}", tree.render());

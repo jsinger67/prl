@@ -63,9 +63,7 @@ fn hir_to_ast(hir: &Hir) -> Result<RegexAst> {
 
         // Anchors have no character-automaton equivalent (scnr2 rejects
         // them as well).
-        HirKind::Look(_) => bail!(
-            "Anchors (^, $, \\b, \\B) are not supported in scanner patterns"
-        ),
+        HirKind::Look(_) => bail!("Anchors (^, $, \\b, \\B) are not supported in scanner patterns"),
 
         // A literal: one char becomes a set, several chars become a
         // concatenation of sets.
@@ -111,10 +109,7 @@ fn hir_to_ast(hir: &Hir) -> Result<RegexAst> {
         HirKind::Concat(hirs) => Ok(if hirs.len() == 1 {
             hir_to_ast(&hirs[0])?
         } else {
-            let parts = hirs
-                .iter()
-                .map(hir_to_ast)
-                .collect::<Result<Vec<_>>>()?;
+            let parts = hirs.iter().map(hir_to_ast).collect::<Result<Vec<_>>>()?;
             RegexAst::Concat(parts)
         }),
 

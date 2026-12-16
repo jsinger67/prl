@@ -22,13 +22,15 @@
 //!   tie-breaking, so a terminal fully shadowed by an overlapping pattern
 //!   can never be emitted and its grammar would silently never parse.
 
-use anyhow::{Result, bail};
+use anyhow::{bail, Result};
 use std::collections::BTreeMap;
 use std::collections::BTreeSet;
 
 use super::classes::{collect_base_sets, ClassSet};
-use super::nfa_dfa::{determinize, determinize_with_restart, minimize, CompiledDfa, Label, Nfa, NOT_ACCEPTING};
-use super::pattern::{RegexAst, compile_pattern};
+use super::nfa_dfa::{
+    determinize, determinize_with_restart, minimize, CompiledDfa, Label, Nfa, NOT_ACCEPTING,
+};
+use super::pattern::{compile_pattern, RegexAst};
 use crate::grammar::{Cfg, Terminal, TerminalIndex, TerminalKind, TerminalRole};
 
 /// A compiled scanner state switch.
@@ -445,7 +447,9 @@ mod tests {
     #[test]
     fn test_disjoint_terminals_accepted() {
         // Disjoint character classes must not trip the shadowing check.
-        let cfg = cfg_of("%start S\n%%\nS: Word Plus Number;\nWord: /[a-z]+/; Plus: '+'; Number: /[0-9]+/;\n");
+        let cfg = cfg_of(
+            "%start S\n%%\nS: Word Plus Number;\nWord: /[a-z]+/; Plus: '+'; Number: /[0-9]+/;\n",
+        );
         compile_scanner(&cfg).expect("disjoint terminals should compile");
     }
 

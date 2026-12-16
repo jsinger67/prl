@@ -53,7 +53,10 @@ pub struct GeneratorOptions {
 
 impl Default for GeneratorOptions {
     fn default() -> Self {
-        Self { kind: ParserKind::LLK, max_k: 5 }
+        Self {
+            kind: ParserKind::LLK,
+            max_k: 5,
+        }
     }
 }
 
@@ -189,7 +192,11 @@ fn emit_classify(out: &mut String, scanner: &CompiledScanner) {
         );
     }
     out.push_str("    else {\n        // Unreachable: the partition covers all characters.\n");
-    let _ = write!(out, "        {}\n    }}\n}}\n\n", classes.len().saturating_sub(1));
+    let _ = write!(
+        out,
+        "        {}\n    }}\n}}\n\n",
+        classes.len().saturating_sub(1)
+    );
 }
 
 /// One `ScannerDfa` static per scanner state plus the aggregate array, the
@@ -255,7 +262,10 @@ fn emit_scanner_tables(out: &mut String, cfg: &Cfg, scanner: &CompiledScanner) {
                     }
                     crate::scanner::CompiledSwitchAction::Pop => "SwitchAction::Pop".to_string(),
                 };
-                format!("ScannerSwitch {{ trigger: {}, action: {action} }}", s.trigger)
+                format!(
+                    "ScannerSwitch {{ trigger: {}, action: {action} }}",
+                    s.trigger
+                )
             })
             .collect();
         out.push_str(&format!("    &[{}],\n", inner.join(", ")));
@@ -300,10 +310,7 @@ fn emit_lookahead_tables(
         let transitions = if trans.is_empty() {
             "&[]".to_string()
         } else {
-            format!(
-                "&[\n{}\n        ]",
-                join_rows(&trans, "            ")
-            )
+            format!("&[\n{}\n        ]", join_rows(&trans, "            "))
         };
         entries.push(format!(
             "RtLookaheadDFA {{\n    prod0: {},\n    transitions: {transitions},\n    k: {},\n}}",
@@ -320,8 +327,7 @@ fn emit_lookahead_tables(
 
 /// Indent pre-formatted entries and join them with commas (no trailing comma).
 fn join_rows(rows: &[String], indent: &str) -> String {
-    rows
-        .iter()
+    rows.iter()
         .map(|r| format!("{indent}{r}"))
         .collect::<Vec<_>>()
         .join(",\n")
@@ -455,7 +461,10 @@ fn emit_lalr_table(
         // is not allowed; the aggregate below constructs them in place.)
     }
 
-    let _ = writeln!(out, "\n/// All parse-table states in index order.\nstatic STATES: &[LR1State] = &[");
+    let _ = writeln!(
+        out,
+        "\n/// All parse-table states in index order.\nstatic STATES: &[LR1State] = &["
+    );
     for i in 0..table.states.len() {
         let _ = writeln!(
             out,
@@ -475,7 +484,10 @@ fn emit_lalr_table(
 fn terminal_ref(cfg: &Cfg, terminal: crate::grammar::TerminalIndex) -> String {
     let t = &cfg.terminals[terminal as usize];
     if t.name.is_empty() {
-        format!("the '{}' terminal", synth_terminal_name(&t.patterns.join("|")))
+        format!(
+            "the '{}' terminal",
+            synth_terminal_name(&t.patterns.join("|"))
+        )
     } else {
         format!("terminal '{}'", t.name)
     }
@@ -661,7 +673,10 @@ mod tests {
     #[test]
     fn test_generates_lalr_source() {
         let cfg = cfg_of(CALC);
-        let options = GeneratorOptions { kind: ParserKind::LALR, ..Default::default() };
+        let options = GeneratorOptions {
+            kind: ParserKind::LALR,
+            ..Default::default()
+        };
         let source = generate_parser_source(&cfg, &options).unwrap();
 
         // Core LALR sections are present...
@@ -685,7 +700,10 @@ mod tests {
         // Classic left-recursive expression rule: shift-reduce conflicts on
         // the operator terminal must be resolved and documented in the file.
         let cfg = cfg_of("%start E\n%%\nE: E '+' E | Id;\nId: /x/;\n");
-        let options = GeneratorOptions { kind: ParserKind::LALR, ..Default::default() };
+        let options = GeneratorOptions {
+            kind: ParserKind::LALR,
+            ..Default::default()
+        };
         let source = generate_parser_source(&cfg, &options).unwrap();
         assert!(source.contains("shift-reduce conflict"), "{source}");
     }

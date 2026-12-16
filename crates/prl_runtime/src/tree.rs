@@ -141,10 +141,7 @@ impl Tree {
                 out.push('\n');
             }
             NodeKind::NonTerminal => {
-                match self
-                    .non_terminal_names
-                    .get(node.symbol as usize)
-                {
+                match self.non_terminal_names.get(node.symbol as usize) {
                     Some(name) => out.push_str(name),
                     None => {
                         out.push_str("<non-terminal ");

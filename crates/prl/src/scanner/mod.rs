@@ -25,4 +25,4 @@ pub mod pattern;
 pub use classes::{CharClass, ClassSet};
 pub use compile::{compile_scanner, CompiledScanner, CompiledSwitch, CompiledSwitchAction};
 pub use nfa_dfa::{CompiledDfa, Dfa, Edge, Label, DEAD_STATE, NOT_ACCEPTING};
-pub use pattern::{RegexAst, compile_pattern};
+pub use pattern::{compile_pattern, RegexAst};
