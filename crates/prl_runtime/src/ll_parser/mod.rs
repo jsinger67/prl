@@ -11,7 +11,7 @@
 //!   matched children from the parse tree stack and calls the user's
 //!   semantic action.
 //!
-//! The parse tree is built in parallel: [`TreeBuilder`](crate::tree::TreeBuilder)
+//! The parse tree is built in parallel: [`TreeBuilder`]
 //! opens a node per production and appends tokens (including skipped ones)
 //! as they are matched, which yields a lossless tree.
 //!

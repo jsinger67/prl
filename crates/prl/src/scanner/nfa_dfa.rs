@@ -1,8 +1,8 @@
 //! NFA construction, determinization and minimization for the scanner.
 //!
 //! Each terminal's regex AST is compiled into a Thompson NFA whose
-//! transitions are labeled by character classes (from
-//! [`ClassSet`](super::classes::ClassSet)) or by epsilon. All terminals of
+//! transitions are labeled by character classes (from [`ClassSet`] or by
+//! epsilon). All terminals of
 //! one scanner state are merged into a single automaton; the subset
 //! construction then yields the DFA and partition refinement minimizes it.
 

@@ -1,0 +1,115 @@
+# prl — a Rust-only parser generator
+
+`prl` turns a single grammar description file (`.par`, Yacc/Bison-like syntax
+with EBNF extensions) into a complete, self-contained Rust parser: baked-in
+scanner DFA and lookahead tables, AST types, semantic-action trait and an auto
+adapter. It is a from-scratch rewrite of [parol](https://github.com/jsinger67/parol)
+and `parol_runtime` with two goals in mind:
+
+- **Fewer dependencies.** The generated parser depends on nothing but
+  [`prl_runtime`](crates/prl_runtime) — and that runtime has *zero* external
+  crates. (For comparison: parol's generator pulls in syn, petgraph, lalry and
+  friends; its runtime scnr2, syntree, derive_builder, …)
+- **Speed.** Grammar analysis and code generation are optimized for the common
+  case; at run time a generated JSON parser sustains ~21 MB/s end-to-end on a
+  2.2 MB document, on par with parol — see [docs/benchmarks.md](docs/benchmarks.md).
+
+Two crates, no proc macros, no language server:
+
+| crate | role |
+|---|---|
+| [`prl`](crates/prl) | grammar parser, FIRST/FOLLOW/LALR analysis, code generation, CLI |
+| [`prl_runtime`](crates/prl_runtime) | token stream, scanner, LL(k)/LALR(1) engines, parse tree |
+
+## Quickstart
+
+Generate a parser (plus the semantic-action trait) from a grammar:
+
+```sh
+cargo run -p prl --bin prl -- \
+    -f examples/json/json.par \
+    -p generated/parser.rs \
+    -a generated/grammar_trait.rs
+```
+
+The CLI defaults to an LL(k) parser; `-l` generates the LALR(1) table-driven
+variant instead. A grammar may also declare its kind with
+`%grammar_type 'LALR(1)'` — then the file is self-contained and `-l` remains
+an override. Outputs are formatted with rustfmt as part of generation
+(`--no-rustfmt` opts out).
+
+Use the parser from your crate:
+
+```rust
+mod grammar_trait;   // generated (-a)
+mod parser;          // generated (-p)
+
+use grammar_trait::JsonGrammarAuto;
+
+#[derive(Default)]
+struct Collector;
+impl<'t> grammar_trait::JsonGrammarTrait<'t> for Collector {}
+
+fn main() -> prl_runtime::errors::Result<()> {
+    let mut collector = Collector::default();
+    let mut adapter = JsonGrammarAuto::new(&mut collector);
+    let tree = parser::Parser::new().parse(
+        "{ \"a\": 1 }",
+        prl_runtime::location::FileName::from("input.json"),
+        &mut adapter,
+    )?;
+    println!("{}", tree.render());
+    Ok(())
+}
+```
+
+### Regenerating from `build.rs`
+
+The same pipeline is exposed as a library API ([`prl::builder`](crates/prl/src/builder.rs)),
+so consumer crates can regenerate their parsers automatically when the grammar
+changes:
+
+```rust
+// build.rs
+fn main() {
+    prl::builder::regenerate_if_changed(
+        &prl::builder::BuildRequest {
+            grammar: "src/grammar/json.par".into(),
+            parser_out: "generated/parser.rs".into(),
+            actions_out: Some("generated/grammar_trait.rs".into()),
+            ..Default::default()
+        },
+    )
+    .expect("prl generation failed");
+}
+```
+
+`regenerate_if_changed` skips work when the grammar content hash (and generator
+version) embedded in the generated files still match — no external state file
+needed.
+
+## Documentation
+
+- [Migration guide from parol 5.x](docs/migration-from-parol.md)
+- [Benchmarks and methodology](docs/benchmarks.md)
+- API documentation: `cargo doc -p prl -p prl_runtime --open` (rustdoc is kept
+  warning-free; generated code documents itself via the grammar-trait headers)
+
+The [`examples/`](examples/) directory shows the generator in action: a
+calculator (`calc`, LL(k)) and a JSON parser with cyclic-reference boxing,
+optional elements and string regexes (`json`).
+
+## Feature status
+
+Supported today: EBNF grammars (`()`, `[]`, `{}`), scanner states, lookahead
+conditions (`?=`/`?!`), `%grammar_type`, `%nt_type` terminal conversions, the
+cut operator `^` (affects generated AST members only — the parse tree stays
+lossless), LL(k) and LALR(1) parsers.
+
+Known gaps: no scanner-pattern anchors (`^`/`$` inside regexes), no C# target,
+no language server. See [docs/migration-from-parol.md](docs/migration-from-parol.md)
+for the full comparison.
+
+## License
+
+MIT OR Apache-2.0 (dual license, like parol).

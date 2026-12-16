@@ -10,11 +10,11 @@
 //! extended and short-circuits concatenation.
 //!
 //! Both computations are monotone fixed-point iterations over an equation
-//! system compiled from the [`Cfg`]:
+//! system compiled from the [`crate::grammar::Cfg`]:
 //!
 //! - [`first::first_k`] -- FIRST(k) per production and non-terminal.
 //! - [`follow::follow_k`] -- FOLLOW(k) per non-terminal plus a position-keyed
-//!   [`ResultMap`](follow::ResultMap) (the per-position lookahead sets that
+//!   [`ResultMap`] (the per-position lookahead sets that
 //!   the lookahead DFA and parser generation consume).
 //!
 //! On top of these sets, [`k_decision`] computes the minimum lookahead per

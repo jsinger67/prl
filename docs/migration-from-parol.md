@@ -1,0 +1,99 @@
+# Migrating from parol 5.x to prl
+
+`prl` is a rewrite of [parol](https://github.com/jsinger67/parol) plus its
+runtime. The grammar syntax and the overall generated-code architecture are
+intentionally familiar; this page lists what actually differs.
+
+## Crate layout
+
+| parol | prl | notes |
+|---|---|---|
+| `parol` (generator + CLI) | `prl` | same job, much smaller dependency surface |
+| `parol_runtime` | `prl_runtime` | **zero external dependencies** |
+| `parol-macros` | — | dropped: the generated code needs no proc macros |
+| `parol-ls` | — | dropped: Rust support only, by design |
+
+Dependencies today: `prl_runtime` has none. The generator crate uses
+`anyhow`, `rustc-hash`, `regex-syntax` (plus `clap` behind the default `cli`
+feature). parol's runtime alone pulls in scnr2, syntree, syntree_layout,
+petgraph, derive_builder, function_name, once_cell, log and thiserror.
+
+## CLI
+
+| parol | prl | difference |
+|---|---|---|
+| `parol -f g.par -p p.rs -a t.rs` | `prl -f g.par -p p.rs -a t.rs` | identical shape |
+| `-k <n>` lookahead limit | `-k <n>` | same meaning |
+| `-t Name`, `-m module` | `-t Name` | prl has no module split; generated files are self-contained modules you `mod` in yourself |
+| `-e` expanded grammar | — | not implemented yet |
+| `-L c-sharp` | — | Rust-only target |
+| — | `-l`, `--no-rustfmt` | `-l` forces LALR(1); outputs are rustfmt-formatted by default |
+
+Both generators honor a `%grammar_type 'LL(k)' / 'LALR(1)'` directive in the
+`.par` file; an explicit `-l` flag still overrides whatever the file says.
+After generation, prl runs rustfmt over its outputs automatically (opt-out via
+`--no-rustfmt`, or `BuildRequest::format_outputs = false`).
+
+## Runtime API
+
+| topic | parol_runtime 5.x | prl_runtime |
+|---|---|---|
+| entry point | generated free function `parse(&str, impl AsRef<Path>, &mut YourGrammar) -> Result<ParseTree>` | generated `Parser::new().parse(&str, FileName, &mut dyn UserActionsTrait) -> Result<Tree>` |
+| user grammar | concrete struct passed in; the generated module wraps it in a `{Base}GrammarAuto` internally | you wrap yourself: `let adapter = {Base}GrammarAuto::new(&mut your_impl);` and pass `&mut adapter` |
+| trait | `{Base}GrammarTrait<'t>` with default hooks (same architecture) | same name and shape; the auto adapter implements prl's `UserActionsTrait` |
+| parse tree | `syntree::Tree`, trimmed via `trim_parse_tree()` | arena-based [`prl_runtime::tree::Tree`], always lossless, `render()` with terminal/non-terminal names |
+| input file name | `impl AsRef<Path>` | `prl_runtime::location::FileName` (string or path) |
+| errors | `ParolError` | `prl_runtime::errors::ParserError` etc. |
+
+The auto-adapter design is deliberately mirrored: generated per-production
+methods pop children off the item stack and call your semantic-action hooks,
+so existing user-grammar implementations port with mostly mechanical edits
+(hook signatures keep their `&{Node}<'t>` parameter).
+
+## Grammar syntax
+
+Shared: Yacc-style `%start`, productions with `:`, grouping/option/repetition
+(`()`, `[]`, `{}`), terminal literals and regexes, scanner states `<state>`,
+lookahead conditions (`?=` / `?!`), `%nt_type` conversions, `@name : TypePath`
+AST controls, and the `%grammar_type` directive.
+
+prl-specific notes:
+
+- **Cut operator `^`**: accepted on terminals and non-terminals. It removes
+  the symbol from the generated AST members only; the parse tree stays lossless
+  (the same semantics parol assigns to clipped members).
+- **List/option auxiliaries** are generated as dedicated non-terminals
+  (`{Base}List` / `{Base}Opt` style), so repetitions and optionals have real
+  typed payloads.
+- Cyclic AST references are boxed automatically only on the edges that close a
+  cycle (parol boxes more aggressively by default).
+
+## Known gaps versus parol
+
+- No `^`/`$` anchors inside scanner regexes (parol's scnr2 backend lacks them
+  too — neither generator supports them today).
+- No C# target and no language server.
+- No expanded-grammar export (`-e`).
+
+## Regenerating from build.rs
+
+Instead of hand-running the generator, call the builder API:
+
+```rust
+// build.rs
+fn main() {
+    prl::builder::regenerate_if_changed(
+        &prl::builder::BuildRequest {
+            grammar: "src/grammar/app.par".into(),
+            parser_out: "src/generated/parser.rs".into(),
+            actions_out: Some("src/generated/grammar_trait.rs".into()),
+            ..Default::default()
+        },
+    )
+    .expect("prl generation failed");
+}
+```
+
+The change detection embeds a content hash plus generator version into every
+generated file, so a stale output triggers a rebuild and an up-to-date one is
+skipped — without any side-car state file.

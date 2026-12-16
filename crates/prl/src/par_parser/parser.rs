@@ -1,7 +1,7 @@
 //! Hand-written recursive-descent parser for `.par` grammar files.
 //!
-//! Parses the token stream produced by [`lexer::lex`] into the AST types
-//! defined in [`ast`]. This replaces parol's self-hosted parser and removes
+//! Parses the token stream produced by [`crate::par_parser::lexer::lex`] into the AST types
+//! defined in [`crate::par_parser::ast`]. This replaces parol's self-hosted parser and removes
 //! the `syn` dependency entirely.
 
 use super::ast::*;

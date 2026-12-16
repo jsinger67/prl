@@ -5,7 +5,7 @@
 //! `ASTType` enum over all node types, a user-facing `{Base}GrammarTrait<'t>`
 //! with default no-op hook methods (one per regular non-terminal plus
 //! `on_comment`), and an auto adapter `{Base}GrammarAuto<'t, 'u>` that
-//! implements [`prl_runtime::ll_parser::UserActionsTrait`] — it accumulates
+//! implements `prl_runtime::ll_parser::UserActionsTrait` — it accumulates
 //! completed production nodes on an internal item stack, builds the typed
 //! structs and forwards them to the user's trait implementation.
 //!

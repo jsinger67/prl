@@ -34,8 +34,8 @@ pub enum RegexAst {
     /// Alternation (`e1|e2|...`).
     Alt(Vec<RegexAst>),
     /// Bounded repetition (`{m}`, `{m,n}` or unbounded `{m,}`; a minimum
-    /// of zero with no maximum becomes [`RegexAst::Star`] semantics in the
-    /// NFA builder).
+    /// of zero with no maximum compiles into an NFA loop with the body
+    /// reachable without consuming any character).
     Repeat {
         /// Minimum number of repetitions.
         min: usize,

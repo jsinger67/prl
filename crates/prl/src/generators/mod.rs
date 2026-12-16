@@ -13,7 +13,7 @@
 //!   documented as comments in the generated file.
 //!
 //! Both variants bake in: a `classify` function mapping characters to class
-//! indices, one [`prl_runtime::scanner::ScannerDfa`] per scanner state plus
+//! indices, one `prl_runtime::scanner::ScannerDfa` per scanner state plus
 //! switches and skip-token lists, terminal/non-terminal name tables, and a
 //! thin parser struct exposing `parse`. User semantic actions are passed in as
 //! `&mut dyn UserActionsTrait` either way; the companion grammar trait (typed
