@@ -51,6 +51,11 @@ pub struct BuildRequest {
     /// Explicit parser-kind override (the CLI's `-l`). `None` consults the
     /// grammar file's `%grammar_type` directive, falling back to LL(k).
     pub kind_override: Option<ParserKind>,
+    /// Optional runtime limit on production nesting depth in generated
+    /// parsers (`--max-parsing-depth`); deeply nested inputs would otherwise
+    /// recurse until the stack overflows. `None` disables the check (the
+    /// default). Push-semantics productions do not count towards the depth.
+    pub max_parsing_depth: Option<usize>,
     /// Run `rustfmt` over the generated files after writing them, so they
     /// come out in repository style without a separate `cargo fmt`. A
     /// missing rustfmt binary is not fatal — the reason is reported via
@@ -67,6 +72,7 @@ impl Default for BuildRequest {
             trait_base: None,
             max_k: 5,
             kind_override: None,
+            max_parsing_depth: None,
             format_outputs: true,
         }
     }
@@ -183,6 +189,7 @@ pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
         &crate::generators::GeneratorOptions {
             kind,
             max_k: request.max_k,
+            max_parsing_depth: request.max_parsing_depth,
         },
     )
     .context("parser generation failed")?;

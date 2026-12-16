@@ -60,6 +60,43 @@ fn cli_generates_parser_source() {
 }
 
 #[test]
+fn cli_bakes_max_parsing_depth_into_parser() {
+    let dir = std::env::temp_dir().join("prl_cli_depth_test");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    let grammar_path = dir.join("test.par");
+    std::fs::write(&grammar_path, GRAMMAR).expect("write grammar");
+    let parser_path = dir.join("test_parser.rs");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args([
+            "-f",
+            grammar_path.to_str().unwrap(),
+            "-p",
+            parser_path.to_str().unwrap(),
+            "--max-parsing-depth",
+            "1500",
+            "--no-rustfmt",
+        ])
+        .output()
+        .expect("run prl CLI with depth limit");
+
+    assert!(
+        output.status.success(),
+        "CLI failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let source = std::fs::read_to_string(&parser_path).expect("read generated parser");
+    assert!(
+        source.contains("Some(1500), // max_parsing_depth"),
+        "{source}"
+    );
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn cli_generates_lalr_parser() {
     let dir = std::env::temp_dir().join("prl_cli_lalr_test");
     let _ = std::fs::remove_dir_all(&dir);

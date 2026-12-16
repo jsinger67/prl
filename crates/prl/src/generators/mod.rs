@@ -50,6 +50,12 @@ pub struct GeneratorOptions {
     /// the maximum over the per-non-terminal lookahead DFAs, which never
     /// exceeds this.
     pub max_k: usize,
+    /// Optional limit on the production nesting depth enforced by the
+    /// generated parser at runtime (mirrors parol's `--max-parsing-depth`).
+    /// Deeply nested inputs would otherwise recurse until the stack overflows;
+    /// exceeding the limit yields a `MaxParsingDepthExceeded` error instead.
+    /// Push-semantics productions (flattened repetitions) do not count.
+    pub max_parsing_depth: Option<usize>,
 }
 
 impl Default for GeneratorOptions {
@@ -57,6 +63,7 @@ impl Default for GeneratorOptions {
         Self {
             kind: ParserKind::LLK,
             max_k: 5,
+            max_parsing_depth: None,
         }
     }
 }
@@ -81,11 +88,23 @@ pub fn generate_parser_source(cfg: &Cfg, options: &GeneratorOptions) -> Result<S
             let lookahead = crate::analysis::calculate_lookahead_dfas(cfg, options.max_k)?;
             debug!("lookahead DFAs done.");
             let stream_k = lookahead.values().map(|d| d.k).max().unwrap_or(1);
-            Ok(emit_ll_source(cfg, &scanner, &lookahead, stream_k))
+            Ok(emit_ll_source(
+                cfg,
+                &scanner,
+                &lookahead,
+                stream_k,
+                options.max_parsing_depth,
+            ))
         }
         ParserKind::LALR => {
             let (table, conflicts) = crate::analysis::calculate_lalr1_parse_table(cfg)?;
-            Ok(emit_lalr_source(cfg, &scanner, &table, &conflicts))
+            Ok(emit_lalr_source(
+                cfg,
+                &scanner,
+                &table,
+                &conflicts,
+                options.max_parsing_depth,
+            ))
         }
     }
 }
@@ -100,6 +119,7 @@ fn emit_ll_source(
     scanner: &CompiledScanner,
     lookahead: &std::collections::BTreeMap<u16, LookaheadDFA>,
     stream_k: usize,
+    max_parsing_depth: Option<usize>,
 ) -> String {
     let mut out = String::new();
 
@@ -110,7 +130,7 @@ fn emit_ll_source(
     emit_lookahead_tables(&mut out, lookahead);
     emit_production_table(&mut out, cfg);
     emit_name_tables(&mut out, cfg);
-    emit_parser_struct(&mut out, cfg, stream_k);
+    emit_parser_struct(&mut out, cfg, stream_k, max_parsing_depth);
 
     out
 }
@@ -121,6 +141,7 @@ fn emit_lalr_source(
     scanner: &CompiledScanner,
     table: &crate::analysis::LRParseTable,
     conflicts: &[crate::analysis::Conflict],
+    max_parsing_depth: Option<usize>,
 ) -> String {
     let mut out = String::new();
 
@@ -131,7 +152,7 @@ fn emit_lalr_source(
     emit_lalr_table(&mut out, cfg, table, conflicts);
     emit_lr_production_table(&mut out, cfg);
     emit_name_tables(&mut out, cfg);
-    emit_lalr_parser_struct(&mut out);
+    emit_lalr_parser_struct(&mut out, max_parsing_depth);
 
     out
 }
@@ -527,14 +548,26 @@ fn emit_lr_production_table(out: &mut String, cfg: &Cfg) {
 
 /// The parser struct for the LALR variant. The runtime parser only uses one
 /// token of lookahead, so the stream bound is 1.
-fn emit_lalr_parser_struct(out: &mut String) {
+fn emit_lalr_parser_struct(out: &mut String, max_parsing_depth: Option<usize>) {
+    let depth = depth_arg(max_parsing_depth);
     out.push_str(
         "/// Lookahead limit for the token stream (the LR parser peeks exactly\n\
          /// one token ahead).\nconst LOOKAHEAD_K: usize = 1;\n\n\
          /// LALR(1) parser for this grammar.\npub struct Parser {}\n\n\
          impl Parser {\n    /// Create a new parser instance.\n    pub fn new() -> Self {\n        Self {}\n    }\n\n\
-         \x20\x20/// Parse `input`, running the user's semantic actions.\n    pub fn parse<'i>(\n        &self,\n        input: &'i str,\n        file_name: FileName,\n        user_actions: &mut dyn UserActionsTrait<'i>,\n    ) -> Result<Tree> {\n        let stream = TokenStream::new(\n            input,\n            file_name,\n            &SCANNER_DFAS,\n            &SWITCHES,\n            &SKIP_TOKENS_BY_STATE,\n            classify,\n            LOOKAHEAD_K,\n        );\n        let mut parser = prl_runtime::lr_parser::LRParser::new(\n            &PARSE_TABLE,\n            &PRODUCTIONS,\n            &TERMINAL_NAMES,\n            &NON_TERMINAL_NAMES,\n            None, // max_parsing_depth\n        );\n        parser.parse(stream, user_actions)\n    }\n}\n",
+         \x20\x20/// Parse `input`, running the user's semantic actions.\n    pub fn parse<'i>(\n        &self,\n        input: &'i str,\n        file_name: FileName,\n        user_actions: &mut dyn UserActionsTrait<'i>,\n    ) -> Result<Tree> {\n        let stream = TokenStream::new(\n            input,\n            file_name,\n            &SCANNER_DFAS,\n            &SWITCHES,\n            &SKIP_TOKENS_BY_STATE,\n            classify,\n            LOOKAHEAD_K,\n        );\n        let mut parser = prl_runtime::lr_parser::LRParser::new(\n            &PARSE_TABLE,\n            &PRODUCTIONS,\n            &TERMINAL_NAMES,\n            &NON_TERMINAL_NAMES,\n",
     );
+    let _ = writeln!(out, "            {depth}, // max_parsing_depth");
+    out.push_str("        );\n        parser.parse(stream, user_actions)\n    }\n}\n");
+}
+
+/// The runtime's `max_parsing_depth` argument exactly as it should appear in
+/// the generated parser constructor call.
+fn depth_arg(depth: Option<usize>) -> String {
+    match depth {
+        Some(n) => format!("Some({n})"),
+        None => "None".to_owned(),
+    }
 }
 
 /// Human-readable display name for every terminal of a grammar, in index
@@ -546,6 +579,26 @@ fn emit_lalr_parser_struct(out: &mut String) {
 /// error messages and tree rendering print.
 pub fn terminal_display_names(cfg: &Cfg) -> Vec<String> {
     cfg.terminals.iter().map(terminal_display_name).collect()
+}
+
+/// A string `s` as a valid Rust string literal, escaping backslashes and
+/// double quotes (grammar content may contain regex escapes like `\(` that
+/// must not break the generated source).
+fn rust_string_literal(s: &str) -> String {
+    let mut out = String::with_capacity(s.len() + 2);
+    out.push('"');
+    for c in s.chars() {
+        match c {
+            '\\' => out.push_str("\\\\"),
+            '"' => out.push_str("\\\""),
+            '\n' => out.push_str("\\n"),
+            '\r' => out.push_str("\\r"),
+            '\t' => out.push_str("\\t"),
+            other => out.push(other),
+        }
+    }
+    out.push('"');
+    out
 }
 
 fn terminal_display_name(terminal: &Terminal) -> String {
@@ -582,13 +635,13 @@ fn terminal_display_name(terminal: &Terminal) -> String {
 fn emit_name_tables(out: &mut String, cfg: &Cfg) {
     let _ = writeln!(out, "static TERMINAL_NAMES: &[&str] = &[");
     for name in terminal_display_names(cfg) {
-        out.push_str(&format!("    \"{name}\",\n"));
+        out.push_str(&format!("    {},\n", rust_string_literal(&name)));
     }
     out.push_str("];\n\n");
 
     let _ = writeln!(out, "static NON_TERMINAL_NAMES: &[&str] = &[");
     for nt in &cfg.nonterminals {
-        out.push_str(&format!("    \"{}\",\n", nt.name));
+        out.push_str(&format!("    {},\n", rust_string_literal(&nt.name)));
     }
     out.push_str("];\n\n");
 }
@@ -616,7 +669,13 @@ pub(crate) fn synth_terminal_name(pattern: &str) -> String {
 }
 
 /// The start symbol constant plus the parser struct and its `parse` entry.
-fn emit_parser_struct(out: &mut String, cfg: &Cfg, stream_k: usize) {
+fn emit_parser_struct(
+    out: &mut String,
+    cfg: &Cfg,
+    stream_k: usize,
+    max_parsing_depth: Option<usize>,
+) {
+    let depth = depth_arg(max_parsing_depth);
     let _ = write!(
         out,
         "/// Index of the grammar's start symbol.\n\
@@ -628,8 +687,10 @@ fn emit_parser_struct(out: &mut String, cfg: &Cfg, stream_k: usize) {
     out.push_str(
         "/// LL(k) parser for this grammar.\npub struct Parser {}\n\n\
          impl Parser {\n    /// Create a new parser instance.\n    pub fn new() -> Self {\n        Self {}\n    }\n\n\
-         \x20\x20/// Parse `input`, running the user's semantic actions.\n    pub fn parse<'i>(\n        &self,\n        input: &'i str,\n        file_name: FileName,\n        user_actions: &mut dyn UserActionsTrait<'i>,\n    ) -> Result<Tree> {\n        let stream = TokenStream::new(\n            input,\n            file_name,\n            &SCANNER_DFAS,\n            &SWITCHES,\n            &SKIP_TOKENS_BY_STATE,\n            classify,\n            LOOKAHEAD_K,\n        );\n        let mut parser = prl_runtime::ll_parser::LLKParser::new(\n            START_SYMBOL,\n            &LOOKAHEAD_AUTOMATA,\n            &PRODUCTIONS,\n            &TERMINAL_NAMES,\n            &NON_TERMINAL_NAMES,\n            None, // max_parsing_depth\n        );\n        parser.parse(stream, user_actions)\n    }\n}\n",
+         \x20\x20/// Parse `input`, running the user's semantic actions.\n    pub fn parse<'i>(\n        &self,\n        input: &'i str,\n        file_name: FileName,\n        user_actions: &mut dyn UserActionsTrait<'i>,\n    ) -> Result<Tree> {\n        let stream = TokenStream::new(\n            input,\n            file_name,\n            &SCANNER_DFAS,\n            &SWITCHES,\n            &SKIP_TOKENS_BY_STATE,\n            classify,\n            LOOKAHEAD_K,\n        );\n        let mut parser = prl_runtime::ll_parser::LLKParser::new(\n            START_SYMBOL,\n            &LOOKAHEAD_AUTOMATA,\n            &PRODUCTIONS,\n            &TERMINAL_NAMES,\n            &NON_TERMINAL_NAMES,\n",
     );
+    let _ = writeln!(out, "            {depth}, // max_parsing_depth");
+    out.push_str("        );\n        parser.parse(stream, user_actions)\n    }\n}\n");
 }
 
 #[cfg(test)]
@@ -723,6 +784,56 @@ mod tests {
         assert_eq!(prod_count, cfg.productions.len());
         assert!(source.contains("static SCANNER_DFA_0: ScannerDfa"));
         assert!(source.contains("static TERMINAL_NAMES: &[&str] = &["));
+    }
+
+    #[test]
+    fn test_max_parsing_depth_is_baked_in() {
+        let cfg = cfg_of(CALC);
+        for kind in [ParserKind::LLK, ParserKind::LALR] {
+            // Off by default: the constructor gets `None`.
+            let source = generate_parser_source(
+                &cfg,
+                &GeneratorOptions {
+                    kind,
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert!(
+                source.contains("None, // max_parsing_depth"),
+                "{kind:?} default should bake in None"
+            );
+
+            // With a limit: the value is baked into the constructor call.
+            let source = generate_parser_source(
+                &cfg,
+                &GeneratorOptions {
+                    kind,
+                    max_parsing_depth: Some(42),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+            assert!(
+                source.contains("Some(42), // max_parsing_depth"),
+                "{kind:?} should bake in the depth limit"
+            );
+        }
+    }
+
+    #[test]
+    fn test_legacy_backslash_terminals_escape_in_source() {
+        // A Legacy terminal whose pattern contains a regex escape must not
+        // break the generated Rust source: its display name lands in the
+        // TERMINAL_NAMES table as a string literal, where a lone backslash
+        // would be an invalid escape sequence.
+        let cfg = cfg_of("%start S\n%%\nS: \"\\(\" S \"\\)\" | \"x\";\n");
+        let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+        // The name table must embed the regex escape doubled — a lone
+        // backslash would be an invalid Rust escape sequence. Compare against
+        // the escaper's own output to avoid hand-counting escapes here.
+        let expected = format!("    {},", rust_string_literal("\\("));
+        assert!(source.contains(&expected), "name table escape missing");
     }
 
     #[test]

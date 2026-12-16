@@ -27,6 +27,7 @@ petgraph, derive_builder, function_name, once_cell, log and thiserror.
 | `-t Name`, `-m module` | `-t Name` | prl has no module split; generated files are self-contained modules you `mod` in yourself |
 | `-e` expanded grammar | — | not implemented yet |
 | `-L c-sharp` | — | Rust-only target |
+| `--max-parsing-depth <n>` | `--max-parsing-depth <n>` | same: caps the production nesting depth the generated parser enforces at runtime, so deeply nested inputs yield a clean `MaxParsingDepthExceeded` error instead of a stack overflow (push-semantics productions don't count; off by default) |
 | — | `-l`, `--no-rustfmt` | `-l` forces LALR(1); outputs are rustfmt-formatted by default |
 
 ### Analysis subcommands

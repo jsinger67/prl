@@ -99,6 +99,14 @@ struct GenerateArgs {
     /// formatted by default when the rustfmt binary is available).
     #[arg(long)]
     no_rustfmt: bool,
+
+    /// Limit the production nesting depth enforced by the generated parser at
+    /// runtime. Deeply nested inputs (e.g. long chains of parentheses) would
+    /// otherwise recurse until the stack overflows; exceeding the limit yields
+    /// a `MaxParsingDepthExceeded` parse error instead. Off by default —
+    /// parol's equivalent is `--max-parsing-depth`.
+    #[arg(long = "max-parsing-depth", value_name = "DEPTH")]
+    max_parsing_depth: Option<usize>,
 }
 
 /// Flags of `prl new`.
@@ -222,6 +230,7 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
         actions_out: args.actions.clone(),
         trait_base: args.trait_name.clone(),
         max_k: args.lookahead,
+        max_parsing_depth: args.max_parsing_depth,
         format_outputs: !args.no_rustfmt,
         kind_override: if args.lalr {
             Some(prl::generators::ParserKind::LALR)
