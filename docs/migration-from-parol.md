@@ -29,6 +29,21 @@ petgraph, derive_builder, function_name, once_cell, log and thiserror.
 | `-L c-sharp` | — | Rust-only target |
 | — | `-l`, `--no-rustfmt` | `-l` forces LALR(1); outputs are rustfmt-formatted by default |
 
+### Analysis subcommands
+
+The parol analysis tools have prl equivalents (Stage 1):
+
+| parol | prl | difference |
+|---|---|---|
+| `parol first -f g.par -k N` | `prl first -f g.par -k N` | same; per production + per non-terminal |
+| `parol follow -f g.par -k N` | `prl follow -f g.par -k N` | same; one line per non-terminal |
+| `parol decidable -f g.par -k N` | `prl decidable -f g.par -k N` | prints k per non-terminal plus the grammar's LL(k); on failure points to `conflicts` |
+| (error output of `decidable`) | `prl conflicts -f g.par [-k N]` | prl-specific: full detail of overlapping production pairs, tuple sets and their intersection |
+
+Both reject non-LL grammars for `decidable`/`conflicts`, like parol. Sets are
+printed with terminal display names identical to the ones embedded in
+generated parsers (`'+', Number, CommentsTerm, ...`).
+
 Both generators honor a `%grammar_type 'LL(k)' / 'LALR(1)'` directive in the
 `.par` file; an explicit `-l` flag still overrides whatever the file says.
 After generation, prl runs rustfmt over its outputs automatically (opt-out via

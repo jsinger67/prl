@@ -31,7 +31,7 @@ use anyhow::{bail, Context, Result};
 use log::debug;
 
 use crate::generators::ParserKind;
-use crate::grammar::transform::build_cfg;
+use crate::grammar::{transform::build_cfg, Cfg};
 use crate::par_parser::{parse_grammar, Grammar};
 
 /// One generation run: grammar input, output targets and options.
@@ -119,6 +119,20 @@ fn read_grammar(grammar_path: &Path) -> Result<(String, String)> {
     Ok((src, file_hash(&bytes)))
 }
 
+/// Read a grammar file, parse it and build the [`Cfg`] used by all analysis
+/// stages. Shared entry point for the CLI analysis tools (`prl first`,
+/// `prl follow`, `prl decidable`, `prl conflicts`) and reusable by embedders
+/// that only need the transformed grammar.
+pub fn obtain_cfg(grammar_path: &Path) -> Result<(Cfg, Grammar)> {
+    debug!("reading grammar...");
+    let (src, _hash) = read_grammar(grammar_path)?;
+    let grammar = parse_grammar(&src)
+        .with_context(|| format!("grammar '{}' has parse errors", grammar_path.display()))?;
+    debug!("grammar parsed.");
+    let cfg = build_cfg(&grammar).context("grammar transformation failed")?;
+    Ok((cfg, grammar))
+}
+
 /// Resolve the parser kind: explicit override first, then the grammar file's
 /// `%grammar_type` directive, finally the LL(k) default.
 fn resolve_kind(
@@ -137,6 +151,18 @@ fn resolve_kind(
         }
     }
     Ok((ParserKind::LLK, false))
+}
+
+/// True when the grammar declares (or defaults to) the LL(k) parser type.
+/// LALR(1) grammars have no notion of LL decidability; the analysis tools
+/// reject them just like parol does.
+pub fn is_llk(grammar: &Grammar) -> bool {
+    let spec = grammar
+        .grammar_type
+        .as_deref()
+        .map(str::trim)
+        .map(str::to_ascii_lowercase);
+    matches!(spec.as_deref(), None | Some("ll(k)"))
 }
 
 /// Generate parser (and optionally trait) sources from the grammar file and

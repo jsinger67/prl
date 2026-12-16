@@ -32,6 +32,20 @@ struct Cli {
 enum Command {
     /// Scaffold a new crate with a prl grammar and build.rs wiring.
     New(NewArgs),
+
+    /// Print the FIRST(k) sets per production and per non-terminal.
+    First(SetDumpArgs),
+
+    /// Print the FOLLOW(k) sets per non-terminal.
+    Follow(SetDumpArgs),
+
+    /// Report the minimum lookahead each non-terminal needs (and whether the
+    /// grammar is LL(k) at all).
+    Decidable(LookaheadArgs),
+
+    /// Show, in detail, the production pairs whose lookahead k-tuples overlap
+    /// at the given k — the prl-specific companion to `decidable`.
+    Conflicts(LookaheadArgs),
 }
 
 /// Flags of the default (generation) mode.
@@ -99,6 +113,30 @@ struct NewArgs {
     prl_path: Option<PathBuf>,
 }
 
+/// Flags of the `first` / `follow` analysis commands (set dumps).
+#[derive(Parser)]
+struct SetDumpArgs {
+    /// Input grammar file (`.par`).
+    #[arg(short = 'f', long = "grammar-file")]
+    grammar_file: PathBuf,
+
+    /// Lookahead size k to dump (1..=10). Defaults to 1.
+    #[arg(short = 'k', long = "lookahead", default_value_t = 1)]
+    lookahead: usize,
+}
+
+/// Flags of the `decidable` / `conflicts` analysis commands (LL(k) checks).
+#[derive(Parser)]
+struct LookaheadArgs {
+    /// Input grammar file (`.par`).
+    #[arg(short = 'f', long = "grammar-file")]
+    grammar_file: PathBuf,
+
+    /// Maximum lookahead to check (1..=10). Defaults to 5.
+    #[arg(short = 'k', long = "lookahead", default_value_t = 5)]
+    lookahead: usize,
+}
+
 fn main() -> Result<()> {
     // Install the stderr logger; verbosity is controlled via RUST_LOG
     // (e.g. `RUST_LOG=prl=debug` or `RUST_LOG=trace`). Failures are ignored:
@@ -106,8 +144,13 @@ fn main() -> Result<()> {
     let _ = env_logger::try_init();
 
     let cli = Cli::parse();
-    if let Some(Command::New(args)) = &cli.command {
-        return new_project(args);
+    match cli.command {
+        Some(Command::New(args)) => return new_project(&args),
+        Some(Command::First(args)) => return run_first_dump(&args),
+        Some(Command::Follow(args)) => return run_follow_dump(&args),
+        Some(Command::Decidable(args)) => return run_decidable(&args),
+        Some(Command::Conflicts(args)) => return run_conflicts(&args),
+        None => {}
     }
     run_generate(&cli.generate)?;
     Ok(())
@@ -179,6 +222,130 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
     }
 
     println!("{summary}");
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// analysis tools: first / follow / decidable / conflicts
+// ---------------------------------------------------------------------------
+
+/// Validate the requested lookahead bound once, up front — [`SetCache`][prl::analysis::SetCache]
+/// would only panic on an out-of-range k.
+fn check_k(k: usize) -> Result<()> {
+    if !(1..=prl::analysis::MAX_K).contains(&k) {
+        bail!("lookahead -k must be in 1..={}", prl::analysis::MAX_K);
+    }
+    Ok(())
+}
+
+/// Terminal name table for human-readable set dumps (same display names the
+/// generated parser embeds, so dumps match error messages).
+fn terminal_names(cfg: &prl::grammar::Cfg) -> Vec<String> {
+    prl::generators::terminal_display_names(cfg)
+}
+
+/// `prl first`: FIRST(k) per production and per non-terminal.
+fn run_first_dump(args: &SetDumpArgs) -> Result<()> {
+    check_k(args.lookahead)?;
+    let (cfg, _grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
+    let mut sets = prl::analysis::SetCache::new(args.lookahead);
+    let first = sets.get_first(&cfg, args.lookahead);
+    let names = terminal_names(&cfg);
+
+    println!("Per production:");
+    for (i, set) in first.productions.iter().enumerate() {
+        let lhs_name = &cfg.nonterminals[cfg.productions[i].lhs as usize].name;
+        println!("  {} ({lhs_name}): {}", i, set.to_string(&names));
+    }
+
+    println!();
+    println!("Per non-terminal:");
+    for (i, set) in first.non_terminals.iter().enumerate() {
+        println!("  {}: {}", cfg.nonterminals[i].name, set.to_string(&names));
+    }
+    Ok(())
+}
+
+/// `prl follow`: FOLLOW(k) per non-terminal.
+fn run_follow_dump(args: &SetDumpArgs) -> Result<()> {
+    check_k(args.lookahead)?;
+    let (cfg, _grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
+    let mut sets = prl::analysis::SetCache::new(args.lookahead);
+    let follow = sets.get_follow(&cfg, args.lookahead);
+    let names = terminal_names(&cfg);
+
+    for (i, set) in follow.non_terminals.iter().enumerate() {
+        println!("  {}: {}", cfg.nonterminals[i].name, set.to_string(&names));
+    }
+    Ok(())
+}
+
+/// `prl decidable`: minimum lookahead per non-terminal and the grammar's
+/// overall LL(k) limit. On a MaxKExceeded, points to `prl conflicts`.
+fn run_decidable(args: &LookaheadArgs) -> Result<()> {
+    check_k(args.lookahead)?;
+    let (cfg, grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
+    if !prl::builder::is_llk(&grammar) {
+        bail!("only LL grammars are supported for calculating decidability");
+    }
+
+    let mut sets = prl::analysis::SetCache::new(args.lookahead);
+    let mut k_max = 0usize;
+    for nt in 0..cfg.nonterminals.len() {
+        let nt_idx = nt as prl::grammar::NonTerminalIndex;
+        let name = cfg.nonterminals[nt].name.clone();
+        let k = match prl::analysis::decidable(&cfg, nt_idx, args.lookahead, &mut sets) {
+            Ok(k) => k,
+            Err(e) => bail!("{e}\nUse `prl conflicts` to see the conflicting production pairs."),
+        };
+        println!("  {name}: k={k}");
+        k_max = k_max.max(k);
+    }
+
+    println!();
+    println!("Grammar is LL({k_max})");
+    Ok(())
+}
+
+/// `prl conflicts`: the production pairs whose lookahead k-tuples overlap at
+/// the given k, with the tuple sets and their intersection. prl-specific —
+/// parol's `decidable` only lists the names of conflicting non-terminals.
+fn run_conflicts(args: &LookaheadArgs) -> Result<()> {
+    check_k(args.lookahead)?;
+    let (cfg, grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
+    if !prl::builder::is_llk(&grammar) {
+        bail!("only LL grammars are supported for conflict analysis");
+    }
+
+    let mut sets = prl::analysis::SetCache::new(args.lookahead);
+    let names = terminal_names(&cfg);
+    let mut found_any = false;
+
+    for nt in 0..cfg.nonterminals.len() {
+        let nt_idx = nt as prl::grammar::NonTerminalIndex;
+        let conflicts = prl::analysis::explain_conflicts(&cfg, nt_idx, args.lookahead, &mut sets)?;
+        if conflicts.is_empty() {
+            continue;
+        }
+        found_any = true;
+        println!(
+            "Conflicts for non-terminal '{}':",
+            cfg.nonterminals[nt].name
+        );
+        for (p1, t1, p2, t2) in &conflicts {
+            let lhs1 = &cfg.nonterminals[cfg.productions[*p1 as usize].lhs as usize].name;
+            let lhs2 = &cfg.nonterminals[cfg.productions[*p2 as usize].lhs as usize].name;
+            println!("  Conflict in productions {p1} ({lhs1}) and {p2} ({lhs2}):");
+            println!("    {p1}: {}", t1.to_string(&names));
+            println!("    {p2}: {}", t2.to_string(&names));
+            let intersection = t1.intersection(t2);
+            println!("    ∩: {}", intersection.to_string(&names));
+        }
+    }
+
+    if !found_any {
+        println!("No conflicts found at k={}.", args.lookahead);
+    }
     Ok(())
 }
 

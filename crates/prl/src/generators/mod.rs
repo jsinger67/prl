@@ -28,7 +28,7 @@ use anyhow::{bail, Result};
 use log::debug;
 
 use crate::analysis::lookahead_dfa::LookaheadDFA;
-use crate::grammar::{Cfg, ProdAttribute, Symbol, TerminalKind};
+use crate::grammar::{Cfg, ProdAttribute, Symbol, Terminal, TerminalKind};
 use crate::scanner::{compile_scanner, CompiledScanner};
 
 /// Which parser runtime the generated source drives.
@@ -537,38 +537,51 @@ fn emit_lalr_parser_struct(out: &mut String) {
     );
 }
 
+/// Human-readable display name for every terminal of a grammar, in index
+/// order. Anonymous terminals get a readable name derived from their pattern:
+/// literals are shown quoted (`'+'`), regex patterns verbatim (`/[0-9]+/`) as
+/// long they stay short, and anything else falls back to the synthesized
+/// identifier. Used both for the generated parser's name tables and by the
+/// analysis CLI tools (`prl first`, `prl follow`, ...) so dumps match what
+/// error messages and tree rendering print.
+pub fn terminal_display_names(cfg: &Cfg) -> Vec<String> {
+    cfg.terminals.iter().map(terminal_display_name).collect()
+}
+
+fn terminal_display_name(terminal: &Terminal) -> String {
+    if !terminal.name.is_empty() {
+        return terminal.name.clone();
+    }
+    let literal = terminal.patterns.join("|");
+    let display = match terminal.kind {
+        // A `'...'` literal: show it quoted with single quotes.
+        TerminalKind::Raw => {
+            let escaped = literal.replace('\'', "\\'");
+            format!("'{escaped}'")
+        }
+        // Regex-ish patterns stay readable when they are short.
+        _ if !literal.is_empty() && literal.len() <= 40 && !literal.contains('"') => {
+            literal.clone()
+        }
+        _ => synth_terminal_name(&literal),
+    };
+    // The display name must stay safe inside a generated string literal and
+    // be readable: empty names (auto terminals without patterns) fall back to
+    // the synthesized identifier.
+    if display.is_empty() || display.contains('"') {
+        synth_terminal_name(&literal)
+    } else {
+        display
+    }
+}
+
 /// Terminal and non-terminal name tables. Anonymous terminals get a readable
 /// display name: literals are shown quoted (`'+'`), regex patterns verbatim
 /// (`/[0-9]+/`) as long as they stay short, and anything else falls back to
 /// the synthesized identifier (used for error messages and tree rendering).
 fn emit_name_tables(out: &mut String, cfg: &Cfg) {
     let _ = writeln!(out, "static TERMINAL_NAMES: &[&str] = &[");
-    for terminal in &cfg.terminals {
-        let name = if !terminal.name.is_empty() {
-            terminal.name.clone()
-        } else {
-            let literal = terminal.patterns.join("|");
-            let display = match terminal.kind {
-                // A `'...'` literal: show it quoted with single quotes.
-                TerminalKind::Raw => {
-                    let escaped = literal.replace('\'', "\\'");
-                    format!("'{escaped}'")
-                }
-                // Regex-ish patterns stay readable when they are short.
-                _ if !literal.is_empty() && literal.len() <= 40 && !literal.contains('"') => {
-                    literal.clone()
-                }
-                _ => synth_terminal_name(&literal),
-            };
-            // The display name must stay safe inside a generated string
-            // literal and be readable: empty names (auto terminals without
-            // patterns) fall back to the synthesized identifier.
-            if display.is_empty() || display.contains('"') {
-                synth_terminal_name(&literal)
-            } else {
-                display
-            }
-        };
+    for name in terminal_display_names(cfg) {
         out.push_str(&format!("    \"{name}\",\n"));
     }
     out.push_str("];\n\n");
