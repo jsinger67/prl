@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "examples/*"]
+members = ["crates/*", "examples/*", "bench/*"]
 
 [workspace.dependencies]
 anyhow = "1.0"

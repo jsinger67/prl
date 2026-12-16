@@ -1,0 +1,48 @@
+// Grammar in structural parity with the parol json_parser example
+// (d:\Source\parol\examples\json_parser\json.par): same alternatives, same
+// production shape, same regexes — only the syntax differs (no '^' tree-node
+// markers; prl builds lossless trees implicitly). Used so the benchmark
+// compares engines, not grammar shapes.
+//
+// Regenerate with:
+//   cargo run -p prl --bin prl -- -f bench/json/json_parity.par \
+//       -p bench/json/src/parser_prl.rs -a bench/json/src/grammar_trait_prl.rs
+
+%start Json
+%title "Json grammar (parity)"
+
+%%
+
+Json: Value
+    ;
+
+Object
+    : '{' Pair { ',' Pair } '}'
+    | '{' '}'
+    ;
+
+Pair: String ':' Value
+    ;
+
+Array
+    : '[' Value { ',' Value } ']'
+    | '[' ']'
+    ;
+
+Value
+    : String
+    | Number
+    | Object
+    | Array
+    | 'true'
+    | 'false'
+    | 'null'
+    ;
+
+String
+    : /"(\\.|[^"\\])*"/
+    ;
+
+Number
+    : /-?(0|[1-9][0-9]*)(\.[0-9]+)?([eE][-+]?(0|[1-9][0-9]*)?)?/
+    ;
