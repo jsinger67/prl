@@ -152,6 +152,40 @@ fn cli_generates_grammar_trait() {
 }
 
 #[test]
+fn cli_new_scaffolds_a_project() {
+    let dir = std::env::temp_dir().join("prl_cli_test_new");
+    let _ = std::fs::remove_dir_all(&dir);
+
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args([
+            "new",
+            "--path",
+            dir.to_str().unwrap(),
+            "--bin",
+            "--name",
+            "demo",
+        ])
+        .output()
+        .expect("run prl new");
+
+    assert!(
+        output.status.success(),
+        "prl new failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    for file in ["Cargo.toml", "build.rs", "demo.par", "src/main.rs"] {
+        assert!(dir.join(file).exists(), "missing scaffolded file {file}");
+    }
+
+    let cargo_toml = std::fs::read_to_string(dir.join("Cargo.toml")).expect("read Cargo.toml");
+    assert!(cargo_toml.contains("prl_runtime"), "runtime dep missing");
+    assert!(cargo_toml.contains("prl"), "generator build-dep missing");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn cli_reports_grammar_errors() {
     let dir = std::env::temp_dir().join("prl_cli_test_err");
     let _ = std::fs::remove_dir_all(&dir);

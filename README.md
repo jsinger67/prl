@@ -63,6 +63,21 @@ fn main() -> prl_runtime::errors::Result<()> {
 }
 ```
 
+### Scaffolding a new crate
+
+`prl new` creates a complete project — grammar, `build.rs` wiring and a
+working demo — so you can go from zero to a running parser with two commands:
+
+```sh
+prl new --path ./my_parser --bin        # or --lib
+cd my_parser && cargo run
+```
+
+The generated crate depends on `prl_runtime` (and uses `prl` as a
+build-dependency); `build.rs` regenerates the parser from the grammar file on
+every build, but only when it actually changed. Until prl is published on
+crates.io, point at a local checkout with `--prl-path <dir>`.
+
 ### Regenerating from `build.rs`
 
 The same pipeline is exposed as a library API ([`prl::builder`](crates/prl/src/builder.rs)),

@@ -15,3 +15,10 @@ clap = { workspace = true, optional = true }
 [features]
 default = ["cli"]
 cli = ["dep:clap"]
+
+# The CLI is the only clap consumer; without the feature the binary must not
+# be compiled at all (otherwise --no-default-features breaks the build).
+[[bin]]
+name = "prl"
+path = "src/bin/prl.rs"
+required-features = ["cli"]
