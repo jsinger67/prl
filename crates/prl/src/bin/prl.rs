@@ -100,6 +100,11 @@ struct NewArgs {
 }
 
 fn main() -> Result<()> {
+    // Install the stderr logger; verbosity is controlled via RUST_LOG
+    // (e.g. `RUST_LOG=prl=debug` or `RUST_LOG=trace`). Failures are ignored:
+    // a second init (or RUST_LOG=off) must not break generation.
+    let _ = env_logger::try_init();
+
     let cli = Cli::parse();
     if let Some(Command::New(args)) = &cli.command {
         return new_project(args);

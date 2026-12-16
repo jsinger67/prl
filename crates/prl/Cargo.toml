@@ -10,14 +10,17 @@ repository = "https://github.com/jsinger67/prl"
 anyhow = { workspace = true }
 rustc-hash = { workspace = true }
 regex-syntax = { workspace = true }
+log = { workspace = true }
 clap = { workspace = true, optional = true }
+# Only the CLI initializes a logger; library consumers stay backend-free.
+env_logger = { workspace = true, optional = true }
 
 [features]
 default = ["cli"]
-cli = ["dep:clap"]
+cli = ["dep:clap", "dep:env_logger"]
 
-# The CLI is the only clap consumer; without the feature the binary must not
-# be compiled at all (otherwise --no-default-features breaks the build).
+# The CLI is the only clap/env_logger consumer; without the feature neither
+# must be compiled at all (otherwise --no-default-features breaks the build).
 [[bin]]
 name = "prl"
 path = "src/bin/prl.rs"

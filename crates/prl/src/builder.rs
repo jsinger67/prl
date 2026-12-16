@@ -28,6 +28,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use anyhow::{bail, Context, Result};
+use log::debug;
 
 use crate::generators::ParserKind;
 use crate::grammar::transform::build_cfg;
@@ -141,11 +142,14 @@ fn resolve_kind(
 /// Generate parser (and optionally trait) sources from the grammar file and
 /// write them, including the rebuild marker. Runs unconditionally.
 pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
+    debug!("reading grammar...");
     let (src, hash) = read_grammar(&request.grammar)?;
 
     let grammar = parse_grammar(&src)
         .with_context(|| format!("grammar '{}' has parse errors", request.grammar.display()))?;
+    debug!("grammar parsed.");
     let cfg = build_cfg(&grammar).context("grammar transformation failed")?;
+    debug!("cfg built.");
     let (kind, from_directive) = resolve_kind(&grammar, request.kind_override)?;
 
     let parser_source = crate::generators::generate_parser_source(

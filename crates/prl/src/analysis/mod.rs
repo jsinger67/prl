@@ -41,10 +41,11 @@ pub mod lalr;
 pub mod lookahead_dfa;
 
 pub use compiled_terminal::CompiledTerminal;
-pub use first::{first_k, FirstSet};
-pub use follow::{follow_k, FollowSet, ResultMap};
+pub use first::{first_k, first_k_seeded, FirstSet};
+pub use follow::{follow_k, follow_k_seeded, FollowSet, ResultMap};
 pub use k_decision::{
-    calculate_k, calculate_k_tuples, calculate_lookahead_dfas, decidable, explain_conflicts, KSets,
+    calculate_k, calculate_k_tuples, calculate_lookahead_dfas, decidable, explain_conflicts,
+    SetCache,
 };
 pub use k_tuple::KTuple;
 pub use k_tuples::KTuples;

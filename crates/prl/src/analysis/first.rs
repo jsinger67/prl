@@ -141,6 +141,21 @@ fn compile_production_equation(
 ///
 /// Panics if `k` is not in `1..=MAX_K`.
 pub fn first_k(cfg: &Cfg, k: usize) -> FirstSet {
+    first_k_seeded(cfg, k, None)
+}
+
+/// [`first_k`] with an optional warm start: the seed (typically the FIRST(k-1)
+/// non-terminal sets, re-derived for lookahead `k` via [`KTuples::set_k`]) is
+/// used as the iteration's starting state. Every tuple in it is a member of
+/// FIRST(k) as well — strings of length <= k-1 are also strings of length <= k
+/// — so seeding below (or at) the fixed point leaves the result unchanged; it
+/// only removes the passes a cold start needs to rebuild that structure.
+///
+/// # Panics
+///
+/// Panics if `k` is not in `1..=MAX_K`, or if the seed length does not match
+/// the grammar's non-terminal count.
+pub fn first_k_seeded(cfg: &Cfg, k: usize, seed: Option<&[KTuples]>) -> FirstSet {
     assert!(
         (1..=MAX_K).contains(&k),
         "lookahead size k must be in 1..={MAX_K}, got {k}"
@@ -160,8 +175,13 @@ pub fn first_k(cfg: &Cfg, k: usize) -> FirstSet {
     let empty_set = KTuples::new(k, max_terminal_index);
     let epsilon_set = KTuples::epsilon(k, max_terminal_index);
 
-    // prl has no FIRST(k-1) cache in v1: start from empty sets.
-    let mut current_non_terminals: Vec<KTuples> = vec![empty_set.clone(); nt_count];
+    let mut current_non_terminals: Vec<KTuples> = match seed {
+        Some(seeded) => {
+            assert_eq!(seeded.len(), nt_count, "FIRST seed size mismatch");
+            seeded.to_vec()
+        }
+        None => vec![empty_set.clone(); nt_count],
+    };
     let mut next_non_terminals: Vec<KTuples> = vec![empty_set; nt_count];
 
     loop {

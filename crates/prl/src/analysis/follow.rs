@@ -19,6 +19,7 @@
 //! prl's index-based `Cfg` (no terminal/non-terminal index functions, no
 //! FIRST/FOLLOW caches, no profiling).
 
+use log::{debug, trace};
 use rustc_hash::FxHashMap;
 
 use super::first::FirstSet;
@@ -73,6 +74,9 @@ struct FollowEquation {
     source: NonTerminalIndex,
     /// The precompiled suffix after the occurrence.
     suffix: SuffixKind,
+    /// Version of `source`'s set at which this equation was last evaluated;
+    /// if unchanged the evaluation would be a no-op and is skipped.
+    seen_version: u64,
 }
 
 /// One part of a production's RHS: a run of consecutive terminals or a
@@ -171,6 +175,7 @@ fn build_equations(
                     target: *nt_at_position,
                     source: pr.lhs,
                     suffix,
+                    seen_version: u64::MAX,
                 });
             }
         }
@@ -196,6 +201,21 @@ fn build_equations(
 ///
 /// Panics if `k` is not in `1..=MAX_K`.
 pub fn follow_k(cfg: &Cfg, k: usize, first: &FirstSet) -> (ResultMap, FollowSet) {
+    follow_k_seeded(cfg, k, first, None)
+}
+
+/// [`follow_k`] with an optional warm start: the seed set (typically the
+/// FOLLOW sets of level `k - 1`, truncated via [`KTuples::set_k`]) is unioned
+/// into the initial state. Iteration only grows the sets, so starting below
+/// or at the fixed point changes nothing about the result — it only cuts
+/// away the passes needed to rebuild structure the previous level already
+/// established.
+pub fn follow_k_seeded(
+    cfg: &Cfg,
+    k: usize,
+    first: &FirstSet,
+    seed: Option<&[KTuples]>,
+) -> (ResultMap, FollowSet) {
     assert!(
         (1..=MAX_K).contains(&k),
         "lookahead size k must be in 1..={MAX_K}, got {k}"
@@ -205,30 +225,50 @@ pub fn follow_k(cfg: &Cfg, k: usize, first: &FirstSet) -> (ResultMap, FollowSet)
     // length is the maximum terminal index plus one.
     let max_terminal_index = cfg.terminals.len();
 
-    let equation_system = build_equations(cfg, first, k, max_terminal_index);
+    let mut equation_system = build_equations(cfg, first, k, max_terminal_index);
+
+    trace!(
+        "follow_k k={k}: {} equations, starting",
+        equation_system.len()
+    );
 
     // Seed the start symbol's FOLLOW set with the end-of-input marker; all
-    // others start empty. The iteration is monotone (sets only grow), so it
-    // terminates.
+    // others start empty (or warm-started from a previous level — its seed
+    // for the start symbol already carries the marker). The iteration is
+    // monotone (sets only grow), so it terminates.
     let mut non_terminals: Vec<KTuples> = (0..cfg.nonterminals.len())
-        .map(|nt_idx| {
-            if nt_idx == cfg.start as usize {
-                KTuples::end(k, max_terminal_index)
-            } else {
-                KTuples::new(k, max_terminal_index)
-            }
+        .map(|nt_idx| match seed {
+            Some(seeded) if seeded.len() == cfg.nonterminals.len() => seeded[nt_idx].clone(),
+            None if nt_idx == cfg.start as usize => KTuples::end(k, max_terminal_index),
+            _ => KTuples::new(k, max_terminal_index),
         })
         .collect();
+
+    // Change counter per non-terminal; equations skip evaluation while their
+    // source has not changed since they last ran.
+    let mut versions: Vec<u64> = vec![0; cfg.nonterminals.len()];
+
+    let mut pass: u64 = 0;
+    let start_at = std::time::Instant::now();
 
     loop {
         let mut changed = false;
 
-        for equation in equation_system.iter() {
+        for equation in equation_system.iter_mut() {
+            let source = equation.source as usize;
+            if versions[source] == equation.seen_version && equation.seen_version != u64::MAX {
+                // Source unchanged since last evaluation: the union below
+                // would be a no-op.
+                continue;
+            }
+            equation.seen_version = versions[source];
+
             match &equation.suffix {
                 SuffixKind::Complete(suffix_first) => {
                     let target = equation.target as usize;
                     if non_terminals[target].union_in_place(suffix_first) {
                         changed = true;
+                        versions[target] += 1;
                     }
                 }
                 SuffixKind::Epsilon => {
@@ -238,29 +278,46 @@ pub fn follow_k(cfg: &Cfg, k: usize, first: &FirstSet) -> (ResultMap, FollowSet)
                     if equation.source == equation.target {
                         continue;
                     }
-                    if union_distinct(
-                        &mut non_terminals,
-                        equation.target as usize,
-                        equation.source as usize,
-                    ) {
+                    let target = equation.target as usize;
+                    let updated = union_distinct(&mut non_terminals, target, source);
+                    if updated {
                         changed = true;
+                        versions[target] += 1;
                     }
                 }
                 SuffixKind::General(suffix_first) => {
-                    let source = equation.source as usize;
                     let pos_result = suffix_first.clone().k_concat(&non_terminals[source], k);
                     let target = equation.target as usize;
                     if non_terminals[target].union_in_place(&pos_result) {
                         changed = true;
+                        versions[target] += 1;
                     }
                 }
             }
+        }
+
+        pass += 1;
+        // Throttled so that even pathological grammars cannot flood the log
+        // with per-pass lines.
+        if pass <= 32 || pass.is_multiple_of(64) {
+            trace!(
+                "follow_k k={k}: pass {pass}, equations {}, {:.0} ms cumulative",
+                equation_system.len(),
+                start_at.elapsed().as_secs_f64() * 1000.0
+            );
         }
 
         if !changed {
             break;
         }
     }
+
+    let total_tuples: usize = non_terminals.iter().map(|s| s.len()).sum();
+    debug!(
+        "follow_k k={k}: converged after {pass} passes in {:.0} ms, {} tuples total",
+        start_at.elapsed().as_secs_f64() * 1000.0,
+        total_tuples
+    );
 
     // Construct the final ResultMap once after convergence.
     let mut result_map =

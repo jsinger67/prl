@@ -25,6 +25,7 @@ pub mod grammar_trait;
 use std::fmt::Write as _;
 
 use anyhow::{bail, Result};
+use log::debug;
 
 use crate::analysis::lookahead_dfa::LookaheadDFA;
 use crate::grammar::{Cfg, ProdAttribute, Symbol, TerminalKind};
@@ -69,12 +70,16 @@ pub fn generate_parser_source(cfg: &Cfg, options: &GeneratorOptions) -> Result<S
 
     // Scanner compilation: DFAs, switches, skip lists and the shared class
     // partition (shared by both parser kinds).
+    debug!("scanning...");
     let scanner = compile_scanner(cfg)?;
+    debug!("scanner compiled.");
 
     match options.kind {
         ParserKind::LLK => {
             // Analysis: one lookahead DFA per non-terminal (BTreeMap, index order).
+            debug!("lookahead DFAs...");
             let lookahead = crate::analysis::calculate_lookahead_dfas(cfg, options.max_k)?;
+            debug!("lookahead DFAs done.");
             let stream_k = lookahead.values().map(|d| d.k).max().unwrap_or(1);
             Ok(emit_ll_source(cfg, &scanner, &lookahead, stream_k))
         }
