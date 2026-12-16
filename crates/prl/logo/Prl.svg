@@ -1,35 +1,22 @@
 <?xml version="1.0" encoding="UTF-8" standalone="no"?>
 <!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">
-<svg width="512" height="512" viewBox="0 0 512 512" version="1.1" xmlns="http://www.w3.org/2000/svg" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-linejoin:round;">
-    <defs>
-        <linearGradient id="prlGradient" x1="64" y1="64" x2="448" y2="448" gradientUnits="userSpaceOnUse">
-            <stop offset="0" style="stop-color:rgb(0,246,255);stop-opacity:1"/>
-            <stop offset="0.52" style="stop-color:rgb(188,65,245);stop-opacity:1"/>
-            <stop offset="1" style="stop-color:rgb(255,0,242);stop-opacity:1"/>
-        </linearGradient>
-    </defs>
-
-    <!-- Double-print frame, echoing the parol mark -->
-    <rect x="44" y="44" width="424" height="424" style="fill:none;stroke:url(#prlGradient);stroke-width:26px"/>
-    <rect x="37" y="51" width="424" height="424" style="fill:none;stroke:black;stroke-width:1.5px"/>
-    <rect x="51" y="37" width="424" height="424" style="fill:none;stroke:black;stroke-width:1.5px"/>
-
-    <!-- Big P with gradient fill and black outline -->
-    <path d="M150,88 L262,88 C328,88 368,119 368,168 C368,217 328,248 262,248 L224,248 L224,296 L150,296 Z
-             M224,124 L258,124 C286,124 304,140 304,168 C304,196 286,212 258,212 L224,212 Z"
-          style="fill:url(#prlGradient);stroke:black;stroke-width:1.2px"/>
-
-    <!-- Wordmark "prl": black under-stroke, then magenta stroke -->
-    <g style="fill:none;stroke-linecap:round">
-        <g style="stroke:black;stroke-width:20px">
-            <path d="M172,352 L172,440 M172,360 L198,360 C222,360 238,375 238,385 C238,397 222,410 198,410 L172,410"/>
-            <path d="M258,410 L258,368 C258,357 265,354 275,354 L286,354"/>
-            <path d="M318,344 L318,410"/>
-        </g>
-        <g style="stroke:rgb(255,0,242);stroke-width:14px">
-            <path d="M172,352 L172,440 M172,360 L198,360 C222,360 238,375 238,385 C238,397 222,410 198,410 L172,410"/>
-            <path d="M258,410 L258,368 C258,357 265,354 275,354 L286,354"/>
-            <path d="M318,344 L318,410"/>
-        </g>
+<svg width="100%" height="100%" viewBox="0 0 564 564" version="1.1" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" xml:space="preserve" xmlns:affinity="https://www.affinity.studio/" style="fill-rule:evenodd;clip-rule:evenodd;stroke-linecap:round;stroke-miterlimit:1.5;">
+    <g transform="matrix(1.05668,0,0,1.052419,9.209852,10.30914)">
+        <rect x="11" y="10" width="494" height="496" style="fill:none;stroke:rgb(2,244,255);stroke-width:39.51px;"/>
     </g>
+    <g transform="matrix(0.975709,0,0,0.971774,30.10054,31.115591)">
+        <rect x="11" y="10" width="494" height="496" style="fill:none;stroke:black;stroke-width:1.3px;stroke-linejoin:round;"/>
+    </g>
+    <g transform="matrix(1.141026,0,0,1.136425,-12.551282,-11.364247)">
+        <rect x="11" y="10" width="494" height="496" style="fill:none;stroke:black;stroke-width:1.28px;stroke-linejoin:round;"/>
+    </g>
+    <g transform="matrix(1,0,0,1,25.833333,25.833333)">
+        <path d="M301.051,40C354.949,40 396.606,51.829 426.023,75.486C455.44,99.143 470.149,132.16 470.149,174.537C470.149,210.743 461.611,242.32 444.537,269.269C427.463,296.217 403.189,316.891 371.714,331.291C340.24,345.691 303.109,352.891 260.32,352.891L141.046,352.891L133.594,472L40,472L58.4,40L301.051,40ZM264.64,271.429C297.966,271.429 323.68,263.817 341.783,248.594C359.886,233.371 368.937,211.566 368.937,183.177C368.937,162.606 362.046,147.177 348.263,136.891C334.48,126.606 314.629,121.463 288.709,121.463L155,121.463L146.091,271.429L264.64,271.429Z" style="fill:url(#_Linear1);stroke:black;stroke-width:4.17px;stroke-linecap:butt;stroke-linejoin:round;stroke-miterlimit:2;"/>
+    </g>
+    <g transform="matrix(1.581403,0,0,1.581403,81.205514,-150.633161)">
+        <text kerning="0" x="179.154px" y="405.769px" style="font-family:'CenturyGothic-BoldItalic', 'Century Gothic', sans-serif;font-weight:700;font-style:italic;font-size:150px;font-kerning:none;fill:rgb(125,255,0);stroke:black;stroke-width:2.53px;stroke-linecap:butt;stroke-linejoin:round;stroke-miterlimit:2;">rl</text>
+    </g>
+    <defs>
+        <linearGradient id="_Linear1" x1="0" y1="0" x2="1" y2="0" gradientUnits="userSpaceOnUse" gradientTransform="matrix(-18,432,-432,-18,58,40)"><stop offset="0" style="stop-color:rgb(2,244,255);stop-opacity:1"/><stop offset="0.42" style="stop-color:rgb(29,246,199);stop-opacity:1"/><stop offset="0.78" style="stop-color:rgb(125,255,0);stop-opacity:1"/><stop offset="1" style="stop-color:rgb(125,255,0);stop-opacity:1"/></linearGradient>
+    </defs>
 </svg>
