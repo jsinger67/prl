@@ -975,8 +975,10 @@ mod tests {
 
     #[test]
     fn test_rejects_empty_grammar() {
-        let grammar = parse_grammar("%start S\n%%\n").unwrap();
-        let cfg = build_cfg(&grammar).unwrap();
-        assert!(generate_parser_source(&cfg, &GeneratorOptions::default()).is_err());
+        // The bootstrapped .par frontend requires at least one production
+        // after `%%` (the grammar has no epsilon body), so an empty grammar
+        // is rejected at parse time — before any generator step.
+        let err = parse_grammar("%start S\n%%\n").unwrap_err();
+        assert!(!err.message.is_empty(), "empty grammar should not parse");
     }
 }

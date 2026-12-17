@@ -1,33 +1,41 @@
-//! Bootstrap frontend for `.par` grammar files, driven by the parser
-//! generated from [`prl.par`](super::generated).
+//! Bootstrap frontend for `.par` grammar files: the parser generated from
+//! [`prl.par`](super::generated) scans the input, the auto adapter assembles
+//! typed AST nodes bottom-up, and this module maps those nodes onto the
+//! syntax-level [`Grammar`](crate::par_parser::ast::Grammar) consumed by
+//! [`build_cfg`](crate::grammar::transform).
 //!
-//! This replaces the hand-written lexer/recursive-descent parser: the
-//! generated parser (built by prl itself) scans the input, the auto adapter
-//! assembles typed AST nodes bottom-up, and this module maps those nodes onto
-//! the syntax-level [`Grammar`](crate::par_parser::ast::Grammar) consumed by
-//! [`build_cfg`](crate::grammar::transform). The public entry point keeps the
-//! signature of the hand-written parser so all call sites are unaffected.
+//! Grammar-level constraints of [`prl.par`]:
 //!
-//! Known intentional divergences from the hand-written frontend:
-//!
-//! - `%start` appearing twice or missing is impossible at the grammar level
-//!   (the generated grammar requires exactly one `StartDeclaration`), so it
-//!   surfaces as a generic syntax error instead of a dedicated message.
-//! - `%scanner` blocks are only accepted in the prolog (as described by
-//!   [`prl.par`]); scanner states interleaved between productions — which
-//!   the hand-written parser tolerated — are now rejected. No grammar in the
-//!   repository or in use places them there.
+//! - exactly one `%start` declaration is required (a duplicate or a missing
+//!   one surfaces as a generic syntax error), and
+//! - scanner blocks live in the prolog only; scanner states interleaved
+//!   between productions are rejected.
 
 use super::ast::{
     AstControl, Factor, Grammar, Literal, Lookahead, Production as AstProduction, ScannerDirective,
     ScannerStateDef, StateSwitchKind, Symbol as AstSymbol, TokenExpr,
 };
 use super::generated::grammar_trait as gt;
-use crate::par_parser::ParseError;
 use prl_runtime::location::FileName;
 
-/// Parses a `.par` grammar file with the generated parser, returning the same
-/// syntax-level [`Grammar`] AST as the hand-written frontend.
+/// A `.par` grammar could not be parsed or read.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ParseError {
+    /// Byte offset where the error occurred.
+    pub offset: usize,
+    /// Description of the problem.
+    pub message: String,
+}
+
+impl std::fmt::Display for ParseError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "parse error at offset {}: {}", self.offset, self.message)
+    }
+}
+
+impl std::error::Error for ParseError {}
+
+/// Parses a `.par` grammar file with the generated parser.
 pub fn parse_grammar(input: &str) -> Result<Grammar, ParseError> {
     let mut builder = GrammarBuilder::default();
     super::generated::parser::Parser::new()
@@ -145,7 +153,7 @@ fn type_path(path: &gt::UserTypeName<'_>) -> String {
 }
 
 /// A token literal without its delimiters (quotes / slashes), content kept
-/// verbatim — matching the hand-written lexer's `Literal` values.
+/// verbatim.
 fn literal(token_literal: &gt::TokenLiteral<'_>) -> Literal {
     match token_literal {
         gt::TokenLiteral::String(string) => {
@@ -353,68 +361,14 @@ fn state_switch(directives: &gt::ScannerStateDirectives<'_>) -> StateSwitchKind 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::par_parser::parser as legacy;
-    use std::fs;
-    use std::path::PathBuf;
 
-    /// The workspace root, found by walking up from this crate until a
-    /// Cargo.toml with a `[workspace]` table shows up.
-    fn workspace_root() -> PathBuf {
-        let mut dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-        loop {
-            let manifest = dir.join("Cargo.toml");
-            if fs::read_to_string(&manifest).is_ok_and(|content| content.contains("[workspace]")) {
-                return dir;
-            }
-            let parent = dir.parent().expect("reached filesystem root");
-            dir = parent.to_path_buf();
-        }
-    }
-
-    /// Every `.par` fixture in the workspace (excluding `target` and VCS
-    /// directories), so the two frontends are compared on real grammars:
-    /// examples, benches and prl's own bootstrap grammar.
-    fn fixtures() -> Vec<PathBuf> {
-        let root = workspace_root();
-        let mut found = vec![];
-        fn walk(dir: &std::path::Path, out: &mut Vec<PathBuf>) {
-            let Ok(entries) = fs::read_dir(dir) else {
-                return;
-            };
-            for entry in entries.flatten() {
-                let path = entry.path();
-                if path.is_dir() {
-                    let name = path.file_name().and_then(|n| n.to_str()).unwrap_or("");
-                    if !matches!(name, "target" | ".git" | ".parol") {
-                        walk(&path, out);
-                    }
-                } else if path.extension().is_some_and(|e| e == "par") {
-                    out.push(path);
-                }
-            }
-        }
-        walk(&root, &mut found);
-        found.sort();
-        assert!(!found.is_empty(), "no .par fixtures found");
-        found
-    }
-
-    /// The generated front end accumulates push-production lists right-to-left
-    /// (parol does the same); the mapping above reverses them back. This pins
-    /// that contract against generator or runtime changes: a multi-factor
-    /// alternation, a four-way `|` rule and a repetition must all come out in
-    /// source order on both front ends.
-    #[test]
-    fn generated_parser_preserves_source_order() {
-        let src = "%start S\n%%\nS: A B C | D E ;\nA: x y ;\nD: p q r s ;\nI: n1 n2 n3 ;\nR: q { ',' q } ;\nO: m1 | m2 | m3 | m4 ;\n";
-        // parse twice with each frontend; report factor order per production
-        for (label, res) in [
-            ("legacy", legacy::parse_grammar(src)),
-            ("generated", parse_grammar(src)),
-        ] {
-            let g = res.expect("synthetic grammar should parse");
-            println!("--- {label} ---");
-            for p in &g.productions {
+    /// Render a parsed grammar as one line per production so test failures
+    /// point at the exact rule whose ordering broke.
+    fn render(grammar: &Grammar) -> String {
+        grammar
+            .productions
+            .iter()
+            .map(|p| {
                 let alts: Vec<String> = p
                     .alternatives
                     .iter()
@@ -424,41 +378,31 @@ mod tests {
                                 Factor::Symbol(AstSymbol::NonTerminal { name, .. }) => name.clone(),
                                 Factor::Symbol(AstSymbol::Token(_)) => "T".to_string(),
                                 Factor::Group(_) => "G(...)".to_string(),
-                                Factor::Repeat(inner) => format!("{}x", inner.len()),
+                                Factor::Repeat(inner) => format!("{{{}x}}", inner.len()),
                                 other => format!("{other:?}"),
                             })
                             .collect::<Vec<_>>()
                             .join(" ")
                     })
                     .collect();
-                println!("{}: {}", p.lhs, alts.join("  ||  "));
-            }
-        }
+                format!("{}: {}", p.lhs, alts.join("  ||  "))
+            })
+            .collect::<Vec<_>>()
+            .join("\n")
     }
 
+    /// The parser's push-production accumulator appends list items
+    /// right-to-left (parol does the same); the mapping above reverses them
+    /// back to source order. This golden test pins that contract against
+    /// generator or runtime changes: multi-factor alternations, `|` rules,
+    /// repetitions and the production list must all come out in file order.
     #[test]
-    fn generated_parser_matches_handwritten_on_fixtures() {
-        let mismatches = fixtures()
-            .iter()
-            .filter_map(|path| {
-                let input = fs::read_to_string(path).ok()?;
-                let old = legacy::parse_grammar(&input);
-                let new = parse_grammar(&input);
-                match (&old, &new) {
-                    (Ok(old), Ok(new)) => {
-                        (old != new).then(|| format!("{}: AST differs", path.display()))
-                    }
-                    (Err(_), Err(_)) => None, // error text may differ; both reject
-                    _ => Some(format!(
-                        "{}: only one frontend accepted the grammar \
-                         (handwritten: {}, generated: {})",
-                        path.display(),
-                        if old.is_ok() { "ok" } else { "err" },
-                        if new.is_ok() { "ok" } else { "err" },
-                    )),
-                }
-            })
-            .collect::<Vec<_>>();
-        assert!(mismatches.is_empty(), "{}", mismatches.join("\n"));
+    fn generated_parser_preserves_source_order() {
+        let src = "%start S\n%%\nS: A B C | D E ;\nA: x y ;\nD: p q r s ;\nI: n1 n2 n3 ;\nR: q { ',' q } ;\nO: m1 | m2 | m3 | m4 ;\n";
+        let grammar = parse_grammar(src).expect("synthetic grammar should parse");
+        assert_eq!(
+            render(&grammar),
+            "S: A B C  ||  D E\nA: x y\nD: p q r s\nI: n1 n2 n3\nR: q {1x}\nO: m1  ||  m2  ||  m3  ||  m4"
+        );
     }
 }

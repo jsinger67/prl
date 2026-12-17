@@ -260,6 +260,11 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
 
         let (cfg, _grammar) = prl::builder::obtain_cfg(grammar_file)
             .with_context(|| format!("grammar check failed for '{}'", grammar_file.display()))?;
+        // The same decidability analysis the generation path runs: a grammar
+        // that is not LL(k) at the requested lookahead would fail later with
+        // a less obvious error, so surface it right here.
+        let mut sets = prl::analysis::SetCache::new(args.lookahead);
+        prl::analysis::calculate_k(&cfg, args.lookahead, &mut sets)?;
         println!(
             "Grammar '{}' checked successfully ({} productions). No parser generated; pass -p <FILE> to write one.",
             grammar_file.display(),
