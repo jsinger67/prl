@@ -691,6 +691,7 @@ dependencies = [
  "clap",
  "env_logger",
  "log",
+ "prl_runtime",
  "regex-syntax",
  "rustc-hash",
 ]
