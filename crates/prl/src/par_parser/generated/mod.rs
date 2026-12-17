@@ -1,8 +1,8 @@
 //! Machine-generated bootstrap parser for `.par` grammar files.
 //!
 //! Generated from [`prl.par`](../prl.par) — the single source of truth for
-//! prl's `.par` syntax — by prl itself (the generator, not this crate's
-//! hand-written frontend). Do not edit these files; regenerate with:
+//! prl's `.par` syntax — by prl itself. Do not edit these files; regenerate
+//! with:
 //!
 //! ```sh
 //! cargo run -p prl --bin prl -- \

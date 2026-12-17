@@ -209,9 +209,16 @@ fn build_block_comment(
     ));
 
     // Inject the comment-body automaton into the main NFA: one state per
-    // DFA state, explicit class edges mirroring its move table.
+    // DFA state, explicit class edges mirroring its move table. Accepting
+    // states are absorbing — no outgoing character edges — so that
+    // longest-match tokenization commits at the *first* end pattern instead
+    // of greedily extending to a later one (two block comments in one input
+    // would otherwise fuse into a single, ever-growing token).
     let cid: Vec<u32> = (0..dfa_end.moves.len()).map(|_| nfa.new_state()).collect();
     for (i, row) in dfa_end.moves.iter().enumerate() {
+        if dfa_end.accepts[i].is_some() {
+            continue;
+        }
         for (c, target) in row.iter().copied().enumerate() {
             if let Some(t) = target {
                 nfa.add_edge(cid[i], Label::Class(c as u32), cid[t]);
@@ -459,6 +466,66 @@ mod tests {
         // transform deduplicates identical patterns into one terminal).
         let cfg = cfg_of("%start S\n%%\nS: X Y;\nX: /[0-9]/; Y: /[0-9]/;\n");
         compile_scanner(&cfg).expect("identical patterns should compile");
+    }
+
+    #[test]
+    fn test_raw_string_block_comment_directive() {
+        // prl.par itself declares its block comments with RAW strings
+        // ('/*' '*/'); the existing comment test only covers escaped legacy
+        // strings ("/\\*" "\\*/"). Reproduce the directive syntax prl's own
+        // grammar uses — including the multi-comment case, which used to
+        // fuse everything after the first `*/` into one greedy token.
+        let cfg = cfg_of(
+            r#"
+%start S
+%block_comment '/*' '*/'
+%%
+S: Id;
+Id: /[a-z]+/;
+"#,
+        );
+        let scanner = compile_scanner(&cfg).unwrap();
+        let dfa = &scanner.dfas[0];
+        assert_eq!(
+            tokenize(dfa, &scanner.class_set, "/*y*/z"),
+            Some(vec![BLOCK_COMMENT, 5]),
+            "raw-string block comment must end at the first */"
+        );
+        // Two comments: each ends at its own `*/`, none may swallow across
+        // the other. Whitespace (kind 2) is tokenized as before.
+        assert_eq!(
+            tokenize(dfa, &scanner.class_set, "a /*x*/ b /*y*/ c"),
+            Some(vec![5, 2, BLOCK_COMMENT, 2, 5, 2, BLOCK_COMMENT, 2, 5]),
+            "consecutive block comments must stay separate tokens"
+        );
+    }
+
+    #[test]
+    fn test_consecutive_comments_with_prl_par_scanner() {
+        // Regression for the rendered-grammar round trip: transformed
+        // grammars render index/provenance comments (`/* Vec<T>::New */`) on
+        // nearly every rule, and several block comments per file triggered
+        // the greedy-fusion bug. Tokenize a realistic fragment through
+        // prl.par's own scanner (the one baked into the bootstrap parser).
+        let par = std::fs::read_to_string(concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/src/par_parser/prl.par"
+        ))
+        .unwrap();
+        let cfg =
+            crate::grammar::transform::build_cfg(&crate::par_parser::parse_grammar(&par).unwrap())
+                .unwrap();
+        let scanner = compile_scanner(&cfg).unwrap();
+        let dfa = &scanner.dfas[0];
+        // `Term: B C /* y */;` — a comment must not extend past its own `*/`.
+        let toks = tokenize(dfa, &scanner.class_set, "Term: B C /* y */;");
+        assert!(toks.is_some(), "fragment must tokenize");
+        let block_comments = toks
+            .unwrap()
+            .iter()
+            .filter(|t| **t == BLOCK_COMMENT)
+            .count();
+        assert_eq!(block_comments, 1, "exactly one comment token expected");
     }
 
     #[test]
