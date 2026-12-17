@@ -45,16 +45,29 @@ fn cli_generates_parser_source() {
     assert!(source.contains("pub struct Parser"));
     assert_eq!(source.matches("RtProduction {").count(), 3);
 
-    // Default output path derives from the grammar stem (in the CWD).
-    let default_path = dir.join("another.par");
-    std::fs::write(&default_path, GRAMMAR).expect("write second grammar");
+    // Without `-p` the grammar is only checked: no parser file is written
+    // (no default-named output either).
+    let check_path = dir.join("another.par");
+    std::fs::write(&check_path, GRAMMAR).expect("write second grammar");
     let output = Command::new(env!("CARGO_BIN_EXE_prl"))
         .args(["-f", "another.par"])
-        .current_dir(&dir) // the default output lands in the CWD
+        .current_dir(&dir)
         .output()
         .expect("run prl CLI without -p");
     assert!(output.status.success());
-    assert!(dir.join("another_parser.rs").exists());
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("checked successfully"), "{stdout}");
+    assert!(!dir.join("another_parser.rs").exists());
+
+    // An invalid grammar still fails in check mode.
+    std::fs::write(dir.join("broken.par"), "this is not a grammar at all\n")
+        .expect("write broken grammar");
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args(["-f", "broken.par"])
+        .current_dir(&dir)
+        .output()
+        .expect("run prl CLI on broken grammar");
+    assert!(!output.status.success());
 
     let _ = std::fs::remove_dir_all(&dir);
 }

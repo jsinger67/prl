@@ -7,6 +7,10 @@
 //! (LL(k) if absent); `-l` overrides it with LALR(1). Outputs are formatted
 //! with rustfmt as part of generation.
 //!
+//! Without `-p <FILE>` nothing is generated: `prl -f <file>` then only
+//! checks the grammar (syntax and transformation), which is the fast path
+//! for iterating on a `.par` file before wiring up parser generation.
+//!
 //! `prl new` scaffolds a complete crate — grammar, `build.rs` regeneration
 //! wiring and a working demo main/lib — so a user can start from nothing
 //! with `cargo build`.
@@ -73,8 +77,8 @@ struct GenerateArgs {
     #[arg(short, long)]
     file: Option<PathBuf>,
 
-    /// Output parser source file. Defaults to `<grammar-stem>_parser.rs`
-    /// in the current directory.
+    /// Output parser source file. Without this option `prl -f <file>` only
+    /// checks the grammar and generates nothing (no default output name).
     #[arg(short = 'p', long)]
     parser: Option<PathBuf>,
 
@@ -231,10 +235,40 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
     let grammar_file = args.file.as_ref().ok_or_else(|| {
         anyhow::anyhow!("--file <FILE> is required in generation mode (use `prl new` to scaffold)")
     })?;
-    let parser_out = match &args.parser {
-        Some(p) => p.clone(),
-        None => PathBuf::from(format!("{}_parser.rs", file_stem(grammar_file))),
-    };
+
+    // Without `-p` there is no output target: only check the grammar (syntax
+    // and transformation) instead of generating. Iterating on a `.par` file
+    // then does not pay for parser generation, and no default-named file
+    // appears in the working directory unnoticed.
+    if args.parser.is_none() {
+        let ignored = [
+            ("--actions", args.actions.is_some()),
+            ("-l/--lalr", args.lalr),
+            ("--expanded", args.expanded.is_some()),
+            ("--max-parsing-depth", args.max_parsing_depth.is_some()),
+        ]
+        .into_iter()
+        .filter(|(_, given)| *given)
+        .map(|(name, _)| name)
+        .collect::<Vec<_>>();
+        if !ignored.is_empty() {
+            bail!(
+                "cannot combine {} with grammar checking; pass -p <FILE> to generate a parser",
+                ignored.join(", ")
+            );
+        }
+
+        let (cfg, _grammar) = prl::builder::obtain_cfg(grammar_file)
+            .with_context(|| format!("grammar check failed for '{}'", grammar_file.display()))?;
+        println!(
+            "Grammar '{}' checked successfully ({} productions). No parser generated; pass -p <FILE> to write one.",
+            grammar_file.display(),
+            cfg.productions.len(),
+        );
+        return Ok(());
+    }
+
+    let parser_out = args.parser.clone().expect("checked above");
 
     let request = prl::builder::BuildRequest {
         grammar: grammar_file.clone(),
