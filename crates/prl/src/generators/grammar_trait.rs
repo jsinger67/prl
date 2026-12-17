@@ -671,9 +671,9 @@ pub fn pascal_case(text: &str) -> String {
 /// produced through `snake_case`).
 const RUST_KEYWORDS: &[&str] = &[
     "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "crate",
-    "dyn", "else", "enum", "extern", "false", "fn", "for", "if", "impl", "in", "let", "loop",
-    "match", "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "struct", "super",
-    "trait", "true", "type", "unsafe", "use", "where", "while", "yield",
+    "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "if", "impl", "in", "let",
+    "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "struct",
+    "super", "trait", "true", "try", "type", "unsafe", "use", "where", "while", "yield",
 ];
 
 fn snake_case(name: &str) -> String {
@@ -1246,9 +1246,57 @@ mod tests {
     }
 
     #[test]
+    fn test_multi_alternative_optional_and_repetition_generate() {
+        // Regression for `[ A | B ]` / `{ A | B }`: multi-alternative bodies
+        // must be lifted into inner group non-terminals so the Opt/List
+        // auxiliaries have exactly two productions each (otherwise trait
+        // generation fails with "do not form a valid EBNF repetition/optional
+        // expansion").
+        let cfg = cfg_of(
+            "%start S\n%%\nS: Id [ Fun | Str ] { Num | Op } ;\nId: /[a-z]/;\nFun: \"fun\";\nStr: \"str\";\nNum: /[0-9]/;\nOp: \"\\+\";\n",
+        );
+        let source = generate_grammar_trait_source(&cfg, "S").unwrap();
+
+        // The optional field is an Option around a single struct...
+        assert!(
+            source.contains("pub sopt: Option<SOpt<'t>>"),
+            "optional field missing"
+        );
+        // ...whose body is the lifted group: an enum with one variant per
+        // alternative, each with its own node struct.
+        assert!(source.contains("pub enum SGroup<'t>"), "group enum missing");
+        assert!(source.contains("Fun(SGroupFun<'t>),"), "variant missing");
+        assert!(source.contains("Str(SGroupStr<'t>),"), "variant missing");
+        // The repetition lifts the same way.
+        assert!(
+            source.contains("pub slist: Vec<SList<'t>>"),
+            "list field missing"
+        );
+        assert!(
+            source.contains("pub enum SGroup0<'t>"),
+            "repetition group enum missing"
+        );
+    }
+
+    #[test]
     fn test_snake_case() {
         assert_eq!(snake_case("PlusOp"), "plus_op");
         assert_eq!(snake_case("CalcList"), "calc_list");
         assert_eq!(snake_case("S"), "s");
+        // Reserved keywords get a t_ prefix.
+        assert_eq!(snake_case("Final"), "t_final");
+    }
+
+    #[test]
+    fn test_keyword_nt_names_are_prefixed() {
+        // A non-terminal named after a reserved keyword must not produce a
+        // bare `final` identifier (field, hook or method).
+        let cfg = cfg_of(
+            "%start Wrapper\n%%\nWrapper: Final Semicolon ;\nFinal: \"end\";\nSemicolon: \";\";\n",
+        );
+        let source = generate_grammar_trait_source(&cfg, "W").unwrap();
+        assert!(source.contains("t_final"), "prefixed hook missing");
+        assert!(!source.contains("fn final("), "bare keyword method leaked");
+        assert!(!source.contains("pub final:"), "bare keyword field leaked");
     }
 }

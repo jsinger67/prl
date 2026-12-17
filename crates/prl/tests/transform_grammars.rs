@@ -173,6 +173,124 @@ Plus: "\+";
     assert!(group_prods.iter().all(|p| p.rhs.len() == 1));
 }
 
+/// Finds the productions of a non-terminal by name.
+fn prods_of<'a>(cfg: &'a Cfg, name: &str) -> Vec<&'a Production> {
+    let idx = nt_idx(cfg, name) as NonTerminalIndex;
+    cfg.productions.iter().filter(|p| p.lhs == idx).collect()
+}
+
+/// Resolves the non-terminal referenced by a single-symbol production RHS.
+fn single_nt_ref(prod: &Production) -> NonTerminalIndex {
+    assert_eq!(prod.rhs.len(), 1, "expected exactly one symbol");
+    match prod.rhs[0] {
+        Symbol::NonTerminal(i) => i,
+        other => panic!("expected a non-terminal reference, got {other:?}"),
+    }
+}
+
+#[test]
+fn test_multi_alternative_optional_lifted() {
+    // `[ A | B ]` must lift the alternation into an inner group auxiliary so
+    // that the Opt auxiliary keeps exactly two productions (parol model:
+    // `XOpt /* Option<T>::Some */: ( A | B );`).
+    let input = r#"
+%start Start
+%%
+Start: Id [ Fun | Str ] ;
+Id: /[a-z]/;
+Fun: "fun";
+Str: "str";
+"#;
+    let grammar = parse_grammar(input).expect("grammar should parse");
+    let cfg = build_cfg(&grammar).expect("multi-alternative optional must transform");
+
+    let opt_prods = prods_of(&cfg, "StartOpt");
+    assert_eq!(opt_prods.len(), 2);
+    let some = opt_prods
+        .iter()
+        .find(|p| p.attribute == Some(ProdAttribute::OptionSome))
+        .expect("OptionSome production");
+    let none = opt_prods
+        .iter()
+        .find(|p| p.attribute == Some(ProdAttribute::OptionNone))
+        .expect("OptionNone production");
+    assert!(none.rhs.is_empty());
+
+    // The single Some production references the lifted group...
+    let group_idx = single_nt_ref(some);
+    // ...which is a plain non-terminal with one production per alternative.
+    let group_prods = prods_of(&cfg, "StartGroup");
+    assert_eq!(group_prods.len(), 2);
+    assert!(group_prods.iter().all(|p| p.attribute.is_none()));
+    assert_eq!(some.rhs[0], Symbol::NonTerminal(group_idx));
+
+    // Each group production is a unit reference to one of the two body
+    // non-terminals (here `Fun` / `Str`, distinct from each other).
+    let mut refs: Vec<u16> = group_prods
+        .iter()
+        .map(|p| {
+            assert_eq!(p.rhs.len(), 1);
+            single_nt_ref(p)
+        })
+        .collect();
+    refs.sort();
+    refs.dedup();
+    assert_eq!(refs.len(), 2, "expected two distinct body references");
+}
+
+#[test]
+fn test_multi_alternative_repetition_lifted() {
+    // `{ A | B }` lifts into an inner group too: the List auxiliary keeps
+    // exactly one VecPush production (body + self reference) plus VecNew.
+    let input = r#"
+%start Start
+%%
+Start: Item { Num | Op } ;
+Item: /[a-z]/;
+Num: /[0-9]/;
+Op: "+";
+"#;
+    let grammar = parse_grammar(input).expect("grammar should parse");
+    let cfg = build_cfg(&grammar).expect("multi-alternative repetition must transform");
+
+    let list_prods = prods_of(&cfg, "StartList");
+    assert_eq!(list_prods.len(), 2);
+    let push = list_prods
+        .iter()
+        .find(|p| p.attribute == Some(ProdAttribute::VecPush))
+        .expect("VecPush production");
+    let new = list_prods
+        .iter()
+        .find(|p| p.attribute == Some(ProdAttribute::VecNew))
+        .expect("VecNew production");
+    assert!(new.rhs.is_empty());
+
+    // Push: lifted group + self reference.
+    assert_eq!(push.rhs.len(), 2);
+    let inner_idx = single_nt_ref_with(push, 0);
+    assert_eq!(
+        push.rhs[1],
+        Symbol::NonTerminal(nt_idx(&cfg, "StartList") as u16)
+    );
+
+    // The inner group has one production per alternative.
+    let group_prods: Vec<&Production> = cfg
+        .productions
+        .iter()
+        .filter(|p| p.lhs == inner_idx)
+        .collect();
+    assert_eq!(group_prods.len(), 2);
+    assert!(group_prods.iter().all(|p| p.attribute.is_none()));
+}
+
+/// Resolves the non-terminal referenced at position `i` of a production RHS.
+fn single_nt_ref_with(prod: &Production, i: usize) -> NonTerminalIndex {
+    match prod.rhs[i] {
+        Symbol::NonTerminal(idx) => idx,
+        other => panic!("expected a non-terminal reference at {i}, got {other:?}"),
+    }
+}
+
 #[test]
 fn test_ebnf_naming_counters() {
     // Two repetitions and two optionals in one production: first occurrence

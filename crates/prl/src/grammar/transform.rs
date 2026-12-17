@@ -18,10 +18,15 @@
 //!      inlined.
 //!    - `[ X ]` → `{Ctx}Opt` with `Option<T>::Some` (body) and
 //!      `Option<T>::None` (ε) productions; the reference carries
-//!      `RefAttribute::Option`.
+//!      `RefAttribute::Option`. A multi-alternative body (`[ A | B ]`) is
+//!      lifted into an inner `{Ctx}Group` auxiliary so that the option has
+//!      exactly one `OptionSome` production — parol's model keeps the whole
+//!      alternation in a single `XOpt /* Option<T>::Some */: ( A | B );`
+//!      production.
 //!    - `{ X }` → `{Ctx}List` with `Vec<T>::Push` (body + self reference)
 //!      and `Vec<T>::New` (ε) productions; the reference carries
-//!      `RefAttribute::Vec`.
+//!      `RefAttribute::Vec`. A multi-alternative body (`{ A | B }`) is
+//!      lifted the same way.
 //!      Auxiliary names are context-based (`Ctx` = name of the production
 //!      being expanded); the first occurrence has no suffix, later ones get
 //!      `0`, `1`, ...
@@ -361,12 +366,8 @@ impl<'a> CfgBuilder<'a> {
                         // Single-alternative group: inline.
                         self.expand_factors(context, rhs, attributes, &alts[0])?;
                     } else {
-                        let aux_name = self.aux.next(context, "Group");
-                        let aux_idx = self.intern_nonterminal(&aux_name)?;
-                        for alt in alts {
-                            self.push_aux_production(aux_idx, None, alt.clone(), context)?;
-                        }
-                        rhs.push(Symbol::NonTerminal(aux_idx));
+                        let inner_idx = self.make_body_group(context, alts)?;
+                        rhs.push(Symbol::NonTerminal(inner_idx));
                         attributes.push(SymbolAttribute::default());
                     }
                 }
@@ -374,15 +375,26 @@ impl<'a> CfgBuilder<'a> {
                     validate_nonempty("optional", alts)?;
                     let aux_name = self.aux.next(context, "Opt");
                     let aux_idx = self.intern_nonterminal(&aux_name)?;
-                    // Some production: the body.
-                    for alt in alts {
-                        self.push_aux_production(
-                            aux_idx,
-                            Some(ProdAttribute::OptionSome),
-                            alt.clone(),
-                            context,
-                        )?;
+                    // Some production: the body. A multi-alternative body
+                    // (`[ A | B ]`) is lifted into an inner group auxiliary so
+                    // that this auxiliary keeps exactly one OptionSome
+                    // production, as parol's model does (the whole alternation
+                    // becomes a single `( A | B )` body).
+                    let mut some_rhs = Vec::new();
+                    let mut some_attrs = Vec::new();
+                    if alts.len() > 1 {
+                        let inner_idx = self.make_body_group(context, alts)?;
+                        some_rhs.push(Symbol::NonTerminal(inner_idx));
+                        some_attrs.push(SymbolAttribute::default());
+                    } else {
+                        self.expand_factors(context, &mut some_rhs, &mut some_attrs, &alts[0])?;
                     }
+                    self.cfg.productions.push(Production {
+                        lhs: aux_idx,
+                        rhs: some_rhs,
+                        attributes: some_attrs,
+                        attribute: Some(ProdAttribute::OptionSome),
+                    });
                     // None production: ε.
                     self.cfg.productions.push(Production {
                         lhs: aux_idx,
@@ -401,20 +413,27 @@ impl<'a> CfgBuilder<'a> {
                     validate_nonempty("repetition", alts)?;
                     let aux_name = self.aux.next(context, "List");
                     let aux_idx = self.intern_nonterminal(&aux_name)?;
-                    // Push productions: body + self reference.
-                    for alt in alts {
-                        let mut body_rhs = Vec::new();
-                        let mut body_attrs = Vec::new();
-                        self.expand_factors(context, &mut body_rhs, &mut body_attrs, alt)?;
-                        body_rhs.push(Symbol::NonTerminal(aux_idx));
-                        body_attrs.push(SymbolAttribute::default());
-                        self.cfg.productions.push(Production {
-                            lhs: aux_idx,
-                            rhs: body_rhs,
-                            attributes: body_attrs,
-                            attribute: Some(ProdAttribute::VecPush),
-                        });
+                    // Push production: body + self reference. A multi-
+                    // alternative body (`{ A | B }`) is lifted into an inner
+                    // group auxiliary so that the list keeps exactly one
+                    // VecPush production (parol's Case 2).
+                    let mut push_rhs = Vec::new();
+                    let mut push_attrs = Vec::new();
+                    if alts.len() > 1 {
+                        let inner_idx = self.make_body_group(context, alts)?;
+                        push_rhs.push(Symbol::NonTerminal(inner_idx));
+                        push_attrs.push(SymbolAttribute::default());
+                    } else {
+                        self.expand_factors(context, &mut push_rhs, &mut push_attrs, &alts[0])?;
                     }
+                    push_rhs.push(Symbol::NonTerminal(aux_idx)); // self reference
+                    push_attrs.push(SymbolAttribute::default());
+                    self.cfg.productions.push(Production {
+                        lhs: aux_idx,
+                        rhs: push_rhs,
+                        attributes: push_attrs,
+                        attribute: Some(ProdAttribute::VecPush),
+                    });
                     // New production: ε.
                     self.cfg.productions.push(Production {
                         lhs: aux_idx,
@@ -518,6 +537,24 @@ impl<'a> CfgBuilder<'a> {
     }
 
     /// Pushes an auxiliary production for a group alternative.
+    /// Creates an auxiliary non-terminal holding one plain production per
+    /// alternative (an NtKind::Alt-style "group"), used for `( A | B )` groups
+    /// and for lifting multi-alternative bodies of `[ A | B ]` / `{ A | B }`
+    /// so that the surrounding Opt/List auxiliary keeps exactly two
+    /// productions.
+    fn make_body_group(
+        &mut self,
+        context: &str,
+        alts: &[crate::par_parser::ast::Alternation],
+    ) -> Result<NonTerminalIndex> {
+        let aux_name = self.aux.next(context, "Group");
+        let inner_idx = self.intern_nonterminal(&aux_name)?;
+        for alt in alts {
+            self.push_aux_production(inner_idx, None, alt.clone(), context)?;
+        }
+        Ok(inner_idx)
+    }
+
     fn push_aux_production(
         &mut self,
         aux_idx: NonTerminalIndex,

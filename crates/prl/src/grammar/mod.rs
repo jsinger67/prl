@@ -10,8 +10,11 @@
 //! - Non-terminal collection (start symbol first, then first-appearance order)
 //! - EBNF expansion following parol's model:
 //!   - `( A | B )` → auxiliary `{Lhs}Group` non-terminal (inlined if single)
-//!   - `[ X ]` → `{Lhs}Opt` with `Option<T>::Some` / `Option<T>::None`
-//!   - `{ X }` → `{Lhs}List` with `Vec<T>::Push` / `Vec<T>::New`
+//!   - `[ X ]` → `{Lhs}Opt` with `Option<T>::Some` / `Option<T>::None`;
+//!     multi-alternative bodies (`[ A | B ]`) are lifted into an inner group
+//!     so the option has exactly one `Some` production
+//!   - `{ X }` → `{Lhs}List` with `Vec<T>::Push` / `Vec<T>::New`; likewise
+//!     lifted for multi-alternative bodies (`{ A | B }`)
 //! - Scanner state collection
 
 pub mod left_factoring;
