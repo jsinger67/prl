@@ -12,7 +12,8 @@
 use prl_runtime::errors::Result;
 use prl_runtime::ll_parser::lookahead_dfa::Trans as RtTrans;
 use prl_runtime::ll_parser::{
-    LookaheadDFA as RtLookaheadDFA, ParseType, Production as RtProduction, UserActionsTrait,
+    LookaheadDFA as RtLookaheadDFA, NonTerminalIndex, ParseType, Production as RtProduction,
+    UserActionsTrait,
 };
 use prl_runtime::location::FileName;
 use prl_runtime::scanner::{ScannerDfa, ScannerSwitch, SwitchAction};
@@ -488,7 +489,7 @@ static NON_TERMINAL_NAMES: &[&str] = &[
 ];
 
 /// Index of the grammar's start symbol.
-const START_SYMBOL: TerminalIndex = 0;
+const START_SYMBOL: NonTerminalIndex = 0;
 
 /// Lookahead limit for the token stream (>= every lookahead DFA's k).
 const LOOKAHEAD_K: usize = 2;

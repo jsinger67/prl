@@ -178,7 +178,7 @@ fn emit_header(out: &mut String, kind: ParserKind) {
 fn emit_ll_imports(out: &mut String) {
     out.push_str(
         "use prl_runtime::errors::Result;\n\
-         use prl_runtime::ll_parser::{LookaheadDFA as RtLookaheadDFA, ParseType, Production as RtProduction, UserActionsTrait};\n\
+         use prl_runtime::ll_parser::{LookaheadDFA as RtLookaheadDFA, NonTerminalIndex, ParseType, Production as RtProduction, UserActionsTrait};\n\
          use prl_runtime::ll_parser::lookahead_dfa::Trans as RtTrans;\n\
          use prl_runtime::location::FileName;\n\
          use prl_runtime::scanner::{ScannerDfa, ScannerSwitch, SwitchAction};\n\
@@ -724,7 +724,7 @@ fn emit_parser_struct(
     let _ = write!(
         out,
         "/// Index of the grammar's start symbol.\n\
-         const START_SYMBOL: TerminalIndex = {};\n\n\
+         const START_SYMBOL: NonTerminalIndex = {};\n\n\
          /// Lookahead limit for the token stream (>= every lookahead DFA's k).\n\
          const LOOKAHEAD_K: usize = {stream_k};\n\n",
         cfg.start
@@ -761,6 +761,9 @@ mod tests {
         assert!(source.contains("static SCANNER_DFA_0: ScannerDfa"));
         assert!(source.contains("static SCANNER_DFAS: &[ScannerDfa] = &["));
         assert!(source.contains("static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &["));
+        // The start symbol indexes a production's left-hand side, so it is
+        // typed as the non-terminal index (also what LLKParser::new takes).
+        assert!(source.contains("const START_SYMBOL: NonTerminalIndex"));
         assert!(source.contains("static PRODUCTIONS: &[RtProduction] = &["));
         assert!(source.contains("pub struct Parser"));
 
