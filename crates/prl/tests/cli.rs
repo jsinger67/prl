@@ -60,6 +60,51 @@ fn cli_generates_parser_source() {
 }
 
 #[test]
+fn cli_writes_expanded_grammar() {
+    let dir = std::env::temp_dir().join("prl_cli_expanded_test");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    let grammar_path = dir.join("test.par");
+    std::fs::write(&grammar_path, GRAMMAR).expect("write grammar");
+    let parser_path = dir.join("test_parser.rs");
+    let expanded_path = dir.join("test-exp.par");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args([
+            "-f",
+            grammar_path.to_str().unwrap(),
+            "-p",
+            parser_path.to_str().unwrap(),
+            "-e",
+            expanded_path.to_str().unwrap(),
+            "--no-rustfmt",
+        ])
+        .output()
+        .expect("run prl CLI with -e");
+
+    assert!(
+        output.status.success(),
+        "CLI failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+
+    // The expanded grammar is the transformed form: index comments reference
+    // production positions that only exist there. The source's two `S`
+    // alternatives (plus `Num`) become three indexed productions.
+    let expanded = std::fs::read_to_string(&expanded_path).expect("read expanded grammar");
+    assert!(expanded.starts_with("%start S\n"), "{expanded}");
+    for i in 0..3 {
+        assert!(
+            expanded.contains(&format!("/* {i} */")),
+            "index comment {i} missing: {expanded}"
+        );
+    }
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
 fn cli_bakes_max_parsing_depth_into_parser() {
     let dir = std::env::temp_dir().join("prl_cli_depth_test");
     let _ = std::fs::remove_dir_all(&dir);

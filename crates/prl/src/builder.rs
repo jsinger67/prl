@@ -56,6 +56,12 @@ pub struct BuildRequest {
     /// recurse until the stack overflows. `None` disables the check (the
     /// default). Push-semantics productions do not count towards the depth.
     pub max_parsing_depth: Option<usize>,
+    /// Optional output for the expanded grammar (`-e`). The transformed
+    /// grammar (EBNF flattened, one production per alternative) is written in
+    /// PAR format with `/* i */` index comments — handy when referring to
+    /// specific production indices that only exist in this form (parol's
+    /// `--expanded`).
+    pub expanded_grammar_out: Option<PathBuf>,
     /// Run `rustfmt` over the generated files after writing them, so they
     /// come out in repository style without a separate `cargo fmt`. A
     /// missing rustfmt binary is not fatal — the reason is reported via
@@ -73,6 +79,7 @@ impl Default for BuildRequest {
             max_k: 5,
             kind_override: None,
             max_parsing_depth: None,
+            expanded_grammar_out: None,
             format_outputs: true,
         }
     }
@@ -182,6 +189,18 @@ pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
     debug!("grammar parsed.");
     let cfg = build_cfg(&grammar).context("grammar transformation failed")?;
     debug!("cfg built.");
+
+    // The expanded grammar is the transformed grammar rendered in PAR format
+    // with index comments (parol's `-e` output); it is written right after
+    // the transformation so a failing generation step doesn't suppress it.
+    if let Some(expanded_out) = &request.expanded_grammar_out {
+        debug!("writing expanded grammar...");
+        let expanded = crate::conversions::par::render_par_string(&cfg, &grammar, true);
+        std::fs::write(expanded_out, expanded).with_context(|| {
+            format!("cannot write expanded grammar '{}'", expanded_out.display())
+        })?;
+    }
+
     let (kind, from_directive) = resolve_kind(&grammar, request.kind_override)?;
 
     let parser_source = crate::generators::generate_parser_source(

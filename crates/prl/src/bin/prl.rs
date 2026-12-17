@@ -95,6 +95,13 @@ struct GenerateArgs {
     #[arg(short = 'k', long, default_value_t = 5)]
     lookahead: usize,
 
+    /// Write the expanded grammar (the transformed, EBNF-flattened one with
+    /// `/* i */` index comments) to this file in PAR format. Parol's `-e`.
+    /// Useful when referring to production indices that only exist in the
+    /// expanded form.
+    #[arg(short = 'e', long = "expanded")]
+    expanded: Option<PathBuf>,
+
     /// Skip the final rustfmt pass over the generated files (they are
     /// formatted by default when the rustfmt binary is available).
     #[arg(long)]
@@ -231,6 +238,7 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
         trait_base: args.trait_name.clone(),
         max_k: args.lookahead,
         max_parsing_depth: args.max_parsing_depth,
+        expanded_grammar_out: args.expanded.clone(),
         format_outputs: !args.no_rustfmt,
         kind_override: if args.lalr {
             Some(prl::generators::ParserKind::LALR)
