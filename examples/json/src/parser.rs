@@ -268,380 +268,133 @@ static SWITCHES: &[&[ScannerSwitch]] = &[&[]];
 static SKIP_TOKENS_BY_STATE: &[&[TerminalIndex]] = &[&[]];
 
 /// Lookahead DFAs, one per non-terminal (indexed by non-terminal index).
+#[rustfmt::skip]
 static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 5,
-                to: 1,
-                prod_num: 0,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 6,
-                to: 2,
-                prod_num: 0,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 7,
-                to: 3,
-                prod_num: 0,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 8,
-                to: 4,
-                prod_num: 0,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 12,
-                to: 5,
-                prod_num: 0,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 14,
-                to: 6,
-                prod_num: 0,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 15,
-                to: 7,
-                prod_num: 0,
-            },
+            RtTrans(0, 5, 1, 0), RtTrans(0, 6, 2, 0), RtTrans(0, 7, 3, 0), RtTrans(0, 8, 4, 0), RtTrans(0, 12, 5, 0), RtTrans(0, 14, 6, 0), RtTrans(0, 15, 7, 0),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 5,
-                to: 5,
-                prod_num: 5,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 6,
-                to: 6,
-                prod_num: 5,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 7,
-                to: 7,
-                prod_num: 5,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 8,
-                to: 1,
-                prod_num: 1,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 12,
-                to: 2,
-                prod_num: 2,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 14,
-                to: 3,
-                prod_num: 3,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 15,
-                to: 4,
-                prod_num: 4,
-            },
+            RtTrans(0, 5, 5, 5), RtTrans(0, 6, 6, 5), RtTrans(0, 7, 7, 5), RtTrans(0, 8, 1, 1), RtTrans(0, 12, 2, 2), RtTrans(0, 14, 3, 3), RtTrans(0, 15, 4, 4),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 5,
-                to: 1,
-                prod_num: 6,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 6,
-                to: 2,
-                prod_num: 7,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 7,
-                to: 3,
-                prod_num: 8,
-            },
-        ],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 5,
-            to: 1,
-            prod_num: 9,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 6,
-            to: 1,
-            prod_num: 10,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 7,
-            to: 1,
-            prod_num: 11,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 8,
-            to: 1,
-            prod_num: 14,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 14,
-            to: 1,
-            prod_num: 17,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 14,
-            to: 1,
-            prod_num: 18,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 14,
-            to: 1,
-            prod_num: 19,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 12,
-            to: 1,
-            prod_num: 22,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 5,
-                to: 1,
-                prod_num: 25,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 6,
-                to: 2,
-                prod_num: 25,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 7,
-                to: 3,
-                prod_num: 25,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 8,
-                to: 4,
-                prod_num: 25,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 12,
-                to: 5,
-                prod_num: 25,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 14,
-                to: 6,
-                prod_num: 25,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 15,
-                to: 7,
-                prod_num: 25,
-            },
-        ],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 14,
-            to: 1,
-            prod_num: 26,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 15,
-            to: 1,
-            prod_num: 27,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 9,
-                to: 2,
-                prod_num: 13,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 14,
-                to: 1,
-                prod_num: 12,
-            },
+            RtTrans(0, 5, 1, 6), RtTrans(0, 6, 2, 7), RtTrans(0, 7, 3, 8),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 9,
-                to: 2,
-                prod_num: 16,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 10,
-                to: 1,
-                prod_num: 15,
-            },
+            RtTrans(0, 5, 1, 9),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 5,
-                to: 1,
-                prod_num: 20,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 6,
-                to: 2,
-                prod_num: 20,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 7,
-                to: 3,
-                prod_num: 20,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 8,
-                to: 4,
-                prod_num: 20,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 12,
-                to: 5,
-                prod_num: 20,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 13,
-                to: 8,
-                prod_num: 21,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 14,
-                to: 6,
-                prod_num: 20,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 15,
-                to: 7,
-                prod_num: 20,
-            },
+            RtTrans(0, 6, 1, 10),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 10,
-                to: 1,
-                prod_num: 23,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 13,
-                to: 2,
-                prod_num: 24,
-            },
+            RtTrans(0, 7, 1, 11),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 8, 1, 14),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 14, 1, 17),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 14, 1, 18),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 14, 1, 19),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 12, 1, 22),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 1, 25), RtTrans(0, 6, 2, 25), RtTrans(0, 7, 3, 25), RtTrans(0, 8, 4, 25), RtTrans(0, 12, 5, 25), RtTrans(0, 14, 6, 25),
+            RtTrans(0, 15, 7, 25),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 14, 1, 26),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 27),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 9, 2, 13), RtTrans(0, 14, 1, 12),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 9, 2, 16), RtTrans(0, 10, 1, 15),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 1, 20), RtTrans(0, 6, 2, 20), RtTrans(0, 7, 3, 20), RtTrans(0, 8, 4, 20), RtTrans(0, 12, 5, 20), RtTrans(0, 13, 8, 21),
+            RtTrans(0, 14, 6, 20), RtTrans(0, 15, 7, 20),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 10, 1, 23), RtTrans(0, 13, 2, 24),
         ],
         k: 1,
     },

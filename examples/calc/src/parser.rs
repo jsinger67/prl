@@ -121,86 +121,47 @@ static SWITCHES: &[&[ScannerSwitch]] = &[&[]];
 static SKIP_TOKENS_BY_STATE: &[&[TerminalIndex]] = &[&[]];
 
 /// Lookahead DFAs, one per non-terminal (indexed by non-terminal index).
+#[rustfmt::skip]
 static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 7,
-            to: 1,
-            prod_num: 2,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 7,
-            to: 1,
-            prod_num: 5,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 7,
-            to: 1,
-            prod_num: 6,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
-        transitions: &[RtTrans {
-            from: 0,
-            terminal: 7,
-            to: 1,
-            prod_num: 7,
-        }],
-        k: 1,
-    },
-    RtLookaheadDFA {
-        prod0: -1,
         transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 0,
-                to: 2,
-                prod_num: 1,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 5,
-                to: 1,
-                prod_num: 0,
-            },
+            RtTrans(0, 7, 1, 2),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans {
-                from: 0,
-                terminal: 0,
-                to: 2,
-                prod_num: 4,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 5,
-                to: 3,
-                prod_num: 4,
-            },
-            RtTrans {
-                from: 0,
-                terminal: 6,
-                to: 1,
-                prod_num: 3,
-            },
+            RtTrans(0, 7, 1, 5),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 7, 1, 6),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 7, 1, 7),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 0, 2, 1), RtTrans(0, 5, 1, 0),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 0, 2, 4), RtTrans(0, 5, 3, 4), RtTrans(0, 6, 1, 3),
         ],
         k: 1,
     },

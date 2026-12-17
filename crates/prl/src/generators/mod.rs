@@ -316,12 +316,26 @@ fn emit_scanner_tables(out: &mut String, cfg: &Cfg, scanner: &CompiledScanner) {
 
 /// One `RtLookaheadDFA` static per non-terminal. Transitions come from the
 /// BTreeMap in (from-state, terminal) order, as the runtime scan expects;
-/// each target's production number is resolved from its state.
+/// each target's production number is resolved from its state. The entries
+/// are tuple-struct literals (`RtTrans(from, terminal, to, prod)`) packed
+/// into lines of at most [`TRANS_PACK_WIDTH`] characters — the whole static
+/// carries `#[rustfmt::skip]`, so rustfmt leaves these machine-generated
+/// tables exactly as emitted instead of reflowing large transition arrays
+/// onto one element per line (which is what kept them huge before). The
+/// width is a readability choice: it keeps roughly six transitions per line
+/// without absurdly long data rows; the four-space entry indent added by
+/// [`emit_lookahead_tables`] fits inside every packed line.
+const TRANS_PACK_WIDTH: usize = 160;
+
 fn emit_lookahead_tables(
     out: &mut String,
     lookahead: &std::collections::BTreeMap<u16, LookaheadDFA>,
 ) {
     out.push_str("/// Lookahead DFAs, one per non-terminal (indexed by non-terminal index).\n");
+    // `#[rustfmt::skip]` keeps the packed transition lines intact — without
+    // it, rustfmt would expand every array that does not fit its max_width
+    // onto one element per line.
+    out.push_str("#[rustfmt::skip]\n");
     let mut entries: Vec<String> = Vec::new();
     for dfa in lookahead.values() {
         let trans: Vec<String> = dfa
@@ -330,16 +344,20 @@ fn emit_lookahead_tables(
             .flat_map(|(from, per_terminal)| {
                 per_terminal.iter().map(move |(&terminal, &to)| {
                     let prod = dfa.states[to].prod_num;
-                    format!(
-                        "RtTrans {{ from: {from}, terminal: {terminal}, to: {to}, prod_num: {prod} }}"
-                    )
+                    format!("RtTrans({from}, {terminal}, {to}, {prod})")
                 })
             })
             .collect();
         let transitions = if trans.is_empty() {
             "&[]".to_string()
         } else {
-            format!("&[\n{}\n        ]", join_rows(&trans, "            "))
+            // Packed rows sit one level under the `transitions:` field and
+            // the closing bracket aligns with it — rustfmt convention, but
+            // kept by hand since #[rustfmt::skip] protects the table.
+            format!(
+                "&[\n{}\n    ]",
+                pack_rows(&trans, "        ", TRANS_PACK_WIDTH)
+            )
         };
         entries.push(format!(
             "RtLookaheadDFA {{\n    prod0: {},\n    transitions: {transitions},\n    k: {},\n}}",
@@ -360,6 +378,33 @@ fn join_rows(rows: &[String], indent: &str) -> String {
         .map(|r| format!("{indent}{r}"))
         .collect::<Vec<_>>()
         .join(",\n")
+}
+
+/// Greedily pack items into lines of at most `width` characters (leading
+/// `indent` included; a line's trailing comma may add one more), each line
+/// holding as many `, `-separated items as fit; every line ends with a comma,
+/// and items too long for a shared line get one to themselves. Used for array
+/// literals whose elements are short enough that rustfmt must not reflow them
+/// onto separate lines.
+fn pack_rows(items: &[String], indent: &str, width: usize) -> String {
+    let mut lines: Vec<String> = Vec::new();
+    // The current line, including its leading indent. A line holds content
+    // exactly when it is longer than the bare indent.
+    let mut line = format!("{indent}");
+    for item in items {
+        if line.len() > indent.len() && line.len() + ", ".len() + item.len() > width {
+            lines.push(format!("{line},"));
+            line = format!("{indent}");
+        }
+        if line.len() > indent.len() {
+            line.push_str(", ");
+        }
+        line.push_str(item);
+    }
+    if line.len() > indent.len() {
+        lines.push(format!("{line},"));
+    }
+    lines.join("\n")
 }
 
 /// The production table: right-hand sides reversed (the parser pushes them in
@@ -759,6 +804,63 @@ mod tests {
         let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
         let dfa_count = source.matches("RtLookaheadDFA {").count();
         assert_eq!(dfa_count, cfg.nonterminals.len());
+    }
+
+    #[test]
+    fn test_lookahead_transitions_are_compact_tuple_literals() {
+        let cfg = cfg_of(CALC);
+        let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+
+        // Transitions are tuple-struct literals...
+        assert!(source.contains("RtTrans("));
+        // ...never multi-field literals that rustfmt would expand.
+        assert!(!source.contains("RtTrans {"));
+
+        // The table is exempted from rustfmt so the packed transition lines
+        // survive formatting instead of being reflowed onto separate lines.
+        let start = source
+            .find("static LOOKAHEAD_AUTOMATA")
+            .expect("table present");
+        assert!(
+            source[..start].ends_with("#[rustfmt::skip]\n"),
+            "the lookahead table must carry #[rustfmt::skip]"
+        );
+
+        // Every line of the table stays within its packed width (plus the
+        // entry indent added by emit_lookahead_tables).
+        let end = source[start..]
+            .find("];\n")
+            .map(|o| start + o)
+            .unwrap_or(source.len());
+        for line in source[start..end].lines() {
+            assert!(
+                line.len() <= TRANS_PACK_WIDTH + 4,
+                "line exceeds packing width: {:?}",
+                line
+            );
+        }
+    }
+
+    #[test]
+    fn test_pack_rows_fills_lines_up_to_width() {
+        let items: Vec<String> = (0..10)
+            .map(|i| format!("RtTrans(0, {i}, 1, {i})"))
+            .collect();
+        let packed = pack_rows(&items, "            ", TRANS_PACK_WIDTH);
+
+        // Short items share lines instead of getting one per line. Lines
+        // stay within the width plus one (the trailing comma).
+        assert!(packed.lines().count() < items.len());
+        for line in packed.lines() {
+            assert!(line.len() <= TRANS_PACK_WIDTH + 1, "{line:?}");
+            assert!(line.ends_with(','));
+        }
+        // Every item is present exactly once.
+        assert_eq!(packed.matches("RtTrans(").count(), items.len());
+
+        // An item longer than the width gets a line to itself.
+        let long = pack_rows(&["a".repeat(120), "b".to_string()], "    ", 60);
+        assert_eq!(long.lines().count(), 2);
     }
 
     #[test]

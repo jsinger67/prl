@@ -390,20 +390,7 @@ mod tests {
         },
         LookaheadDFA {
             prod0: -1,
-            transitions: &[
-                Trans {
-                    from: 0,
-                    terminal: 5,
-                    to: 1,
-                    prod_num: 1,
-                },
-                Trans {
-                    from: 0,
-                    terminal: 6,
-                    to: 2,
-                    prod_num: 2,
-                },
-            ],
+            transitions: &[Trans(0, 5, 1, 1), Trans(0, 6, 2, 2)],
             k: 1,
         },
     ];

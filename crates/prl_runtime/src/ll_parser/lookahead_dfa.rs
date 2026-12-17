@@ -29,18 +29,44 @@ pub const INVALID_PROD: CompiledProductionIndex = -1;
 
 /// A transition: "from-state -> terminal-index -> to-state -> production".
 ///
-/// The production number is valid (not [`INVALID_PROD`]) if the to-state is
-/// an accepting state.
+/// This is a tuple struct on purpose: generated parsers bake thousands of
+/// transitions into array literals, and rustfmt expands multi-field struct
+/// literals across several lines regardless of width — while tuple-struct
+/// literals stay compact (`Trans(0, 43, 2, 744)` fits on one line, like
+/// parol's). The fields are only accessed positionally in generated code;
+/// the accessor methods below keep runtime and user code readable.
 #[derive(Debug, Default, Clone, Copy, Eq, PartialEq)]
-pub struct Trans {
+pub struct Trans(
     /// The from-state.
-    pub from: StateIndex,
+    pub StateIndex,
     /// The terminal that triggers the transition.
-    pub terminal: TerminalIndex,
+    pub TerminalIndex,
     /// The to-state.
-    pub to: StateIndex,
+    pub StateIndex,
     /// The production number, or [`INVALID_PROD`] if the to-state does not accept.
-    pub prod_num: CompiledProductionIndex,
+    pub CompiledProductionIndex,
+);
+
+impl Trans {
+    /// The from-state.
+    pub fn from_state(&self) -> StateIndex {
+        self.0
+    }
+
+    /// The terminal that triggers the transition.
+    pub fn terminal(&self) -> TerminalIndex {
+        self.1
+    }
+
+    /// The to-state.
+    pub fn to_state(&self) -> StateIndex {
+        self.2
+    }
+
+    /// The production number, or [`INVALID_PROD`] if the to-state does not accept.
+    pub fn prod_num(&self) -> CompiledProductionIndex {
+        self.3
+    }
 }
 
 /// The lookahead DFA of one non-terminal.
@@ -91,7 +117,7 @@ impl LookaheadDFA {
             // sorted, so the search stops once past the from-state.
             let mut any_matching_found = false;
             for t in self.transitions.iter() {
-                if t.from != state {
+                if t.from_state() != state {
                     if any_matching_found {
                         // Past the transitions of the from-state; stop.
                         break;
@@ -100,15 +126,15 @@ impl LookaheadDFA {
                     }
                 }
                 any_matching_found = true;
-                if t.terminal == token_type {
-                    state = t.to;
-                    prod_num = t.prod_num;
+                if t.terminal() == token_type {
+                    state = t.to_state();
+                    prod_num = t.prod_num();
                     if prod_num > INVALID_PROD {
                         last_prod_num = Some(prod_num);
                     }
                     break;
                 }
-                if t.terminal > token_type {
+                if t.terminal() > token_type {
                     break;
                 }
                 // t.terminal < token_type: try the next transition.
