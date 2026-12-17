@@ -11,6 +11,10 @@
 //! overwrites an accepting state's production number when the other DFA's
 //! corresponding state is non-accepting (parol's unconditional
 //! `coin_state` could destroy a valid prediction there).
+//!
+//! After all DFAs are built, [`LookaheadDFA::minimize`] merges equivalent
+//! states, which shrinks the transition tables baked into generated parsers
+//! substantially on grammars with repeating lookahead structure.
 
 use std::collections::BTreeMap;
 use std::fmt::{Display, Formatter};
@@ -220,6 +224,150 @@ impl LookaheadDFA {
     }
 }
 
+impl LookaheadDFA {
+    /// Merges equivalent states (Hopcroft-style partition refinement).
+    ///
+    /// Two states are equivalent when they carry the same production number
+    /// (an accepting state's production is part of its behaviour — the
+    /// runtime returns it for a completed lookahead) and, for every terminal,
+    /// either neither has a transition or both transition to equivalent
+    /// states. Since classes only ever split, the refinement terminates after
+    /// at most as many rounds as there are states (in practice far fewer:
+    /// distinguishability propagates from the leaves up, and the tries have
+    /// depth ≤ `k`).
+    ///
+    /// The start state keeps index 0 — its class representative is by
+    /// construction the smallest old id, which is 0 for the class containing
+    /// it. After the call, `states` only holds the surviving representatives
+    /// (re-indexed contiguously) and every transition target points at its
+    /// class representative, preserving the behaviour of [`eval`](runtime).
+    pub fn minimize(&mut self) {
+        let n = self.states.len();
+        if n <= 1 {
+            return;
+        }
+
+        // Initial partition: one class per distinct production number. All
+        // non-accepting states share `INVALID_PROD` and thus start together.
+        let mut class_of: Vec<StateIndex> = vec![];
+        {
+            let mut prod_to_class: BTreeMap<CompiledProductionIndex, StateIndex> = BTreeMap::new();
+            for state in &self.states {
+                match prod_to_class.get(&state.prod_num).copied() {
+                    Some(id) => class_of.push(id),
+                    None => {
+                        // Class ids stay dense over *classes*, not states.
+                        let id = prod_to_class.len();
+                        prod_to_class.insert(state.prod_num, id);
+                        class_of.push(id);
+                    }
+                }
+            }
+        }
+
+        // Refinement rounds: regroup states by (production number, the map of
+        // terminal -> target class). Classes only split, never merge, so the
+        // loop ends as soon as the class count stops growing. Afterwards
+        // `class_of` holds the final partition.
+        loop {
+            let mut next_class_of: Vec<StateIndex> = vec![];
+            let mut signature_to_class: BTreeMap<
+                (CompiledProductionIndex, Vec<(TerminalIndex, StateIndex)>),
+                StateIndex,
+            > = BTreeMap::new();
+            for s in 0..n {
+                // The BTreeMap iterates terminals in order, so the signature
+                // is deterministic without sorting. States with different
+                // transition sets get different signatures: a terminal missing
+                // in one state is simply absent from its map.
+                let transitions: Vec<(TerminalIndex, StateIndex)> = self
+                    .transitions
+                    .get(&s)
+                    .into_iter()
+                    .flatten()
+                    .map(|(&terminal, &to)| (terminal, class_of[to]))
+                    .collect();
+                let signature = (self.states[s].prod_num, transitions);
+                match signature_to_class.get(&signature).copied() {
+                    Some(id) => next_class_of.push(id),
+                    None => {
+                        // Ids stay dense over *classes* (the map's size before
+                        // insertion), not over states: repeated signatures
+                        // push the same id several times.
+                        let id = signature_to_class.len();
+                        signature_to_class.insert(signature, id);
+                        next_class_of.push(id);
+                    }
+                }
+            }
+            let old_count = class_of.iter().max().map_or(0, |m| m + 1);
+            let new_count = next_class_of.iter().max().map_or(0, |m| m + 1);
+            if new_count == old_count {
+                // No class split: the partition is stable (classes can only
+                // refine, and both partitions have the same size).
+                break;
+            }
+            class_of = next_class_of;
+        }
+        let num_classes = class_of.iter().max().map_or(0, |m| m + 1);
+
+        // Representative of each class: the smallest old state id. The class
+        // containing the start state therefore has representative 0.
+        let mut rep_of_class: Vec<StateIndex> = vec![usize::MAX; num_classes];
+        for (s, &c) in class_of.iter().enumerate() {
+            if rep_of_class[c] == usize::MAX {
+                rep_of_class[c] = s;
+            }
+        }
+
+        // New indices: classes ordered by their representative (so the start
+        // state's class — representative 0, the global minimum — is first and
+        // keeps index 0). The ordering must be sorted: within a refinement
+        // round class ids are assigned by signature discovery order, which
+        // need not follow the representatives.
+        let mut class_to_new: Vec<StateIndex> = vec![usize::MAX; num_classes];
+        let mut order: Vec<(StateIndex /* rep */, StateIndex /* class */)> =
+            (0..num_classes).map(|c| (rep_of_class[c], c)).collect();
+        order.sort();
+        for (new_id, &(_, class)) in order.iter().enumerate() {
+            class_to_new[class] = new_id as StateIndex;
+        }
+        let old_to_new: Vec<StateIndex> = class_of.iter().map(|&c| class_to_new[c]).collect();
+
+        // Rewrite the transition relation through the representatives.
+        let mut new_transitions: BTreeMap<StateIndex, BTreeMap<TerminalIndex, StateIndex>> =
+            BTreeMap::new();
+        for (from, terminals) in &self.transitions {
+            let new_from = old_to_new[*from];
+            let entry = new_transitions.entry(new_from).or_default();
+            for (&terminal, &to) in terminals {
+                let new_to = old_to_new[to];
+                if let Some(&previous) = entry.get(&terminal) {
+                    // Two merged states agree on every terminal by definition
+                    // of equivalence; differing targets would be a bug.
+                    debug_assert_eq!(
+                        previous, new_to,
+                        "minimization bug: conflicting target for terminal {terminal}"
+                    );
+                }
+                entry.insert(terminal, new_to);
+            }
+        }
+
+        // Rebuild the state list from the representatives, in new-index order.
+        let mut new_states: Vec<DFAState> = vec![];
+        for &(rep, _) in &order {
+            new_states.push(DFAState {
+                id: new_states.len() as StateIndex,
+                prod_num: self.states[rep].prod_num,
+            });
+        }
+
+        self.states = new_states;
+        self.transitions = new_transitions;
+    }
+}
+
 impl Display for LookaheadDFA {
     fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
         let states = self
@@ -257,6 +405,7 @@ mod tests {
     const MTIX: usize = 100;
     const A: TerminalIndex = 1;
     const B: TerminalIndex = 2;
+    const C: TerminalIndex = 3;
     const EOI: TerminalIndex = 0;
 
     fn tuples(k: usize, terms: &[&[TerminalIndex]]) -> KTuples {
@@ -367,5 +516,89 @@ mod tests {
         assert_eq!(2, dfa.states.len());
         assert!(dfa.states[1].is_accepting());
         assert_eq!(7, dfa.states[1].prod_num);
+    }
+
+    /// A hand-built DFA with redundant states:
+    ///
+    ///     0 -(A)-> 1 -(B)-> 2 (Pr 5)
+    ///     0 -(C)-> 3 -(B)-> 4 (Pr 5)
+    ///
+    /// States 1 and 3 are equivalent (same terminal, same production on the
+    /// target), as are 2 and 4 — they must merge into two classes plus the
+    /// pinned start state.
+    fn redundant_dfa() -> LookaheadDFA {
+        LookaheadDFA {
+            states: vec![
+                DFAState {
+                    id: 0,
+                    prod_num: INVALID_PROD,
+                },
+                DFAState {
+                    id: 1,
+                    prod_num: INVALID_PROD,
+                },
+                DFAState { id: 2, prod_num: 5 },
+                DFAState {
+                    id: 3,
+                    prod_num: INVALID_PROD,
+                },
+                DFAState { id: 4, prod_num: 5 },
+            ],
+            transitions: BTreeMap::from([
+                (0, BTreeMap::from([(A, 1), (C, 3)])),
+                (1, BTreeMap::from([(B, 2)])),
+                (3, BTreeMap::from([(B, 4)])),
+            ]),
+            k: 2,
+        }
+    }
+
+    #[test]
+    fn test_minimize_merges_equivalent_states() {
+        let mut dfa = redundant_dfa();
+        dfa.minimize();
+
+        // Classes {0}, {1,3} (rep 1), {2,4} (rep 2) -> three states.
+        assert_eq!(3, dfa.states.len());
+        // The start state stays at index 0.
+        assert_eq!(0, dfa.states[0].id);
+        assert!(!dfa.states[0].is_accepting());
+        let expected_transitions: BTreeMap<StateIndex, BTreeMap<TerminalIndex, StateIndex>> =
+            BTreeMap::from([
+                (0, BTreeMap::from([(A, 1), (C, 1)])),
+                (1, BTreeMap::from([(B, 2)])),
+            ]);
+        assert_eq!(expected_transitions, dfa.transitions);
+        assert_eq!(2, dfa.k);
+    }
+
+    #[test]
+    fn test_minimize_keeps_a_minimum_dfa_unchanged() {
+        // A minimal chain: every state is distinguishable.
+        let mut dfa = LookaheadDFA::from_k_tuples(&tuples(3, &[&[A, B]]), 1);
+        let before = dfa.clone();
+        dfa.minimize();
+        assert_eq!(before, dfa);
+    }
+
+    #[test]
+    fn test_minimize_is_idempotent() {
+        let mut dfa = redundant_dfa();
+        dfa.minimize();
+        let once = dfa.clone();
+        dfa.minimize();
+        assert_eq!(once, dfa);
+    }
+
+    #[test]
+    fn test_minimize_keeps_different_productions_apart() {
+        // The same shape as `redundant_dfa`, but the accepting states carry
+        // different production numbers: they are *not* equivalent.
+        let mut dfa = redundant_dfa();
+        dfa.states[4].prod_num = 7;
+        let before = dfa.clone();
+        dfa.minimize();
+        // Every state stays in its own class, so the identity mapping survives.
+        assert_eq!(before, dfa);
     }
 }

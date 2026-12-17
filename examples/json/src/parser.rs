@@ -274,14 +274,14 @@ static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 5, 1, 0), RtTrans(0, 6, 2, 0), RtTrans(0, 7, 3, 0), RtTrans(0, 8, 4, 0), RtTrans(0, 12, 5, 0), RtTrans(0, 14, 6, 0), RtTrans(0, 15, 7, 0),
+            RtTrans(0, 5, 1, 0), RtTrans(0, 6, 1, 0), RtTrans(0, 7, 1, 0), RtTrans(0, 8, 1, 0), RtTrans(0, 12, 1, 0), RtTrans(0, 14, 1, 0), RtTrans(0, 15, 1, 0),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 5, 5, 5), RtTrans(0, 6, 6, 5), RtTrans(0, 7, 7, 5), RtTrans(0, 8, 1, 1), RtTrans(0, 12, 2, 2), RtTrans(0, 14, 3, 3), RtTrans(0, 15, 4, 4),
+            RtTrans(0, 5, 5, 5), RtTrans(0, 6, 5, 5), RtTrans(0, 7, 5, 5), RtTrans(0, 8, 1, 1), RtTrans(0, 12, 2, 2), RtTrans(0, 14, 3, 3), RtTrans(0, 15, 4, 4),
         ],
         k: 1,
     },
@@ -351,8 +351,8 @@ static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 5, 1, 25), RtTrans(0, 6, 2, 25), RtTrans(0, 7, 3, 25), RtTrans(0, 8, 4, 25), RtTrans(0, 12, 5, 25), RtTrans(0, 14, 6, 25),
-            RtTrans(0, 15, 7, 25),
+            RtTrans(0, 5, 1, 25), RtTrans(0, 6, 1, 25), RtTrans(0, 7, 1, 25), RtTrans(0, 8, 1, 25), RtTrans(0, 12, 1, 25), RtTrans(0, 14, 1, 25),
+            RtTrans(0, 15, 1, 25),
         ],
         k: 1,
     },
@@ -387,8 +387,8 @@ static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 5, 1, 20), RtTrans(0, 6, 2, 20), RtTrans(0, 7, 3, 20), RtTrans(0, 8, 4, 20), RtTrans(0, 12, 5, 20), RtTrans(0, 13, 8, 21),
-            RtTrans(0, 14, 6, 20), RtTrans(0, 15, 7, 20),
+            RtTrans(0, 5, 1, 20), RtTrans(0, 6, 1, 20), RtTrans(0, 7, 1, 20), RtTrans(0, 8, 1, 20), RtTrans(0, 12, 1, 20), RtTrans(0, 13, 2, 21),
+            RtTrans(0, 14, 1, 20), RtTrans(0, 15, 1, 20),
         ],
         k: 1,
     },

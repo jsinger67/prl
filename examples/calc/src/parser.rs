@@ -162,7 +162,7 @@ static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 0, 2, 4), RtTrans(0, 5, 3, 4), RtTrans(0, 6, 1, 3),
+            RtTrans(0, 0, 2, 4), RtTrans(0, 5, 2, 4), RtTrans(0, 6, 1, 3),
         ],
         k: 1,
     },

@@ -257,6 +257,10 @@ pub fn calculate_k_tuples(
 /// productions. Returns an error if the lookahead tuples of two productions
 /// of the same non-terminal overlap, i.e. the production to choose cannot be
 /// predicted unambiguously.
+///
+/// The resulting DFAs are minimized afterwards (merging equivalent states),
+/// which keeps the transition tables baked into generated parsers small;
+/// conflict detection happens during the unions, before any merging.
 pub fn calculate_lookahead_dfas(
     cfg: &Cfg,
     max_k: usize,
@@ -281,6 +285,17 @@ pub fn calculate_lookahead_dfas(
             result.insert(nt, dfa);
         }
     }
+
+    // Minimize every DFA: equivalent states merge into their class
+    // representative, shrinking the transition tables without changing the
+    // predicted production numbers.
+    let before: usize = result.values().map(|dfa| dfa.states.len()).sum();
+    for dfa in result.values_mut() {
+        dfa.minimize();
+    }
+    let after: usize = result.values().map(|dfa| dfa.states.len()).sum();
+    log::debug!("minimized lookahead DFAs: {before} -> {after} states");
+
     Ok(result)
 }
 

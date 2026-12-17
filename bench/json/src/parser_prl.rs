@@ -284,7 +284,7 @@ static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 5, 1, 0), RtTrans(0, 9, 2, 0), RtTrans(0, 11, 3, 0), RtTrans(0, 12, 4, 0), RtTrans(0, 13, 5, 0), RtTrans(0, 14, 6, 0), RtTrans(0, 15, 7, 0),
+            RtTrans(0, 5, 1, 0), RtTrans(0, 9, 1, 0), RtTrans(0, 11, 1, 0), RtTrans(0, 12, 1, 0), RtTrans(0, 13, 1, 0), RtTrans(0, 14, 1, 0), RtTrans(0, 15, 1, 0),
         ],
         k: 1,
     },
@@ -305,8 +305,8 @@ static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 9, 1, -1), RtTrans(1, 5, 2, 8), RtTrans(1, 9, 3, 8), RtTrans(1, 10, 9, 9), RtTrans(1, 11, 4, 8), RtTrans(1, 12, 5, 8), RtTrans(1, 13, 6, 8),
-            RtTrans(1, 14, 7, 8), RtTrans(1, 15, 8, 8),
+            RtTrans(0, 9, 1, -1), RtTrans(1, 5, 2, 8), RtTrans(1, 9, 2, 8), RtTrans(1, 10, 3, 9), RtTrans(1, 11, 2, 8), RtTrans(1, 12, 2, 8), RtTrans(1, 13, 2, 8),
+            RtTrans(1, 14, 2, 8), RtTrans(1, 15, 2, 8),
         ],
         k: 2,
     },
