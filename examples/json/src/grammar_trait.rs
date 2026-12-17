@@ -6,8 +6,10 @@
 //! needed and pass a [`JsonGrammarAuto`] wrapping it to the parser.
 
 #![allow(dead_code, unused_imports)]
-// Style lints do not apply to machine-generated code.
-#![allow(clippy::all)]
+// Style lints do not apply to machine-generated code; `_2` suffixes
+// disambiguate duplicate symbol-derived names (e.g. two `String`-like
+// declarations).
+#![allow(clippy::all, non_camel_case_types)]
 
 use std::marker::PhantomData;
 

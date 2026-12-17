@@ -6,8 +6,9 @@
 //! and are passed to [`Parser::parse`].
 
 #![allow(dead_code, unused_imports)]
-// Style lints do not apply to machine-generated tables.
-#![allow(clippy::all)]
+// Style lints do not apply to machine-generated tables; `_2` suffixes
+// disambiguate duplicate symbol-derived names.
+#![allow(clippy::all, non_camel_case_types)]
 
 use prl_runtime::errors::Result;
 use prl_runtime::ll_parser::{NonTerminalIndex, UserActionsTrait};

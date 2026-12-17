@@ -770,8 +770,10 @@ fn emit_header(out: &mut String, base_name: &str) {
          //! `{base_name}`. Implement [`{base_name}GrammarTrait`] where hooks are\n\
          //! needed and pass a [`{base_name}GrammarAuto`] wrapping it to the parser.\n\n\
          #![allow(dead_code, unused_imports)]\n\
-         // Style lints do not apply to machine-generated code.\n\
-         #![allow(clippy::all)]\n\n",
+         // Style lints do not apply to machine-generated code; `_2` suffixes\n\
+         // disambiguate duplicate symbol-derived names (e.g. two `String`-like\n\
+         // declarations).\n\
+         #![allow(clippy::all, non_camel_case_types)]\n\n",
     );
 }
 
@@ -963,9 +965,15 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
     // so the remaining pops stay aligned; cut-marked terminals need no code
     // (their token child is simply never read).
     let mut stmts: Vec<String> = Vec::new();
+    // List iterations keep cut-marked non-tail fields: their struct is emitted
+    // with those fields (plan_fields strips the trailing self-reference, which
+    // also protects the preceding symbols), so the adapter must fill them.
+    // Discarding them here would make the generated trait fail to compile —
+    // e.g. a `'|'` separator inside `{ '|'^ X }`.
+    let is_list_push = prod.action == ProdAction::ListPush;
     for (pos, field) in prod.fields.iter().rev().enumerate() {
-        let is_tail = pos == 0 && prod.action == ProdAction::ListPush;
-        if field.discarded {
+        let is_tail = pos == 0 && is_list_push;
+        if field.discarded && !(is_list_push && !is_tail) {
             if let FieldSource::Pop(nt_idx) = field.source {
                 let pop_method = &plan.nonterminals[nt_idx as usize].pop_method;
                 stmts.push(format!("let _ = self.{pop_method}()?;"));
@@ -1012,10 +1020,13 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
             f.name.clone()
         }
     };
+    // List iterations include cut-marked non-tail fields in the item, exactly
+    // like their struct does (see emit_production_method above); every other
+    // action skips discarded fields.
     let names: Vec<String> = prod
         .fields
         .iter()
-        .filter(|f| !f.discarded)
+        .filter(|f| !f.discarded || is_list_push)
         .map(&field_expr)
         .collect();
     match prod.action {
@@ -1245,14 +1256,21 @@ mod tests {
     }
 
     #[test]
-    fn test_cut_list_item_discards_but_keeps_accumulation() {
-        // A cut repetition element is popped and discarded, while the list's
-        // trailing self-reference (the accumulator) stays intact.
+    fn test_cut_list_item_is_kept_like_its_struct_field() {
+        // List items keep cut-marked non-tail symbols: the item struct is
+        // emitted with them (strip_trailing protects the shape), so the list
+        // method must pop and fill them too. Discarding them here would make
+        // the generated trait fail to compile — this is the shape of a `'^'`
+        // separator inside `{ ','^ Item }`.
         let cfg = cfg_of("%start S\n%%\nS: Item { ','@comma Item^ }; Item: /[0-9]/;\n");
         let source = generate_grammar_trait_source(&cfg, "S").unwrap();
         assert!(
-            source.contains("let _ = self.pop_item()?;"),
-            "item discard pop missing"
+            source.contains("let item = self.pop_item()?;"),
+            "cut-marked list element not popped into a field"
+        );
+        assert!(
+            !source.contains("let _ = self.pop_item()?;"),
+            "stale discard pop for the cut-marked element"
         );
         assert!(
             source.contains("Vec<SList<'t>>"),

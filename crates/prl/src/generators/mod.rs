@@ -170,8 +170,9 @@ fn emit_header(out: &mut String, kind: ParserKind) {
          //! `{engine}`. User semantic actions implement `UserActionsTrait`\n\
          //! and are passed to [`Parser::parse`].\n\n\
          #![allow(dead_code, unused_imports)]\n\
-         // Style lints do not apply to machine-generated tables.\n\
-         #![allow(clippy::all)]\n\n",
+         // Style lints do not apply to machine-generated tables; `_2` suffixes\n\
+         // disambiguate duplicate symbol-derived names.\n\
+         #![allow(clippy::all, non_camel_case_types)]\n\n",
     );
 }
 
