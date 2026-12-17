@@ -250,6 +250,8 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
         } else {
             None // grammar directive decides, LL(k) default
         },
+        // The CLI is not a build script — no cargo rerun instructions.
+        cargo_integration: false,
     };
 
     let outcome = prl::builder::build(&request)
@@ -633,13 +635,15 @@ edition = \"2021\"\n\
     )
 }
 
-/// build.rs: regenerate the parser whenever the grammar changed.
+/// build.rs: regenerate the parser; cargo's `rerun-if-changed` instruction
+/// emitted by prl makes cargo re-run this script exactly when the grammar
+/// file changes.
 fn build_rs_source(crate_name: &str) -> String {
     format!(
         "use prl::builder;\n\
 \n\
 fn main() {{\n\
-    builder::regenerate_if_changed(&builder::BuildRequest {{\n\
+    builder::build(&builder::BuildRequest {{\n\
         grammar: \"{crate_name}.par\".into(),\n\
         parser_out: \"src/{crate_name}_parser.rs\".into(),\n\
         actions_out: Some(\"src/{crate_name}_grammar_trait.rs\".into()),\n\

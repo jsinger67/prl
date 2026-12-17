@@ -104,7 +104,7 @@ Instead of hand-running the generator, call the builder API:
 ```rust
 // build.rs
 fn main() {
-    prl::builder::regenerate_if_changed(
+    prl::builder::build(
         &prl::builder::BuildRequest {
             grammar: "src/grammar/app.par".into(),
             parser_out: "src/generated/parser.rs".into(),
@@ -116,6 +116,8 @@ fn main() {
 }
 ```
 
-The change detection embeds a content hash plus generator version into every
-generated file, so a stale output triggers a rebuild and an up-to-date one is
-skipped — without any side-car state file.
+Change detection is cargo's own (like parol): inside a build script prl emits
+the `rerun-if-changed=<grammar>` instruction, and cargo re-runs the build
+script when the grammar or a build dependency changes. A marker line with the
+grammar content hash and generator version is written into every generated
+file as provenance information only.

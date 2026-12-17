@@ -87,7 +87,7 @@ changes:
 ```rust
 // build.rs
 fn main() {
-    prl::builder::regenerate_if_changed(
+    prl::builder::build(
         &prl::builder::BuildRequest {
             grammar: "src/grammar/json.par".into(),
             parser_out: "generated/parser.rs".into(),
@@ -99,9 +99,12 @@ fn main() {
 }
 ```
 
-`regenerate_if_changed` skips work when the grammar content hash (and generator
-version) embedded in the generated files still match — no external state file
-needed.
+Change detection follows cargo's official mechanism (as parol does): inside a
+build script, `prl` emits the `rerun-if-changed=<grammar>` instruction, so
+cargo re-runs the build script exactly when the grammar — or a build
+dependency such as `prl` itself — changes. The generated files carry a
+`// prl-generated-by:` marker line with the grammar content hash as provenance
+information only.
 
 ## Documentation
 

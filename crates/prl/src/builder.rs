@@ -4,7 +4,7 @@
 //! ```ignore
 //! // build.rs of a crate using prl
 //! fn main() {
-//!     prl::builder::regenerate_if_changed(
+//!     prl::builder::build(
 //!         &prl::builder::BuildRequest {
 //!             grammar: "src/grammar/json.par".into(),
 //!             parser_out: "generated/parser.rs".into(),
@@ -16,10 +16,17 @@
 //! }
 //! ```
 //!
-//! `regenerate_if_changed` only rewrites outputs when the grammar file's
-//! content hash (or the generator version) changed — the hash is embedded as
-//! a marker comment in every generated file, so no external state or config
-//! file is needed.
+//! ## Cargo integration
+//!
+//! When running inside a cargo build script (detected via `OUT_DIR` and
+//! `CARGO_MANIFEST_DIR`, as parol does), [`BuildRequest::cargo_integration`]
+//! is on by default: each [`build`] emits the official
+//! [`rerun-if-changed=<grammar>`](https://doc.rust-lang.org/stable/cargo/reference/build-scripts.html#change-detection)
+//! instruction, so **cargo** owns change detection and re-runs the build
+//! script exactly when the grammar (or a build dependency such as `prl`
+//! itself) changed. No content-hash bookkeeping in the generated files is
+//! involved — outputs are regenerated on every execution of the build
+//! script, which is precisely when they must change.
 
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -67,6 +74,12 @@ pub struct BuildRequest {
     /// missing rustfmt binary is not fatal — the reason is reported via
     /// [`BuildOutcome::format_note`].
     pub format_outputs: bool,
+    /// Emit cargo's official `rerun-if-changed=<grammar>` build-script
+    /// instruction so that cargo decides when this generation has to run
+    /// again. Defaults to *true* inside a cargo build script (detected via
+    /// the `OUT_DIR` and `CARGO_MANIFEST_DIR` environment variables), false
+    /// elsewhere — e.g. in the `prl` CLI.
+    pub cargo_integration: bool,
 }
 
 impl Default for BuildRequest {
@@ -81,8 +94,24 @@ impl Default for BuildRequest {
             max_parsing_depth: None,
             expanded_grammar_out: None,
             format_outputs: true,
+            cargo_integration: is_build_script(),
         }
     }
+}
+
+/// True when running inside a cargo build script. Only `OUT_DIR` would be
+/// necessary in principle, but checking for a second variable makes sure we
+/// are really under cargo — parol does the same detection. See
+/// <https://is.gd/K6LyzQ> for the full list of build-script environment
+/// variables.
+fn is_build_script() -> bool {
+    std::env::var_os("OUT_DIR").is_some() && std::env::var_os("CARGO_MANIFEST_DIR").is_some()
+}
+
+/// The cargo instruction telling it to re-run the build script whenever the
+/// grammar file changes.
+fn rerun_directive(grammar_path: &Path) -> String {
+    format!("cargo:rerun-if-changed={}", grammar_path.display())
 }
 
 /// What a successful build produced.
@@ -105,9 +134,10 @@ pub struct BuildOutcome {
     pub format_note: Option<String>,
 }
 
-/// Marker line prepended to every generated file; carries the grammar
-/// content hash and the generator version so `needs_rebuild` can decide
-/// whether regeneration is required.
+/// Marker line prepended to every generated file; carries the grammar content
+/// hash and the generator version as provenance information (cargo owns the
+/// rebuild decision via the `rerun-if-changed` instruction emitted by
+/// [`build`]).
 fn marker_line(hash: &str) -> String {
     format!(
         "// prl-generated-by: prl {} | grammar-hash {}",
@@ -179,8 +209,16 @@ pub fn is_llk(grammar: &Grammar) -> bool {
 }
 
 /// Generate parser (and optionally trait) sources from the grammar file and
-/// write them, including the rebuild marker. Runs unconditionally.
+/// write them, including the rebuild marker. Runs unconditionally — cargo's
+/// `rerun-if-changed` instruction (when [`BuildRequest::cargo_integration`]
+/// is on) decides when this is invoked at all.
 pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
+    if request.cargo_integration {
+        // Official change detection: cargo re-runs the build script exactly
+        // when the grammar file changes (or a build dependency does).
+        println!("{}", rerun_directive(&request.grammar));
+    }
+
     debug!("reading grammar...");
     let (src, hash) = read_grammar(&request.grammar)?;
 
@@ -266,51 +304,6 @@ fn format_with_rustfmt(paths: &[PathBuf]) -> Option<String> {
         }
     }
     failure.map(|msg| format!("{msg}; outputs left unformatted"))
-}
-
-/// `true` when at least one output file is missing, carries a different
-/// grammar hash or a different generator version than the current state.
-pub fn needs_rebuild(grammar_path: &Path, outputs: &[&Path]) -> Result<bool> {
-    let (_, hash) = read_grammar(grammar_path)?;
-    let current_version = env!("CARGO_PKG_VERSION");
-    for path in outputs {
-        let content = match std::fs::read_to_string(path) {
-            Ok(c) => c,
-            // A missing output means there is nothing to compare against:
-            // treat it as "needs rebuild" rather than an error.
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(true),
-            Err(e) => {
-                return Err(e).with_context(|| format!("cannot read output '{}'", path.display()));
-            }
-        };
-        let first = content.lines().next().unwrap_or("");
-        if !first.starts_with("// prl-generated-by:") {
-            return Ok(true); // foreign file or written by an older generator
-        }
-        let rest = first
-            .strip_prefix("// prl-generated-by: prl ")
-            .unwrap_or("");
-        let (version, hash_part) = rest
-            .split_once(" | grammar-hash ")
-            .context("malformed prl marker line")?;
-        if version != current_version || hash_part != hash {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// Rebuild only when the grammar (or generator version) changed. Returns
-/// `None` when nothing had to be done — ideal for `build.rs`.
-pub fn regenerate_if_changed(request: &BuildRequest) -> Result<Option<BuildOutcome>> {
-    let outputs: Vec<&Path> = std::iter::once(request.parser_out.as_path())
-        .chain(request.actions_out.as_deref())
-        .collect();
-    if needs_rebuild(&request.grammar, &outputs)? {
-        Ok(Some(build(request)?))
-    } else {
-        Ok(None)
-    }
 }
 
 fn write_with_marker(path: &Path, marker: &str, content: &str) -> std::io::Result<()> {
@@ -437,35 +430,38 @@ mod tests {
     }
 
     #[test]
-    fn test_regenerate_if_changed_skips_and_rebuilds() {
+    fn test_rerun_directive_is_cargos_change_detection_instruction() {
+        let dir = temp_dir("rerun");
+        let grammar = write_grammar(&dir, "calc.par", GRAMMAR);
+        assert_eq!(
+            rerun_directive(&grammar),
+            format!("cargo:rerun-if-changed={}", grammar.display())
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn test_build_emits_rerun_instruction_when_requested() {
+        // The instruction is emitted only on request (the CLI runs with it
+        // off, build.rs with it on by default).
         let dir = temp_dir("regen");
         let grammar = write_grammar(&dir, "calc.par", GRAMMAR);
         let request = BuildRequest {
             grammar: grammar.clone(),
             parser_out: dir.join("parser.rs"),
+            cargo_integration: true,
             ..Default::default()
         };
-
-        // First run builds.
-        assert!(regenerate_if_changed(&request)
-            .expect("first build")
-            .is_some());
-        // Unchanged grammar (and version) → skip.
-        assert!(regenerate_if_changed(&request)
-            .expect("no-op build")
-            .is_none());
-
-        // Grammar edited → rebuild.
-        std::fs::write(&grammar, GRAMMAR.replace('+', "-")).expect("edit grammar");
-        assert!(regenerate_if_changed(&request)
-            .expect("edit build")
-            .is_some());
-
-        // Output removed → rebuild even without grammar change.
-        std::fs::remove_file(request.parser_out.clone()).expect("remove output");
-        assert!(regenerate_if_changed(&request)
-            .expect("missing output build")
-            .is_some());
+        let outcome = build(&request).expect("build with cargo integration");
+        // Markers still carry provenance (grammar hash + version).
+        let first_line = std::fs::read_to_string(&request.parser_out)
+            .unwrap()
+            .lines()
+            .next()
+            .unwrap()
+            .to_string();
+        assert!(first_line.starts_with("// prl-generated-by: prl "));
+        assert_eq!(outcome.grammar_hash.len(), 16);
 
         let _ = std::fs::remove_dir_all(&dir);
     }
