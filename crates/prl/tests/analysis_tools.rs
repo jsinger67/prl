@@ -297,3 +297,43 @@ fn left_factor_rejects_lalr_grammars() -> Result<()> {
     assert!(stderr_of(&out).contains("only LL grammars"));
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// productivity
+// ---------------------------------------------------------------------------
+
+#[test]
+fn productivity_reports_none_for_terminal_grammar() -> Result<()> {
+    let calc = calc_grammar();
+    let out = run(&["productivity", "-f", &calc])?;
+    assert!(out.status.success());
+    assert!(stdout_of(&out).contains("No non-productive non-terminals found!"));
+    Ok(())
+}
+
+#[test]
+fn productivity_finds_dead_cycles() -> Result<()> {
+    let grammar = "%start S\n%%\nS: T; T: U; U: T;\n";
+    let out = run_inline(grammar, "productivity", "productivity", &[])?;
+    assert!(out.status.success());
+    let stdout = stdout_of(&out);
+    assert!(stdout.contains("Non-productive non-terminals:"), "{stdout}");
+    // S hangs off the dead cycle, so all three are reported.
+    for name in ["S", "T", "U"] {
+        assert!(
+            stdout.lines().any(|l| l.trim() == name),
+            "{name} missing from {stdout}"
+        );
+    }
+    Ok(())
+}
+
+#[test]
+fn productivity_treats_terminal_only_alternatives_as_productive() -> Result<()> {
+    // Left-recursive expression rule: productive via the `"a"` alternative.
+    let grammar = "%start E\n%%\nE: E \"+\" T | \"a\"; T: \"x\";\n";
+    let out = run_inline(grammar, "productivity-alt", "productivity", &[])?;
+    assert!(out.status.success());
+    assert!(stdout_of(&out).contains("No non-productive non-terminals found!"));
+    Ok(())
+}

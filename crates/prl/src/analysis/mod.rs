@@ -40,6 +40,7 @@ pub mod k_tuples;
 pub mod lalr;
 pub mod left_recursion;
 pub mod lookahead_dfa;
+pub mod productivity;
 
 pub use compiled_terminal::CompiledTerminal;
 pub use first::{first_k, first_k_seeded, FirstSet};
@@ -53,6 +54,7 @@ pub use k_tuples::KTuples;
 pub use lalr::{calculate_lalr1_parse_table, Conflict, LR1State, LRAction, LRParseTable};
 pub use left_recursion::{calculate_nullable_non_terminals, detect_left_recursive_non_terminals};
 pub use lookahead_dfa::{DFAState, LookaheadDFA, StateIndex, INVALID_PROD};
+pub use productivity::non_productive_non_terminals;
 
 /// The maximum lookahead size.
 ///

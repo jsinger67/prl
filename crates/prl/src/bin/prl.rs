@@ -56,6 +56,10 @@ enum Command {
     /// Report direct and indirect left-recursive non-terminals.
     LeftRecursions(GrammarFileArgs),
 
+    /// Report non-productive non-terminals: those that cannot derive any
+    /// terminal string (derivation cycles without a terminal escape).
+    Productivity(GrammarFileArgs),
+
     /// Rewrite the grammar with left recursion removed (left-factored) and
     /// print or write the result in normalized PAR form.
     LeftFactor(LeftFactorArgs),
@@ -212,6 +216,7 @@ fn main() -> Result<()> {
         Some(Command::Format(args)) => return run_format(&args),
         Some(Command::LeftRecursions(args)) => return run_left_recursions(&args),
         Some(Command::LeftFactor(args)) => return run_left_factor(&args),
+        Some(Command::Productivity(args)) => return run_productivity(&args),
         None => {}
     }
     run_generate(&cli.generate)?;
@@ -484,6 +489,22 @@ fn run_left_factor(args: &LeftFactorArgs) -> Result<()> {
         Some(path) => std::fs::write(path, rendered)
             .with_context(|| format!("cannot write '{}'", path.display()))?,
         None => print!("{rendered}"),
+    }
+    Ok(())
+}
+
+/// `prl productivity`: report non-productive non-terminals (parol's message
+/// layout). No LL(k) guard — productivity is defined for any grammar.
+fn run_productivity(args: &GrammarFileArgs) -> Result<()> {
+    let (cfg, _grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
+    let non_productive = prl::analysis::non_productive_non_terminals(&cfg);
+    if non_productive.is_empty() {
+        println!("No non-productive non-terminals found!");
+    } else {
+        println!("Non-productive non-terminals:");
+        for nt in &non_productive {
+            println!("  {}", cfg.nonterminals[*nt as usize].name);
+        }
     }
     Ok(())
 }

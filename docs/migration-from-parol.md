@@ -44,6 +44,7 @@ The parol analysis tools have prl equivalents (Stages 1–2):
 | `parol format -f g.par` | `prl format -f g.par` | same: transformed grammar with index comments (`/* i */`) and provenance annotations; stdout |
 | `parol left-recursions -f g.par` | `prl left-recursions -f g.par` | same messages ("No left recursions found!" / count + names) |
 | `parol left-factor -f g.par [-o FILE]` | `prl left-factor -f g.par [-o FILE]` | output verified byte-identical to parol on a shared-prefix fixture; stdout when no `-o` |
+| `parol productivity -f g.par` | `prl productivity -f g.par` | same messages; reports non-productive non-terminals (derivation cycles without a terminal escape) |
 
 Both reject non-LL grammars for `decidable`/`conflicts`/`calculate-k-tuples`/
 `left-factor`, like parol. Sets are printed with terminal display names
