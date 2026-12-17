@@ -173,7 +173,7 @@ pub struct ValueArray<'t> {
 #[derive(Debug)]
 pub struct ValueVar4<'t> {
     /// Terminal 'true'
-    pub t_true: Token<'t>,
+    pub r#true: Token<'t>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -184,7 +184,7 @@ pub struct ValueVar4<'t> {
 #[derive(Debug)]
 pub struct ValueVar5<'t> {
     /// Terminal 'false'
-    pub t_false: Token<'t>,
+    pub r#false: Token<'t>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -635,9 +635,9 @@ impl<'t, 'u> JsonParityGrammarAuto<'t, 'u> {
 
     /// Semantic action for `Value: "true"`.
     fn value_4(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
-        let t_true = Self::token_at(children, 0)?;
+        let r#true = Self::token_at(children, 0)?;
         let built = ValueVar4 {
-            t_true,
+            r#true,
             phantom: PhantomData,
         };
         let node = Value::ValueVar4(built);
@@ -648,9 +648,9 @@ impl<'t, 'u> JsonParityGrammarAuto<'t, 'u> {
 
     /// Semantic action for `Value: "false"`.
     fn value_5(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
-        let t_false = Self::token_at(children, 0)?;
+        let r#false = Self::token_at(children, 0)?;
         let built = ValueVar5 {
-            t_false,
+            r#false,
             phantom: PhantomData,
         };
         let node = Value::ValueVar5(built);

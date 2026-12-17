@@ -103,7 +103,7 @@ pub enum Value<'t> {
 #[derive(Debug)]
 pub struct LiteralTrue<'t> {
     /// Reference to non-terminal 'True'
-    pub t_true: True<'t>,
+    pub r#true: True<'t>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -114,7 +114,7 @@ pub struct LiteralTrue<'t> {
 #[derive(Debug)]
 pub struct LiteralFalse<'t> {
     /// Reference to non-terminal 'False'
-    pub t_false: False<'t>,
+    pub r#false: False<'t>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -146,7 +146,7 @@ pub enum Literal<'t> {
 #[derive(Debug)]
 pub struct True<'t> {
     /// Terminal 'True'
-    pub t_true: Token<'t>,
+    pub r#true: Token<'t>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -157,7 +157,7 @@ pub struct True<'t> {
 #[derive(Debug)]
 pub struct False<'t> {
     /// Terminal 'False'
-    pub t_false: Token<'t>,
+    pub r#false: Token<'t>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -372,12 +372,12 @@ pub trait JsonGrammarTrait<'t> {
     }
 
     /// Semantic action for non-terminal 'True'
-    fn t_true(&mut self, _arg: &True<'t>) -> Result<()> {
+    fn r#true(&mut self, _arg: &True<'t>) -> Result<()> {
         Ok(())
     }
 
     /// Semantic action for non-terminal 'False'
-    fn t_false(&mut self, _arg: &False<'t>) -> Result<()> {
+    fn r#false(&mut self, _arg: &False<'t>) -> Result<()> {
         Ok(())
     }
 
@@ -481,7 +481,7 @@ impl<'t, 'u> JsonGrammarAuto<'t, 'u> {
     }
 
     /// Pops a `True` node from the item stack.
-    fn pop_t_true(&mut self) -> Result<True<'t>> {
+    fn pop_true(&mut self) -> Result<True<'t>> {
         match self.item_stack.pop() {
             Some(ASTType::True(value)) => Ok(value),
             _ => Err(ParserError::DataError(format!(
@@ -491,7 +491,7 @@ impl<'t, 'u> JsonGrammarAuto<'t, 'u> {
     }
 
     /// Pops a `False` node from the item stack.
-    fn pop_t_false(&mut self) -> Result<False<'t>> {
+    fn pop_false(&mut self) -> Result<False<'t>> {
         match self.item_stack.pop() {
             Some(ASTType::False(value)) => Ok(value),
             _ => Err(ParserError::DataError(format!(
@@ -719,9 +719,9 @@ impl<'t, 'u> JsonGrammarAuto<'t, 'u> {
 
     /// Semantic action for `Literal: True`.
     fn literal_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
-        let t_true = self.pop_t_true()?;
+        let r#true = self.pop_true()?;
         let built = LiteralTrue {
-            t_true,
+            r#true,
             phantom: PhantomData,
         };
         let node = Literal::True(built);
@@ -732,9 +732,9 @@ impl<'t, 'u> JsonGrammarAuto<'t, 'u> {
 
     /// Semantic action for `Literal: False`.
     fn literal_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
-        let t_false = self.pop_t_false()?;
+        let r#false = self.pop_false()?;
         let built = LiteralFalse {
-            t_false,
+            r#false,
             phantom: PhantomData,
         };
         let node = Literal::False(built);
@@ -757,25 +757,25 @@ impl<'t, 'u> JsonGrammarAuto<'t, 'u> {
     }
 
     /// Semantic action for `True: True`.
-    fn t_true(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
-        let t_true = Self::token_at(children, 0)?;
+    fn r#true(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let r#true = Self::token_at(children, 0)?;
         let built = True {
-            t_true,
+            r#true,
             phantom: PhantomData,
         };
-        self.user_grammar.t_true(&built)?;
+        self.user_grammar.r#true(&built)?;
         self.item_stack.push(ASTType::True(built));
         Ok(())
     }
 
     /// Semantic action for `False: False`.
-    fn t_false(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
-        let t_false = Self::token_at(children, 0)?;
+    fn r#false(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let r#false = Self::token_at(children, 0)?;
         let built = False {
-            t_false,
+            r#false,
             phantom: PhantomData,
         };
-        self.user_grammar.t_false(&built)?;
+        self.user_grammar.r#false(&built)?;
         self.item_stack.push(ASTType::False(built));
         Ok(())
     }
@@ -997,8 +997,8 @@ impl<'t> UserActionsTrait<'t> for JsonGrammarAuto<'t, '_> {
             6 => self.literal_0(children),
             7 => self.literal_1(children),
             8 => self.literal_2(children),
-            9 => self.t_true(children),
-            10 => self.t_false(children),
+            9 => self.r#true(children),
+            10 => self.r#false(children),
             11 => self.null(children),
             12 => self.object_opt_0(children),
             13 => self.object_opt_1(children),

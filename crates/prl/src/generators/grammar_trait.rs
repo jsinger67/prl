@@ -243,7 +243,9 @@ fn analyze(cfg: &Cfg) -> Result<GrammarPlan> {
         };
 
         let snake = unique_snake(&name, &nonterminals);
-        let pop_method = format!("pop_{snake}");
+        // `#` may not appear inside a plain identifier, so the pop helper
+        // drops the raw marker (`r#final` → `pop_final`).
+        let pop_method = format!("pop_{}", unraw(&snake));
         // Hooks exist for regular and enum non-terminals; the hook receives
         // the node (plain struct or enum).
         let hook = matches!(kind, NtKind::Regular | NtKind::Alt).then_some(snake);
@@ -666,9 +668,12 @@ pub fn pascal_case(text: &str) -> String {
         .join("")
 }
 
-/// Rust keywords that cannot be used as identifiers; a generated name
-/// colliding with one gets a `t_` prefix (fields, hooks and methods are all
-/// produced through `snake_case`).
+/// Rust keywords that cannot be used as bare identifiers; a generated name
+/// colliding with one becomes a raw identifier (`r#type`) — the same escape
+/// parol applies (fields, hooks and methods are all produced through
+/// `snake_case`). Keeping the original spelling avoids inventing artificial
+/// names like `t_final` that diverge from the grammar and confuse build
+/// errors.
 const RUST_KEYWORDS: &[&str] = &[
     "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "crate",
     "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "if", "impl", "in", "let",
@@ -694,10 +699,18 @@ fn snake_case(name: &str) -> String {
         trimmed.to_string()
     };
     if RUST_KEYWORDS.contains(&result.as_str()) {
-        format!("t_{result}")
+        // Raw identifier: the name stays recognizable as the grammar's own.
+        format!("r#{result}")
     } else {
         result
     }
+}
+
+/// The raw-identifier-free form of a name (`r#final` → `final`), used where
+/// a plain identifier is required (e.g. intermediate local variables whose
+/// name must not contain `#`).
+fn unraw(name: &str) -> &str {
+    name.strip_prefix("r#").unwrap_or(name)
 }
 
 fn unique_snake(name: &str, planned: &[NtPlan]) -> String {
@@ -975,7 +988,9 @@ fn emit_production_method(out: &mut String, plan: &GrammarPlan, prod: &ProdMetho
                 ));
             }
             FieldSource::Convert(pos) => {
-                let token_local = format!("_{}_text", field.name);
+                // A local may not embed `#`, so the raw form is unescaped
+                // here; only its *name* in the AST struct stays raw.
+                let token_local = format!("_{}_text", unraw(&field.name));
                 stmts.push(format!(
                     "let {token_local} = Self::token_at(children, {pos})?;"
                 ));
@@ -1283,20 +1298,59 @@ mod tests {
         assert_eq!(snake_case("PlusOp"), "plus_op");
         assert_eq!(snake_case("CalcList"), "calc_list");
         assert_eq!(snake_case("S"), "s");
-        // Reserved keywords get a t_ prefix.
-        assert_eq!(snake_case("Final"), "t_final");
+        // Reserved keywords become raw identifiers (parol's escape).
+        assert_eq!(snake_case("Final"), "r#final");
+        assert_eq!(snake_case("type"), "r#type");
+        assert_eq!(unraw("r#final"), "final");
+        assert_eq!(unraw("plus_op"), "plus_op");
     }
 
     #[test]
-    fn test_keyword_nt_names_are_prefixed() {
+    fn test_keyword_nt_names_are_raw_identifiers() {
         // A non-terminal named after a reserved keyword must not produce a
         // bare `final` identifier (field, hook or method).
         let cfg = cfg_of(
             "%start Wrapper\n%%\nWrapper: Final Semicolon ;\nFinal: \"end\";\nSemicolon: \";\";\n",
         );
         let source = generate_grammar_trait_source(&cfg, "W").unwrap();
-        assert!(source.contains("t_final"), "prefixed hook missing");
+        assert!(source.contains("r#final"), "raw hook missing");
         assert!(!source.contains("fn final("), "bare keyword method leaked");
         assert!(!source.contains("pub final:"), "bare keyword field leaked");
+        // The adapter invokes the user hook through the raw name as well.
+        assert!(
+            source.contains("self.user_grammar.r#final("),
+            "raw hook invocation missing"
+        );
+    }
+
+    #[test]
+    fn test_keyword_convert_local_is_unescaped() {
+        // A %nt_type conversion on a keyword-named terminal must use a plain
+        // local (`_final_text`, not `_r#final_text`) while the AST field
+        // stays raw.
+        let cfg = cfg_of(
+            "%start W\n%nt_type Final = i64\n%%\nW: Final Semicolon ;\nFinal: \"end\";\nSemicolon: \";\";\n",
+        );
+        let source = generate_grammar_trait_source(&cfg, "W").unwrap();
+        assert!(source.contains("let _final_text"), "convert local missing");
+        // No raw marker may end up inside a plain identifier: pop helpers
+        // (`pop_final`, not `pop_r#final`) and locals are unescaped.
+        assert!(
+            !source.contains("_r#"),
+            "raw name leaked into an identifier"
+        );
+    }
+
+    #[test]
+    fn test_keyword_pop_helper_is_unescaped() {
+        let cfg = cfg_of(
+            "%start Wrapper\n%%\nWrapper: Final Semicolon ;\nFinal: \"end\";\nSemicolon: \";\";\n",
+        );
+        let source = generate_grammar_trait_source(&cfg, "W").unwrap();
+        assert!(!source.contains("pop_r#"), "raw marker in pop helper");
+        assert!(
+            source.contains("fn pop_final("),
+            "unescaped pop helper missing"
+        );
     }
 }
