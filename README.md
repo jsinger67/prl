@@ -70,13 +70,15 @@ working demo — so you can go from zero to a running parser with two commands:
 
 ```sh
 prl new --path ./my_parser --bin        # or --lib
-cd my_parser && cargo run
+cd my_parser && cargo run -- input.txt  # parses the file passed as argument
 ```
 
-The generated crate depends on `prl_runtime` (and uses `prl` as a
-build-dependency); `build.rs` regenerates the parser from the grammar file on
-every build, but only when it actually changed. Until prl is published on
-crates.io, point at a local checkout with `--prl-path <dir>`.
+The generated binary takes the name of a file whose contents it parses as its
+first argument (`cargo run -- <FILE>`). The crate depends on `prl_runtime`
+(and uses `prl` as a build-dependency); `build.rs` regenerates the parser
+from the grammar file whenever it — or `prl` itself — changed, per cargo's
+official `rerun-if-changed` mechanism. Until prl is published on crates.io,
+point at a local checkout with `--prl-path <dir>`.
 
 ### Regenerating from `build.rs`
 

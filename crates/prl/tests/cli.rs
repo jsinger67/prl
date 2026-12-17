@@ -256,13 +256,50 @@ fn cli_new_scaffolds_a_project() {
         String::from_utf8_lossy(&output.stderr)
     );
 
-    for file in ["Cargo.toml", "build.rs", "demo.par", "src/main.rs"] {
+    for file in [
+        "Cargo.toml",
+        "build.rs",
+        "demo.par",
+        "src/main.rs",
+        // The scaffold pre-generates the parser and trait sources, so the
+        // fresh project already passes `cargo fmt --check` out of the box.
+        "src/demo_parser.rs",
+        "src/demo_grammar_trait.rs",
+    ] {
         assert!(dir.join(file).exists(), "missing scaffolded file {file}");
     }
 
     let cargo_toml = std::fs::read_to_string(dir.join("Cargo.toml")).expect("read Cargo.toml");
     assert!(cargo_toml.contains("prl_runtime"), "runtime dep missing");
     assert!(cargo_toml.contains("prl"), "generator build-dep missing");
+
+    // The scaffolded binary reads its input from a file passed as the first
+    // argument.
+    let main_rs = std::fs::read_to_string(dir.join("src/main.rs")).expect("read main.rs");
+    assert!(
+        main_rs.contains("std::env::args"),
+        "argument handling missing"
+    );
+
+    // The fresh scaffold passes `cargo fmt --check` out of the box (only
+    // meaningful where a rustfmt binary exists).
+    if Command::new("rustfmt").arg("--version").status().is_ok() {
+        let status = Command::new("rustfmt")
+            .args([
+                "--edition",
+                "2021",
+                "--check",
+                dir.join("build.rs").to_str().unwrap(),
+                dir.join("src/main.rs").to_str().unwrap(),
+            ])
+            .output()
+            .expect("run rustfmt --check");
+        assert!(
+            status.status.success(),
+            "scaffolded sources are not rustfmt-clean: {}",
+            String::from_utf8_lossy(&status.stdout)
+        );
+    }
 
     let _ = std::fs::remove_dir_all(&dir);
 }

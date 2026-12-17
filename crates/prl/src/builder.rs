@@ -284,10 +284,11 @@ pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
     })
 }
 
-/// Format freshly generated files with rustfmt, so consumers do not need a
-/// separate `cargo fmt` pass. A missing or failing rustfmt is reported (not
-/// fatal — generation itself succeeded).
-fn format_with_rustfmt(paths: &[PathBuf]) -> Option<String> {
+/// Format the given Rust sources with rustfmt (`--edition 2021`), so they
+/// pass `cargo fmt --check` without a separate formatting pass. A missing or
+/// failing rustfmt is reported via the returned note (not fatal). Also used
+/// by the `prl new` scaffold for its template files.
+pub fn format_with_rustfmt(paths: &[PathBuf]) -> Option<String> {
     let mut failure = None;
     for path in paths {
         let result = Command::new("rustfmt")
