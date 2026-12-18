@@ -13,7 +13,7 @@ publish = false
 
 [dev-dependencies]
 criterion = "0.8"
-prl_runtime = { path = "../../crates/prl_runtime", version = "1.0.0" }
+prl_runtime = { path = "../../crates/prl_runtime", version = "0.1.0" }
 # Local checkout of the reference implementation; adjust if parol lives elsewhere.
 parol_runtime = { path = "../../../parol/crates/parol_runtime", version = "5.0" }
 # The parol-generated scanner! macro pulls in its own scanner crate directly.

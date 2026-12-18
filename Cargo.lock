@@ -498,7 +498,7 @@ dependencies = [
 
 [[package]]
 name = "prl"
-version = "1.0.0"
+version = "0.1.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -526,7 +526,7 @@ dependencies = [
 
 [[package]]
 name = "prl_runtime"
-version = "1.0.0"
+version = "0.1.0"
 
 [[package]]
 name = "proc-macro2"
