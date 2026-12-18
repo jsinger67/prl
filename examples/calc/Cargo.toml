@@ -1,10 +1,10 @@
 [package]
 name = "prl-example-calc"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 description = "Example: an LL(k) calculator parser generated with prl"
 license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
-prl_runtime = { path = "../../crates/prl_runtime", version = "0.1.1" }
+prl_runtime = { path = "../../crates/prl_runtime", version = "0.1.2" }
