@@ -6,6 +6,11 @@ description = "Benchmark comparing the prl and parol JSON parsers end-to-end on 
 license = "MIT OR Apache-2.0"
 publish = false
 
+# Intentionally excluded from the root workspace (see Cargo.toml at repo
+# root): this benchmark compares against a local parol checkout, so a clone
+# without that sibling directory must not break workspace resolution. Run:
+#   cd bench/json && cargo test
+
 [dev-dependencies]
 criterion = "0.8"
 prl_runtime = { path = "../../crates/prl_runtime", version = "1.0.0" }

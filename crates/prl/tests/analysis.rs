@@ -27,18 +27,14 @@ fn t_idx(cfg: &Cfg, pattern: &str) -> usize {
         .unwrap_or_else(|| panic!("terminal with pattern '{pattern}' not found"))
 }
 
-/// Resolves a path relative to the parol repository next to this workspace.
-fn parol_path(relative: &str) -> String {
-    let candidates = [
-        format!("../../../parol/{relative}"),
-        format!("D:/Source/parol/{relative}"),
-    ];
-    for c in &candidates {
-        if std::path::Path::new(c).exists() {
-            return c.clone();
-        }
-    }
-    panic!("parol file not found: {relative} (tried {candidates:?})");
+/// Resolves a path relative to the parol repository, used by some tests as an
+/// external grammar corpus. Tests run with cwd = crates/prl, so a sibling
+/// checkout sits at ../../../parol (https://github.com/jsinger67/parol).
+/// Returns `None` when that checkout is absent, letting these tests skip on
+/// machines without it instead of failing the suite.
+fn parol_path(relative: &str) -> Option<String> {
+    let path = format!("../../../parol/{relative}");
+    std::path::Path::new(&path).exists().then_some(path)
 }
 
 #[test]
@@ -215,7 +211,10 @@ Start: "x" Start | "y";
 
 #[test]
 fn test_first_follow_calc_grammar() {
-    let path = parol_path("examples/calc/calc.par");
+    let Some(path) = parol_path("examples/calc/calc.par") else {
+        eprintln!("skipped: no parol checkout at ../../../parol");
+        return;
+    };
     let input = std::fs::read_to_string(&path).expect("could not read calc.par");
     let cfg = cfg_of(&input);
 

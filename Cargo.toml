@@ -1,6 +1,11 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "examples/*", "bench/*"]
+members = ["crates/*", "examples/*"]
+# The parol-parity benchmark compares against a local parol checkout and is
+# deliberately outside the workspace so that cloning prl without that sibling
+# directory doesn't break cargo's workspace resolution. Run it with:
+#   cd bench/json && cargo test
+exclude = ["bench/json"]
 
 [workspace.dependencies]
 anyhow = "1.0"

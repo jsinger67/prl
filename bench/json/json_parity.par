@@ -1,5 +1,5 @@
 // Grammar in structural parity with the parol json_parser example
-// (d:\Source\parol\examples\json_parser\json.par): same alternatives, same
+// (parol's examples/json_parser/json.par): same alternatives, same
 // production shape, same regexes — only the syntax differs (no '^' tree-node
 // markers; prl builds lossless trees implicitly). Used so the benchmark
 // compares engines, not grammar shapes.
