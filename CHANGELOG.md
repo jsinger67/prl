@@ -1,0 +1,63 @@
+# Changelog
+
+All notable changes to this repository are documented here. The file covers
+both crates published from it — `prl` (the generator and its CLI) and
+`prl_runtime` (the library generated parsers depend on) — which share a
+version number and are released together.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## 0.1.0 — 2026-12-18
+
+Initial public release: a Rust-only, dependency-light reimplementation of the
+parol parser generator (functionally on par with parol 5.x, without its
+syn/petgraph/lalr dependency chain), self-hosting in that it parses `.par`
+grammar files with a parser generated from prl's own grammar.
+
+### prl
+
+#### Added
+
+- Bootstrapped `.par` frontend: `parse_grammar()` is now the generated parser
+  produced from `src/par_parser/prl.par`, including the syntax-level AST,
+  parse errors with offsets, and the runtime adapter for grammar building.
+- CLI: check-only mode (`prl grammar.par` without output arguments runs the
+  full pipeline up to decidable analysis and reports the result).
+- CLI analysis subcommands: `first`, `follow`, `decidable`, `conflicts`,
+  `format`, `left-recursions`, `left-factor`; plus a `productivity` tool.
+- CLI flags `-e/--expanded` (write the expanded grammar) and
+  `--max-parsing-depth` wired through builder and generator.
+- Complete, rustfmt-clean project scaffolds via `prl new`.
+- Raw identifiers for names derived from Rust keywords.
+
+#### Changed
+
+- Lookahead DFAs are minimized before baking them into parsers (partition
+  refinement on equivalent states; conflict detection still runs beforehand).
+  Lookahead transitions are emitted as compact `RtTrans(from, terminal, to,
+  prod)` tuple literals with a `#[rustfmt::skip]`-marked static, so tables
+  stay dense instead of being reflowed. Together these cut the generated
+  parser for the veryl grammar from ~2.5M lines down to ~109k — smaller than
+  the parol baseline it was compared against.
+- FIRST/FOLLOW analysis speedup with optional log-based tracing; builder
+  change detection delegates to cargo's official mechanism.
+
+#### Fixed
+
+- Block comments must end at the first `*/`: the scanner's KMP-style comment
+  automaton previously committed at the last occurrence (longest match), so
+  inputs containing two block comments were tokenized as one fused token.
+  Accepting states are now absorbing, matching C-style semantics.
+- Cut-marked (`^`) non-tail fields are kept in list iteration items; a struct/
+  method field-plan mismatch previously dropped them from initializers.
+- `START_SYMBOL` is typed as `NonTerminalIndex` instead of a raw index.
+
+### prl_runtime
+
+#### Added
+
+- Initial release: token streams with k-lookahead, the generated scanner DFA
+  driver, token kinds for reserved terminal indices (EOI, NEWLINE, whitespace,
+  comments), error reporting, and an optional `reporting` feature — all with
+  zero external dependencies.
