@@ -1,6 +1,8 @@
 <!-- markdownlint-disable first-line-h1 -->
 
 [![Rust](https://github.com/jsinger67/prl/actions/workflows/rust.yml/badge.svg)](https://github.com/jsinger67/prl/actions/workflows/rust.yml)
+[![Docs.rs](https://docs.rs/prl/badge.svg)](https://docs.rs/prl)
+[![Crates.io](https://img.shields.io/crates/v/prl.svg)](https://crates.io/crates/prl)
 
 <!-- markdownlint-enable first-line-h1 -->
 
