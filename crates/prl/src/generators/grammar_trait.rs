@@ -676,9 +676,10 @@ pub fn pascal_case(text: &str) -> String {
 /// errors.
 const RUST_KEYWORDS: &[&str] = &[
     "abstract", "as", "async", "await", "become", "box", "break", "const", "continue", "crate",
-    "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "if", "impl", "in", "let",
-    "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "self", "Self", "struct",
-    "super", "trait", "true", "try", "type", "unsafe", "use", "where", "while", "yield",
+    "do", "dyn", "else", "enum", "extern", "false", "final", "fn", "for", "if", "impl", "in",
+    "let", "loop", "macro", "match", "mod", "move", "mut", "pub", "ref", "return", "self",
+    "Self", "struct", "super", "trait", "true", "try", "type", "unsafe", "use", "where",
+    "while", "yield",
 ];
 
 fn snake_case(name: &str) -> String {
