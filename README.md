@@ -1,5 +1,11 @@
 # prl — a Rust-only parser generator
 
+<!-- markdownlint-disable Inline HTML -->
+<br>
+<img src="https://github.com/jsinger67/prl/raw/main/crates/prl/logo/Prl.svg" alt="Logo" height=300 with=300>
+<br><br><br>
+<!-- markdownlint-enable Inline HTML -->
+
 > Using a local AI, I reached a level of development in about 5 days that took me roughly 5 years
 > to achieve with _parol_ alone. Functionally, this version is equivalent to _parol_ version 5;
 > it has significantly fewer dependencies while being at least on par in terms of speed. A _parol_
