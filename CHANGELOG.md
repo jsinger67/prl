@@ -8,6 +8,17 @@ version number and are released together.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- Grammars declaring more than one `%block_comment` style (Pascal has both
+  `(* *)` and `{ }`) previously kept only the last directive — earlier
+  comments were silently dropped, so their opening delimiters got tokenized
+  as ordinary character terminals. All declared styles are now accumulated
+  into the block-comment terminal and compiled side by side; the PAR
+  renderer emits one directive per pair.
+
 ## 0.1.1 — 2026-12-18
 
 ### Changed

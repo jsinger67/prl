@@ -119,11 +119,11 @@ fn render_state_directives(out: &mut String, cfg: &Cfg, state_idx: usize) {
         );
     }
     let block_comment = &cfg.terminals[BLOCK_COMMENT as usize];
-    if block_comment.patterns.len() == 2 {
+    for pair in block_comment.patterns.chunks(2) {
         let _ = writeln!(
             out,
             "{indent}%block_comment \"{}\" \"{}\"",
-            block_comment.patterns[0], block_comment.patterns[1]
+            pair[0], pair[1]
         );
     }
 

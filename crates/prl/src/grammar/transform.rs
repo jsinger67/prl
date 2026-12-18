@@ -238,8 +238,16 @@ impl<'a> CfgBuilder<'a> {
             }
             ScannerDirective::BlockComment(start, end) => {
                 let t = &mut self.cfg.terminals[BLOCK_COMMENT as usize];
-                t.patterns = vec![start.pattern().to_string(), end.pattern().to_string()];
-                t.kind = terminal_kind(start);
+                // Grammars may declare several comment styles (Pascal has
+                // both `(* *)` and `{ }`) — accumulate the pairs instead of
+                // letting a later directive overwrite an earlier one. All
+                // pairs share the kind of the first directive; mixing raw
+                // and legacy-escaped comment literals is not supported.
+                if t.patterns.is_empty() {
+                    t.kind = terminal_kind(start);
+                }
+                t.patterns.push(start.pattern().to_string());
+                t.patterns.push(end.pattern().to_string());
             }
             ScannerDirective::AutoNewlineOff => {
                 self.cfg.scanner_states[state_idx].auto_newline_off = true;

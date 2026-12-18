@@ -162,11 +162,17 @@ fn compile_state_dfa(cfg: &Cfg, state_idx: usize, class_set: &ClassSet) -> Resul
                 nfa.add_edge(global_start, Label::Epsilon, s);
                 nfa.finals[e as usize] = Some(t_idx);
             }
-            // Block comments compile from start and end pattern.
-            TerminalRole::BlockComment if patterns.len() == 2 => {
-                let s_start =
-                    build_block_comment(&mut nfa, &patterns[0], &patterns[1], t_idx, class_set)?;
-                nfa.add_edge(global_start, Label::Epsilon, s_start);
+            // Block comments compile from start and end pattern; a grammar
+            // may declare several styles (e.g. Pascal's `(* *)` and `{ }`),
+            // each compiled as its own automaton injecting into this state.
+            TerminalRole::BlockComment
+                if patterns.len() >= 2 && patterns.len().is_multiple_of(2) =>
+            {
+                for pair in patterns.chunks(2) {
+                    let s_start =
+                        build_block_comment(&mut nfa, &pair[0], &pair[1], t_idx, class_set)?;
+                    nfa.add_edge(global_start, Label::Epsilon, s_start);
+                }
             }
             // Everything else: a single regex pattern.
             _ => {
@@ -526,6 +532,40 @@ Id: /[a-z]+/;
             .filter(|t| **t == BLOCK_COMMENT)
             .count();
         assert_eq!(block_comments, 1, "exactly one comment token expected");
+    }
+
+    #[test]
+    fn test_multiple_block_comment_styles() {
+        // Grammars may declare more than one comment style — Pascal has
+        // both `(* *)` and `{ }`. Every directive used to overwrite the
+        // previous one, so only the last style was compiled; the reported
+        // failure case (Chess05.pas) then scanned `(* ... *)` as LPAREN.
+        let cfg = cfg_of(
+            r#"
+%start S
+%block_comment '(*' '*)'
+%block_comment '{' '}'
+%%
+S: Id;
+Id: /[a-z]+/;
+"#,
+        );
+        assert_eq!(
+            cfg.terminals[BLOCK_COMMENT as usize].patterns.len(),
+            4,
+            "both directive pairs must survive the transform"
+        );
+        let scanner = compile_scanner(&cfg).unwrap();
+        for input in ["a (* x *) b", "a { x } b"] {
+            assert_eq!(
+                tokenize(&scanner.dfas[0], &scanner.class_set, input),
+                Some(vec![5, 2, BLOCK_COMMENT, 2, 5]),
+                "{input:?} must tokenize as one comment between the ids"
+            );
+        }
+        // Neither style may leak into the other: an unclosed `(*` comment
+        // stays a comment and must never be rescued as another terminal.
+        assert!(tokenize(&scanner.dfas[0], &scanner.class_set, "a (* x b").is_none());
     }
 
     #[test]
