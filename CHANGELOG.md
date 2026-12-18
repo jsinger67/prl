@@ -8,6 +8,21 @@ version number and are released together.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Changed
+
+- Cargo manifests: explicit `readme` and `documentation` fields, so
+  crates.io shows the README on the crate page.
+
+### Removed
+
+- Generated parsers no longer carry the `// prl-generated-by:` marker line
+  (generator version + grammar hash). Provenance is left to git; the stamp
+  produced spurious diffs whenever only the generator was upgraded while the
+  grammar stayed the same. The content hash remains available as
+  `BuildOutcome::grammar_hash` metadata.
+
 ## 0.1.0 — 2026-12-18
 
 Initial public release: a Rust-only, dependency-light reimplementation of the

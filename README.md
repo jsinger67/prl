@@ -128,9 +128,10 @@ fn main() {
 Change detection follows cargo's official mechanism (as parol does): inside a
 build script, `prl` emits the `rerun-if-changed=<grammar>` instruction, so
 cargo re-runs the build script exactly when the grammar — or a build
-dependency such as `prl` itself — changes. The generated files carry a
-`// prl-generated-by:` marker line with the grammar content hash as provenance
-information only.
+dependency such as `prl` itself — changes. Generated files deliberately carry
+no generator-version/grammar-hash stamp: traceability to a revision is what
+git is for, and the stamp would produce spurious diffs whenever only the
+generator was upgraded while the grammar stayed the same.
 
 ## Documentation
 

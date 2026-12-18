@@ -391,11 +391,11 @@ fn pack_rows(items: &[String], indent: &str, width: usize) -> String {
     let mut lines: Vec<String> = Vec::new();
     // The current line, including its leading indent. A line holds content
     // exactly when it is longer than the bare indent.
-    let mut line = format!("{indent}");
+    let mut line = indent.to_string();
     for item in items {
         if line.len() > indent.len() && line.len() + ", ".len() + item.len() > width {
             lines.push(format!("{line},"));
-            line = format!("{indent}");
+            line = indent.to_string();
         }
         if line.len() > indent.len() {
             line.push_str(", ");
