@@ -1,5 +1,15 @@
 # prl — a Rust-only parser generator
 
+> Using a local AI, I reached a level of development in about 5 days that took me roughly 5 years
+> to achieve with _parol_ alone. Functionally, this version is equivalent to _parol_ version 5;
+> it has significantly fewer dependencies while being at least on par in terms of speed. A _parol_
+> user might well consider using _prl_ as a drop-in replacement.
+> I used the following development environment:
+>
+> - VS Code with the Claude Code extension
+> - Unsloth Desktop with the `unsloth/Qwen4-35B-A3B-GGUF` model (using the `UD-IQ1_M` quantization)
+> - Generation speeds reached up to 200 tokens/s.
+
 `prl` turns a single grammar description file (`.par`, Yacc/Bison-like syntax
 with EBNF extensions) into a complete, self-contained Rust parser: baked-in
 scanner DFA and lookahead tables, AST types, semantic-action trait and an auto
@@ -7,7 +17,7 @@ adapter. It is a from-scratch rewrite of [parol](https://github.com/jsinger67/pa
 and `parol_runtime` with two goals in mind:
 
 - **Fewer dependencies.** The generated parser depends on nothing but
-  [`prl_runtime`](crates/prl_runtime) — and that runtime has *zero* external
+  [`prl_runtime`](crates/prl_runtime) — and that runtime has _zero_ external
   crates. (For comparison: parol's generator pulls in syn, petgraph, lalry and
   friends; its runtime scnr2, syntree, derive_builder, …)
 - **Speed.** Grammar analysis and code generation are optimized for the common
@@ -16,10 +26,10 @@ and `parol_runtime` with two goals in mind:
 
 Two crates, no proc macros, no language server:
 
-| crate | role |
-|---|---|
-| [`prl`](crates/prl) | grammar parser, FIRST/FOLLOW/LALR analysis, code generation, CLI |
-| [`prl_runtime`](crates/prl_runtime) | token stream, scanner, LL(k)/LALR(1) engines, parse tree |
+| crate                               | role                                                             |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| [`prl`](crates/prl)                 | grammar parser, FIRST/FOLLOW/LALR analysis, code generation, CLI |
+| [`prl_runtime`](crates/prl_runtime) | token stream, scanner, LL(k)/LALR(1) engines, parse tree         |
 
 ## Quickstart
 
@@ -126,9 +136,9 @@ conditions (`?=`/`?!`), `%grammar_type`, `%nt_type` terminal conversions, the
 cut operator `^` (affects generated AST members only — the parse tree stays
 lossless), LL(k) and LALR(1) parsers.
 
-Known gaps: no scanner-pattern anchors (`^`/`$` inside regexes), no C# target,
-no language server. See [docs/migration-from-parol.md](docs/migration-from-parol.md)
-for the full comparison.
+Known gaps: no C# target, no language server.
+See [docs/migration-from-parol.md](docs/migration-from-parol.md) for the full comparison.
+Parol's own language server `parol-ls` is fully compatible and usable.
 
 ## License
 

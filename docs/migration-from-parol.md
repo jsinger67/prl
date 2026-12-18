@@ -6,12 +6,12 @@ intentionally familiar; this page lists what actually differs.
 
 ## Crate layout
 
-| parol | prl | notes |
-|---|---|---|
-| `parol` (generator + CLI) | `prl` | same job, much smaller dependency surface |
-| `parol_runtime` | `prl_runtime` | **zero external dependencies** |
-| `parol-macros` | — | dropped: the generated code needs no proc macros |
-| `parol-ls` | — | dropped: Rust support only, by design |
+| parol                     | prl           | notes                                                                             |
+| ------------------------- | ------------- | --------------------------------------------------------------------------------- |
+| `parol` (generator + CLI) | `prl`         | same job, much smaller dependency surface                                         |
+| `parol_runtime`           | `prl_runtime` | **zero external dependencies**                                                    |
+| `parol-macros`            | —             | dropped: the generated code needs no proc macros                                  |
+| `parol-ls`                | —             | dropped: Rust support only, by design, `parol-ls` is fully compatible and usable. |
 
 Dependencies today: `prl_runtime` has none. The generator crate uses
 `anyhow`, `rustc-hash`, `regex-syntax` (plus `clap` behind the default `cli`
@@ -20,31 +20,31 @@ petgraph, derive_builder, function_name, once_cell, log and thiserror.
 
 ## CLI
 
-| parol | prl | difference |
-|---|---|---|
-| `parol -f g.par -p p.rs -a t.rs` | `prl -f g.par -p p.rs -a t.rs` | identical shape |
-| `-k <n>` lookahead limit | `-k <n>` | same meaning |
-| `-t Name`, `-m module` | `-t Name` | prl has no module split; generated files are self-contained modules you `mod` in yourself |
-| `-e` expanded grammar | `-e <FILE>` | writes the transformed grammar (EBNF-flattened, one production per alternative) in PAR format with `/* i */` index comments — refer to production indices that only exist in this form; stdout mode (`-e--`) not implemented yet |
-| `-L c-sharp` | — | Rust-only target |
-| `--max-parsing-depth <n>` | `--max-parsing-depth <n>` | same: caps the production nesting depth the generated parser enforces at runtime, so deeply nested inputs yield a clean `MaxParsingDepthExceeded` error instead of a stack overflow (push-semantics productions don't count; off by default) |
-| — | `-l`, `--no-rustfmt` | `-l` forces LALR(1); outputs are rustfmt-formatted by default |
+| parol                            | prl                            | difference                                                                                                                                                                                                                                   |
+| -------------------------------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `parol -f g.par -p p.rs -a t.rs` | `prl -f g.par -p p.rs -a t.rs` | identical shape                                                                                                                                                                                                                              |
+| `-k <n>` lookahead limit         | `-k <n>`                       | same meaning                                                                                                                                                                                                                                 |
+| `-t Name`, `-m module`           | `-t Name`                      | prl has no module split; generated files are self-contained modules you `mod` in yourself                                                                                                                                                    |
+| `-e` expanded grammar            | `-e <FILE>`                    | writes the transformed grammar (EBNF-flattened, one production per alternative) in PAR format with `/* i */` index comments — refer to production indices that only exist in this form; stdout mode (`-e--`) not implemented yet             |
+| `-L c-sharp`                     | —                              | Rust-only target                                                                                                                                                                                                                             |
+| `--max-parsing-depth <n>`        | `--max-parsing-depth <n>`      | same: caps the production nesting depth the generated parser enforces at runtime, so deeply nested inputs yield a clean `MaxParsingDepthExceeded` error instead of a stack overflow (push-semantics productions don't count; off by default) |
+| —                                | `-l`, `--no-rustfmt`           | `-l` forces LALR(1); outputs are rustfmt-formatted by default                                                                                                                                                                                |
 
 ### Analysis subcommands
 
 The parol analysis tools have prl equivalents (Stages 1–2):
 
-| parol | prl | difference |
-|---|---|---|
-| `parol first -f g.par -k N` | `prl first -f g.par -k N` | same; per production + per non-terminal |
-| `parol follow -f g.par -k N` | `prl follow -f g.par -k N` | same; one line per non-terminal |
-| `parol decidable -f g.par -k N` | `prl decidable -f g.par -k N` | prints k per non-terminal plus the grammar's LL(k); on failure points to `conflicts` |
-| (error output of `decidable`) | `prl conflicts -f g.par [-k N]` | prl-specific: full detail of overlapping production pairs, tuple sets and their intersection |
+| parol                                    | prl                                    | difference                                                                                                                         |
+| ---------------------------------------- | -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `parol first -f g.par -k N`              | `prl first -f g.par -k N`              | same; per production + per non-terminal                                                                                            |
+| `parol follow -f g.par -k N`             | `prl follow -f g.par -k N`             | same; one line per non-terminal                                                                                                    |
+| `parol decidable -f g.par -k N`          | `prl decidable -f g.par -k N`          | prints k per non-terminal plus the grammar's LL(k); on failure points to `conflicts`                                               |
+| (error output of `decidable`)            | `prl conflicts -f g.par [-k N]`        | prl-specific: full detail of overlapping production pairs, tuple sets and their intersection                                       |
 | `parol calculate-k-tuples -f g.par -k N` | `prl calculate-k-tuples -f g.par -k N` | same layout; the production line is rendered in full PAR form (attribute comments, member names), parol's uses the plain `Display` |
-| `parol format -f g.par` | `prl format -f g.par` | same: transformed grammar with index comments (`/* i */`) and provenance annotations; stdout |
-| `parol left-recursions -f g.par` | `prl left-recursions -f g.par` | same messages ("No left recursions found!" / count + names) |
-| `parol left-factor -f g.par [-o FILE]` | `prl left-factor -f g.par [-o FILE]` | output verified byte-identical to parol on a shared-prefix fixture; stdout when no `-o` |
-| `parol productivity -f g.par` | `prl productivity -f g.par` | same messages; reports non-productive non-terminals (derivation cycles without a terminal escape) |
+| `parol format -f g.par`                  | `prl format -f g.par`                  | same: transformed grammar with index comments (`/* i */`) and provenance annotations; stdout                                       |
+| `parol left-recursions -f g.par`         | `prl left-recursions -f g.par`         | same messages ("No left recursions found!" / count + names)                                                                        |
+| `parol left-factor -f g.par [-o FILE]`   | `prl left-factor -f g.par [-o FILE]`   | output verified byte-identical to parol on a shared-prefix fixture; stdout when no `-o`                                            |
+| `parol productivity -f g.par`            | `prl productivity -f g.par`            | same messages; reports non-productive non-terminals (derivation cycles without a terminal escape)                                  |
 
 Both reject non-LL grammars for `decidable`/`conflicts`/`calculate-k-tuples`/
 `left-factor`, like parol. Sets are printed with terminal display names
@@ -58,14 +58,14 @@ After generation, prl runs rustfmt over its outputs automatically (opt-out via
 
 ## Runtime API
 
-| topic | parol_runtime 5.x | prl_runtime |
-|---|---|---|
-| entry point | generated free function `parse(&str, impl AsRef<Path>, &mut YourGrammar) -> Result<ParseTree>` | generated `Parser::new().parse(&str, FileName, &mut dyn UserActionsTrait) -> Result<Tree>` |
-| user grammar | concrete struct passed in; the generated module wraps it in a `{Base}GrammarAuto` internally | you wrap yourself: `let adapter = {Base}GrammarAuto::new(&mut your_impl);` and pass `&mut adapter` |
-| trait | `{Base}GrammarTrait<'t>` with default hooks (same architecture) | same name and shape; the auto adapter implements prl's `UserActionsTrait` |
-| parse tree | `syntree::Tree`, trimmed via `trim_parse_tree()` | arena-based [`prl_runtime::tree::Tree`], always lossless, `render()` with terminal/non-terminal names |
-| input file name | `impl AsRef<Path>` | `prl_runtime::location::FileName` (string or path) |
-| errors | `ParolError` | `prl_runtime::errors::ParserError` etc. |
+| topic           | parol_runtime 5.x                                                                              | prl_runtime                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| entry point     | generated free function `parse(&str, impl AsRef<Path>, &mut YourGrammar) -> Result<ParseTree>` | generated `Parser::new().parse(&str, FileName, &mut dyn UserActionsTrait) -> Result<Tree>`            |
+| user grammar    | concrete struct passed in; the generated module wraps it in a `{Base}GrammarAuto` internally   | you wrap yourself: `let adapter = {Base}GrammarAuto::new(&mut your_impl);` and pass `&mut adapter`    |
+| trait           | `{Base}GrammarTrait<'t>` with default hooks (same architecture)                                | same name and shape; the auto adapter implements prl's `UserActionsTrait`                             |
+| parse tree      | `syntree::Tree`, trimmed via `trim_parse_tree()`                                               | arena-based [`prl_runtime::tree::Tree`], always lossless, `render()` with terminal/non-terminal names |
+| input file name | `impl AsRef<Path>`                                                                             | `prl_runtime::location::FileName` (string or path)                                                    |
+| errors          | `ParolError`                                                                                   | `prl_runtime::errors::ParserError` etc.                                                               |
 
 The auto-adapter design is deliberately mirrored: generated per-production
 methods pop children off the item stack and call your semantic-action hooks,
@@ -92,10 +92,8 @@ prl-specific notes:
 
 ## Known gaps versus parol
 
-- No `^`/`$` anchors inside scanner regexes (parol's scnr2 backend lacks them
-  too — neither generator supports them today).
 - No C# target and no language server.
-- No expanded-grammar export (`-e`).
+  Parol's own language server `parol-ls` is fully compatible and usable.
 
 ## Regenerating from build.rs
 
