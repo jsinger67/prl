@@ -1,3 +1,9 @@
+<!-- markdownlint-disable first-line-h1 -->
+
+[![Rust](https://github.com/jsinger67/prl/actions/workflows/rust.yml/badge.svg)](https://github.com/jsinger67/prl/actions/workflows/rust.yml)
+
+<!-- markdownlint-enable first-line-h1 -->
+
 # prl — a Rust-only parser generator
 
 <!-- markdownlint-disable Inline HTML -->
