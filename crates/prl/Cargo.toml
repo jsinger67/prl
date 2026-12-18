@@ -8,7 +8,7 @@ repository = "https://github.com/jsinger67/prl"
 documentation = "https://docs.rs/prl"
 keywords = ["parser", "parsing", "parol", "yacc", "bison"]
 categories = ["parsing", "development-tools"]
-readme = "README.md"
+readme = "../../README.md"
 
 [dependencies]
 anyhow = { workspace = true }
