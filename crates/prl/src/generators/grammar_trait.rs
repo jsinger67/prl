@@ -684,11 +684,14 @@ const RUST_KEYWORDS: &[&str] = &[
 fn snake_case(name: &str) -> String {
     let mut out = String::with_capacity(name.len() + 4);
     for (i, c) in name.chars().enumerate() {
-        if c.is_ascii_uppercase()
-            && i > 0
-            && !name.chars().nth(i - 1).unwrap_or('a').is_ascii_uppercase()
-        {
-            out.push('_');
+        // Insert a separator before a camel-case hump — unless the previous
+        // character already separates words (`CHARACTER_STRING` must not
+        // become `character__string`).
+        if c.is_ascii_uppercase() && i > 0 {
+            let prev = name.chars().nth(i - 1).unwrap_or('a');
+            if !prev.is_ascii_uppercase() && prev != '_' {
+                out.push('_');
+            }
         }
         out.push(c.to_ascii_lowercase());
     }
@@ -1316,6 +1319,10 @@ mod tests {
         assert_eq!(snake_case("PlusOp"), "plus_op");
         assert_eq!(snake_case("CalcList"), "calc_list");
         assert_eq!(snake_case("S"), "s");
+        // Names already containing underscores must not gain a second one:
+        // `CHARACTER_STRING` is `character_string`, not `character__string`.
+        assert_eq!(snake_case("CHARACTER_STRING"), "character_string");
+        assert_eq!(snake_case("My_Type_Name"), "my_type_name");
         // Reserved keywords become raw identifiers (parol's escape).
         assert_eq!(snake_case("Final"), "r#final");
         assert_eq!(snake_case("type"), "r#type");

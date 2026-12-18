@@ -12,6 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `snake_case()` no longer inserts a second underscore when the input name
+  already contains one: `CHARACTER_STRING` now maps to `character_string`
+  instead of `character__string` (which triggered `non_snake_case` warnings
+  in generated traits, e.g. Pascal grammars).
 - Grammars declaring more than one `%block_comment` style (Pascal has both
   `(* *)` and `{ }`) previously kept only the last directive — earlier
   comments were silently dropped, so their opening delimiters got tokenized
