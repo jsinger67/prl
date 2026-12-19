@@ -10,6 +10,8 @@
 mod grammar_trait;
 mod parser;
 
+use std::time::Instant;
+
 use grammar_trait::{JsonGrammarAuto, JsonGrammarTrait, Literal, Value};
 use prl_runtime::errors::Result;
 use prl_runtime::location::FileName;
@@ -42,17 +44,31 @@ impl<'t> JsonGrammarTrait<'t> for JsonCollector {
 }
 
 fn main() -> Result<()> {
-    let input = std::env::args().nth(1).unwrap_or_else(|| {
-        r#"{"name": "prl", "version": [1, 2.5, -3e-2], "flags": [true, null]}"#.to_string()
-    });
+    let now = Instant::now();
+    let Some(path) = std::env::args().nth(1) else {
+        eprintln!("usage: pascal <FILE>");
+        return Err(prl_runtime::errors::ParserError::DataError(
+            "no input file given".to_string(),
+        ));
+    };
+
+    let quiet = std::env::args().any(|arg| arg == "--quiet");
+
+    let contents = std::fs::read_to_string(&path).map_err(|e| {
+        prl_runtime::errors::ParserError::DataError(format!("cannot read '{path}': {e}"))
+    })?;
 
     let mut collector = JsonCollector::default();
     let mut adapter = JsonGrammarAuto::new(&mut collector);
 
-    let tree = parser::Parser::new().parse(&input, FileName::from("json.txt"), &mut adapter)?;
+    let tree =
+        parser::Parser::new().parse(&contents, FileName::from(path.as_str()), &mut adapter)?;
 
-    println!("Parse tree:");
-    println!("{}", tree.render());
-    println!("\nCollected values: {:?}", collector.values);
+    if !quiet {
+        println!("Parse tree:");
+        println!("{}", tree.render());
+        println!("\nCollected values: {:?}", collector.values);
+    }
+    println!("Elapsed time: {} ms", now.elapsed().as_millis());
     Ok(())
 }

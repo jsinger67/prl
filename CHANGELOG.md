@@ -91,3 +91,12 @@ grammar files with a parser generated from prl's own grammar.
   driver, token kinds for reserved terminal indices (EOI, NEWLINE, whitespace,
   comments), error reporting, and an optional `reporting` feature — all with
   zero external dependencies.
+
+## Unreleased
+
+### Added
+
+- The `prl` CLI reports the total runtime of every invocation once it has
+  completed (`Elapsed time: X ms`). It goes to stderr so redirected output of
+  machine-readable subcommands such as `format` stays clean; the JSON example
+  binary reads its input from a file argument now and prints its runtime too.

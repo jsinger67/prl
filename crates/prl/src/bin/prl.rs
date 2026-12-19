@@ -16,6 +16,7 @@
 //! with `cargo build`.
 
 use std::path::{Path, PathBuf};
+use std::time::Instant;
 
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
@@ -209,22 +210,30 @@ fn main() -> Result<()> {
     // a second init (or RUST_LOG=off) must not break generation.
     let _ = env_logger::try_init();
 
+    let now = Instant::now();
+
     let cli = Cli::parse();
-    match cli.command {
-        Some(Command::New(args)) => return new_project(&args),
-        Some(Command::First(args)) => return run_first_dump(&args),
-        Some(Command::Follow(args)) => return run_follow_dump(&args),
-        Some(Command::Decidable(args)) => return run_decidable(&args),
-        Some(Command::Conflicts(args)) => return run_conflicts(&args),
-        Some(Command::CalculateKTuples(args)) => return run_calculate_k_tuples(&args),
-        Some(Command::Format(args)) => return run_format(&args),
-        Some(Command::LeftRecursions(args)) => return run_left_recursions(&args),
-        Some(Command::LeftFactor(args)) => return run_left_factor(&args),
-        Some(Command::Productivity(args)) => return run_productivity(&args),
-        None => {}
+    let result = match cli.command {
+        Some(Command::New(args)) => new_project(&args),
+        Some(Command::First(args)) => run_first_dump(&args),
+        Some(Command::Follow(args)) => run_follow_dump(&args),
+        Some(Command::Decidable(args)) => run_decidable(&args),
+        Some(Command::Conflicts(args)) => run_conflicts(&args),
+        Some(Command::CalculateKTuples(args)) => run_calculate_k_tuples(&args),
+        Some(Command::Format(args)) => run_format(&args),
+        Some(Command::LeftRecursions(args)) => run_left_recursions(&args),
+        Some(Command::LeftFactor(args)) => run_left_factor(&args),
+        Some(Command::Productivity(args)) => run_productivity(&args),
+        None => run_generate(&cli.generate),
+    };
+
+    // Total runtime of the command, reported on stderr (as in the example
+    // binaries) so it never ends up in redirected output of machine-readable
+    // subcommands such as `format` or `left-factor`.
+    if result.is_ok() {
+        eprintln!("Elapsed time: {} ms", now.elapsed().as_millis());
     }
-    run_generate(&cli.generate)?;
-    Ok(())
+    result
 }
 
 // ---------------------------------------------------------------------------
