@@ -40,6 +40,19 @@ pub enum ParserKind {
     LALR,
 }
 
+/// The result of [`generate_parser_source`]: the parser source plus metadata
+/// about what was determined during generation.
+#[derive(Debug)]
+pub struct GeneratedParser {
+    /// The complete Rust source of the generated parser.
+    pub source: String,
+    /// Maximum lookahead the generated LL(k) parser actually needs — the
+    /// value baked into the source as `LOOKAHEAD_K` (the maximum over the
+    /// per-non-terminal lookahead DFAs). `None` for LALR(1), which has a
+    /// fixed one-token lookahead and no such notion.
+    pub llk_k: Option<usize>,
+}
+
 /// Options for parser source generation.
 #[derive(Debug, Clone)]
 pub struct GeneratorOptions {
@@ -69,8 +82,9 @@ impl Default for GeneratorOptions {
 }
 
 /// Generate the complete parser source for `cfg` (see [`GeneratorOptions`]
-/// for the parser kind and lookahead bound).
-pub fn generate_parser_source(cfg: &Cfg, options: &GeneratorOptions) -> Result<String> {
+/// for the parser kind and lookahead bound). Returns the source plus the
+/// maximum lookahead determined for LL(k) grammars ([`GeneratedParser::llk_k`]).
+pub fn generate_parser_source(cfg: &Cfg, options: &GeneratorOptions) -> Result<GeneratedParser> {
     if cfg.nonterminals.is_empty() {
         bail!("grammar has no non-terminals");
     }
@@ -88,23 +102,29 @@ pub fn generate_parser_source(cfg: &Cfg, options: &GeneratorOptions) -> Result<S
             let lookahead = crate::analysis::calculate_lookahead_dfas(cfg, options.max_k)?;
             debug!("lookahead DFAs done.");
             let stream_k = lookahead.values().map(|d| d.k).max().unwrap_or(1);
-            Ok(emit_ll_source(
-                cfg,
-                &scanner,
-                &lookahead,
-                stream_k,
-                options.max_parsing_depth,
-            ))
+            Ok(GeneratedParser {
+                source: emit_ll_source(
+                    cfg,
+                    &scanner,
+                    &lookahead,
+                    stream_k,
+                    options.max_parsing_depth,
+                ),
+                llk_k: Some(stream_k),
+            })
         }
         ParserKind::LALR => {
             let (table, conflicts) = crate::analysis::calculate_lalr1_parse_table(cfg)?;
-            Ok(emit_lalr_source(
-                cfg,
-                &scanner,
-                &table,
-                &conflicts,
-                options.max_parsing_depth,
-            ))
+            Ok(GeneratedParser {
+                source: emit_lalr_source(
+                    cfg,
+                    &scanner,
+                    &table,
+                    &conflicts,
+                    options.max_parsing_depth,
+                ),
+                llk_k: None,
+            })
         }
     }
 }
@@ -755,7 +775,9 @@ mod tests {
     #[test]
     fn test_generates_complete_source() {
         let cfg = cfg_of(CALC);
-        let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+        let source = generate_parser_source(&cfg, &GeneratorOptions::default())
+            .unwrap()
+            .source;
 
         // Core sections are present.
         assert!(source.contains("pub fn classify(c: char) -> u32"));
@@ -785,7 +807,9 @@ mod tests {
     #[test]
     fn test_terminal_names_cover_all_terminals() {
         let cfg = cfg_of(CALC);
-        let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+        let source = generate_parser_source(&cfg, &GeneratorOptions::default())
+            .unwrap()
+            .source;
         // The name table has exactly one entry per terminal; each entry is
         // its own quoted line (display names may contain quotes-like chars).
         let start = source.find("static TERMINAL_NAMES").expect("table present");
@@ -805,7 +829,9 @@ mod tests {
     #[test]
     fn test_lookahead_dfa_count_matches_nonterminals() {
         let cfg = cfg_of(CALC);
-        let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+        let source = generate_parser_source(&cfg, &GeneratorOptions::default())
+            .unwrap()
+            .source;
         let dfa_count = source.matches("RtLookaheadDFA {").count();
         assert_eq!(dfa_count, cfg.nonterminals.len());
     }
@@ -813,7 +839,9 @@ mod tests {
     #[test]
     fn test_lookahead_transitions_are_compact_tuple_literals() {
         let cfg = cfg_of(CALC);
-        let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+        let source = generate_parser_source(&cfg, &GeneratorOptions::default())
+            .unwrap()
+            .source;
 
         // Transitions are tuple-struct literals...
         assert!(source.contains("RtTrans("));
@@ -874,7 +902,7 @@ mod tests {
             kind: ParserKind::LALR,
             ..Default::default()
         };
-        let source = generate_parser_source(&cfg, &options).unwrap();
+        let source = generate_parser_source(&cfg, &options).unwrap().source;
 
         // Core LALR sections are present...
         assert!(source.contains("static PARSE_TABLE: LRParseTable"));
@@ -893,6 +921,31 @@ mod tests {
     }
 
     #[test]
+    fn test_llk_lookahead_is_reported_and_lalr_has_none() {
+        // LL(k): the generator reports the maximum lookahead it determined,
+        // and that value must be the one baked into the parser.
+        let cfg = cfg_of(CALC);
+        let llk = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+        let k = llk.llk_k.expect("LL(k) generation determines a lookahead");
+        assert!(
+            llk.source
+                .contains(&format!("const LOOKAHEAD_K: usize = {k};")),
+            "the reported k ({k}) should be baked in as LOOKAHEAD_K"
+        );
+
+        // LALR(1): fixed one-token lookahead, no determined value.
+        let lalr = generate_parser_source(
+            &cfg,
+            &GeneratorOptions {
+                kind: ParserKind::LALR,
+                ..Default::default()
+            },
+        )
+        .unwrap();
+        assert!(lalr.llk_k.is_none(), "LALR(1) has no determined lookahead");
+    }
+
+    #[test]
     fn test_max_parsing_depth_is_baked_in() {
         let cfg = cfg_of(CALC);
         for kind in [ParserKind::LLK, ParserKind::LALR] {
@@ -904,7 +957,8 @@ mod tests {
                     ..Default::default()
                 },
             )
-            .unwrap();
+            .unwrap()
+            .source;
             assert!(
                 source.contains("None, // max_parsing_depth"),
                 "{kind:?} default should bake in None"
@@ -919,7 +973,8 @@ mod tests {
                     ..Default::default()
                 },
             )
-            .unwrap();
+            .unwrap()
+            .source;
             assert!(
                 source.contains("Some(42), // max_parsing_depth"),
                 "{kind:?} should bake in the depth limit"
@@ -934,7 +989,9 @@ mod tests {
         // TERMINAL_NAMES table as a string literal, where a lone backslash
         // would be an invalid escape sequence.
         let cfg = cfg_of("%start S\n%%\nS: \"\\(\" S \"\\)\" | \"x\";\n");
-        let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+        let source = generate_parser_source(&cfg, &GeneratorOptions::default())
+            .unwrap()
+            .source;
         // The name table must embed the regex escape doubled — a lone
         // backslash would be an invalid Rust escape sequence. Compare against
         // the escaper's own output to avoid hand-counting escapes here.
@@ -951,7 +1008,7 @@ mod tests {
             kind: ParserKind::LALR,
             ..Default::default()
         };
-        let source = generate_parser_source(&cfg, &options).unwrap();
+        let source = generate_parser_source(&cfg, &options).unwrap().source;
         assert!(source.contains("shift-reduce conflict"), "{source}");
     }
 
@@ -960,7 +1017,9 @@ mod tests {
         // Inline literals (no own identifier production) render quoted;
         // pattern productions keep their declared name.
         let cfg = cfg_of("%start S\n%%\nS: '+' Num;\nNum: /[0-9]+/;\n");
-        let source = generate_parser_source(&cfg, &GeneratorOptions::default()).unwrap();
+        let source = generate_parser_source(&cfg, &GeneratorOptions::default())
+            .unwrap()
+            .source;
         assert!(source.contains("\"'+'\""), "literal display name missing");
         assert!(source.contains("\"Num\""), "named terminal kept");
     }

@@ -57,6 +57,9 @@ fn cli_generates_parser_source() {
     assert!(output.status.success());
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("checked successfully"), "{stdout}");
+    // The check-only summary names the grammar type too, with the maximum
+    // lookahead actually determined in place of `k` (this grammar needs 2).
+    assert!(stdout.contains("(3 productions, LL(2) parser)"), "{stdout}");
     assert!(!dir.join("another_parser.rs").exists());
 
     // An invalid grammar still fails in check mode.
@@ -331,5 +334,39 @@ fn cli_reports_grammar_errors() {
         .expect("run prl CLI on broken grammar");
 
     assert!(!output.status.success());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn cli_check_reports_lalr_grammar_type() {
+    let dir = std::env::temp_dir().join("prl_cli_check_lalr");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    // A grammar that declares itself LALR(1): checking it must report the
+    // type — without determining any lookahead, which LALR has no notion of.
+    let path = dir.join("lalr.par");
+    std::fs::write(
+        &path,
+        "%start S\n%grammar_type 'LALR(1)'\n%%\nS: 'a' 'b' | 'c';\n",
+    )
+    .expect("write grammar");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args(["-f", path.to_str().unwrap()])
+        .output()
+        .expect("run prl CLI in check mode");
+
+    assert!(
+        output.status.success(),
+        "CLI failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(
+        stdout.contains("LALR(1) parser (per %grammar_type)"),
+        "{stdout}"
+    );
+
     let _ = std::fs::remove_dir_all(&dir);
 }

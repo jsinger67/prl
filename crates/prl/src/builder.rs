@@ -123,6 +123,10 @@ pub struct BuildOutcome {
     pub from_directive: bool,
     /// Number of productions in the transformed grammar.
     pub productions: usize,
+    /// Maximum lookahead the generated LL(k) parser actually needs — the
+    /// value baked into the parser source as `LOOKAHEAD_K`. `None` for
+    /// LALR(1), which has a fixed one-token lookahead and no such notion.
+    pub llk_k: Option<usize>,
     /// Content hash of the input grammar (informational metadata only; not
     /// embedded into the generated output).
     pub grammar_hash: String,
@@ -229,7 +233,7 @@ pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
 
     let (kind, from_directive) = resolve_kind(&grammar, request.kind_override)?;
 
-    let parser_source = crate::generators::generate_parser_source(
+    let generated = crate::generators::generate_parser_source(
         &cfg,
         &crate::generators::GeneratorOptions {
             kind,
@@ -239,7 +243,7 @@ pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
     )
     .context("parser generation failed")?;
 
-    std::fs::write(&request.parser_out, &parser_source)
+    std::fs::write(&request.parser_out, &generated.source)
         .with_context(|| format!("cannot write parser '{}'", request.parser_out.display()))?;
 
     let mut written: Vec<PathBuf> = vec![request.parser_out.clone()];
@@ -264,6 +268,7 @@ pub fn build(request: &BuildRequest) -> Result<BuildOutcome> {
         kind,
         from_directive,
         productions: cfg.productions.len(),
+        llk_k: generated.llk_k,
         grammar_hash: hash,
         parser_written: written[0].clone(),
         actions_written: written.into_iter().nth(1),

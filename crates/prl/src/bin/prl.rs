@@ -240,6 +240,20 @@ fn main() -> Result<()> {
 // generation (default mode)
 // ---------------------------------------------------------------------------
 
+/// Human-readable grammar/parser type for CLI summaries, with the placeholder
+/// `k` replaced by the maximum lookahead actually determined on LL(k)
+/// grammars — the value generated parsers bake in as `LOOKAHEAD_K`. Shared by
+/// the check-only and generation paths so both report the same thing.
+fn grammar_type_name(kind: prl::generators::ParserKind, llk_k: Option<usize>) -> String {
+    match kind {
+        prl::generators::ParserKind::LALR => "LALR(1)".to_string(),
+        prl::generators::ParserKind::LLK => match llk_k {
+            Some(k) => format!("LL({k})"),
+            None => "LL(k)".to_string(),
+        },
+    }
+}
+
 fn run_generate(args: &GenerateArgs) -> Result<()> {
     let grammar_file = args.file.as_ref().ok_or_else(|| {
         anyhow::anyhow!("--file <FILE> is required in generation mode (use `prl new` to scaffold)")
@@ -267,15 +281,36 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
             );
         }
 
-        let (cfg, _grammar) = prl::builder::obtain_cfg(grammar_file)
+        let (cfg, grammar) = prl::builder::obtain_cfg(grammar_file)
             .with_context(|| format!("grammar check failed for '{}'", grammar_file.display()))?;
         // The same decidability analysis the generation path runs: a grammar
         // that is not LL(k) at the requested lookahead would fail later with
         // a less obvious error, so surface it right here.
         let mut sets = prl::analysis::SetCache::new(args.lookahead);
-        prl::analysis::calculate_k(&cfg, args.lookahead, &mut sets)?;
+        // Maximum lookahead over all non-terminals — the same value the
+        // generation path determines. Clamped to at least 1 when reporting:
+        // single-production non-terminals need no decision, but generated
+        // parsers always bake in `LOOKAHEAD_K >= 1`.
+        let grammar_k = prl::analysis::calculate_k(&cfg, args.lookahead, &mut sets)?;
+
+        // Same type report as the generation summary: on LL(k) grammars the
+        // placeholder `k` is replaced with that determined lookahead. Without
+        // a kind override only the grammar's own declaration decides — LALR(1)
+        // grammars have no determined lookahead.
+        let (kind, llk_k) = if prl::builder::is_llk(&grammar) {
+            (prl::generators::ParserKind::LLK, Some(grammar_k.max(1)))
+        } else {
+            (prl::generators::ParserKind::LALR, None)
+        };
+        let kind_name = grammar_type_name(kind, llk_k);
+        let directive_note = if grammar.grammar_type.is_some() {
+            " (per %grammar_type)"
+        } else {
+            ""
+        };
+
         println!(
-            "Grammar '{}' checked successfully ({} productions). No parser generated; pass -p <FILE> to write one.",
+            "Grammar '{}' checked successfully ({} productions, {kind_name} parser{directive_note}). No parser generated; pass -p <FILE> to write one.",
             grammar_file.display(),
             cfg.productions.len(),
         );
@@ -305,10 +340,10 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
     let outcome = prl::builder::build(&request)
         .with_context(|| format!("generation failed for '{}'", request.grammar.display()))?;
 
-    let kind_name = match outcome.kind {
-        prl::generators::ParserKind::LALR => "LALR(1)",
-        prl::generators::ParserKind::LLK => "LL(k)",
-    };
+    // The grammar type in the summary; for LL(k) grammars the placeholder `k`
+    // is substituted with the maximum lookahead actually determined during
+    // generation (the value baked into the parser as `LOOKAHEAD_K`).
+    let kind_name = grammar_type_name(outcome.kind, outcome.llk_k);
     let directive_note = if outcome.from_directive {
         " (per %grammar_type)"
     } else {

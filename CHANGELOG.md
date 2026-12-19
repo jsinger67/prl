@@ -100,3 +100,14 @@ grammar files with a parser generated from prl's own grammar.
   completed (`Elapsed time: X ms`). It goes to stderr so redirected output of
   machine-readable subcommands such as `format` stays clean; the JSON example
   binary reads its input from a file argument now and prints its runtime too.
+
+### Changed
+
+- CLI summaries now name the grammar type with its actual lookahead:
+  generation reports e.g. `LL(2) parser` instead of the generic `LL(k)` — the
+  maximum lookahead determined during analysis, the value generated parsers
+  bake in as `LOOKAHEAD_K`. The check-only mode (`prl -f <file>` without `-p`)
+  reports the type for the first time. LALR(1) keeps its fixed name; grammars
+  declared via `%grammar_type` are annotated `(per %grammar_type)` in both
+  paths. The determined lookahead is exposed to library users as
+  `BuildOutcome::llk_k`.
