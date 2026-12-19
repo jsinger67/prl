@@ -16,6 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   completed (`Elapsed time: X ms`). It goes to stderr so redirected output of
   machine-readable subcommands such as `format` stays clean; the JSON example
   binary reads its input from a file argument now and prints its runtime too.
+- Check-only mode prints a stderr heartbeat (`Still checking grammar ...`)
+  once its analysis runs past five seconds — large grammars otherwise look
+  hung without progress, while quick checks stay completely silent.
 
 ### Changed
 

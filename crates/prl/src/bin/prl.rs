@@ -17,10 +17,59 @@
 //! with `cargo build`.
 
 use std::path::{Path, PathBuf};
-use std::time::Instant;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand};
+
+/// Periodic stderr heartbeat for potentially slow analysis phases.
+///
+/// A spawned thread wakes every `step` and, once the guarded phase has run
+/// longer than `interval`, writes `message` to stderr — so fast runs stay
+/// completely silent while long ones (large-grammar decidability analysis,
+/// parse-table construction) visibly show they are still alive. Output goes
+/// to stderr only, never polluting redirected stdout; dropping the guard
+/// stops and joins the thread at its next tick.
+struct Heartbeat {
+    stop: Arc<AtomicBool>,
+    handle: Option<std::thread::JoinHandle<()>>,
+}
+
+impl Drop for Heartbeat {
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::Release);
+        if let Some(handle) = self.handle.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
+fn heartbeat(interval: Duration, message: &str) -> Heartbeat {
+    let stop = Arc::new(AtomicBool::new(false));
+    let thread_stop = Arc::clone(&stop);
+    let message = message.to_string();
+    let handle = std::thread::spawn(move || {
+        let step = Duration::from_millis(100);
+        let started = Instant::now();
+        let mut next_report = interval;
+        loop {
+            if thread_stop.load(Ordering::Acquire) {
+                return;
+            }
+            std::thread::sleep(step);
+            if started.elapsed() >= next_report {
+                eprintln!("{message}");
+                next_report += interval;
+            }
+        }
+    });
+    Heartbeat {
+        stop,
+        handle: Some(handle),
+    }
+}
 
 /// Generate a parser (and optional trait) from a prl grammar file.
 #[derive(Parser)]
@@ -305,6 +354,16 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
         // analysis, an LALR(1) grammar gets its parse table built. Both
         // surface problems right here instead of later at `-p` time.
         let (kind, from_directive) = prl::builder::resolve_kind(&grammar, kind_override)?;
+
+        // Large grammars can keep the type-specific analysis busy for minutes
+        // (FIRST/FOLLOW tuple sets alone take seconds per lookahead level);
+        // without a sign of life that reads as a hang. The heartbeat prints to
+        // stderr only after the threshold, so quick checks stay silent and
+        // redirected output is never mixed with progress lines.
+        let _heartbeat = heartbeat(
+            Duration::from_secs(5),
+            "Still checking grammar — large grammars can take a while (Ctrl+C aborts).",
+        );
 
         // LALR(1): (table states, shift-reduce, reduce-reduce conflicts).
         let mut lalr_detail = None;
