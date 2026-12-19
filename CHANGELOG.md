@@ -86,7 +86,7 @@ grammar files with a parser generated from prl's own grammar.
 - Lookahead DFAs are minimized before baking them into parsers (partition
   refinement on equivalent states; conflict detection still runs beforehand).
   Lookahead transitions are emitted as compact `RtTrans(from, terminal, to,
-prod)` tuple literals with a `#[rustfmt::skip]`-marked static, so tables
+  prod)` tuple literals with a `#[rustfmt::skip]`-marked static, so tables
   stay dense instead of being reflowed. Together these cut the generated
   parser for the veryl grammar from ~2.5M lines down to ~109k — smaller than
   the parol baseline it was compared against.
