@@ -35,6 +35,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   resolved (generated parsers document them the same way). Cost is roughly
   that of one parser generation; LL(k) grammars are unaffected.
 
+### Removed
+
+- The `-l/--lalr` flag; parser-kind selection is now the explicit
+  `-g/--grammar-type <TYPE>` (`LL(k)` or `LALR(1)`, case-insensitive, legacy
+  `LR(1)` accepted). It overrides a grammar's `%grammar_type` declaration in
+  both directions — previously LALR(1) could be forced but LL(k) could not —
+  and applies to check-only mode as well. The type vocabulary is shared with
+  the directive through `builder::parse_grammar_type`, so future grammar kinds
+  only need a single match arm.
+
 ### Fixed
 
 - Check-only mode no longer applies the LL(k) decidability analysis to

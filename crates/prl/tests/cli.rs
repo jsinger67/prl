@@ -173,10 +173,11 @@ fn cli_generates_lalr_parser() {
             grammar_path.to_str().unwrap(),
             "-p",
             parser_path.to_str().unwrap(),
-            "-l",
+            "-g",
+            "LALR(1)",
         ])
         .output()
-        .expect("run prl CLI with -l");
+        .expect("run prl CLI with -g");
 
     assert!(
         output.status.success(),
@@ -372,6 +373,49 @@ fn cli_check_reports_lalr_grammar_type() {
     // itself — the LALR analogue of the determined k on LL(k).
     assert!(stdout.contains("LALR(1) parse table"), "{stdout}");
     assert!(stdout.contains(", no conflicts"), "{stdout}");
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn cli_grammar_type_flag_overrides_and_validates() {
+    let dir = std::env::temp_dir().join("prl_cli_gflag");
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+
+    // A grammar without a %grammar_type declaration defaults to LL(k); `-g`
+    // overrides that in check-only mode too, so the LALR path gets validated.
+    let path = dir.join("plain.par");
+    std::fs::write(&path, "%start S\n%%\nS: 'a' | 'b';\n").expect("write grammar");
+
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args(["-f", path.to_str().unwrap(), "-g", "LALR(1)"])
+        .output()
+        .expect("run prl CLI with -g in check mode");
+
+    assert!(
+        output.status.success(),
+        "CLI failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    assert!(stdout.contains("LALR(1) parser"), "{stdout}");
+    // No directive declared the type, so no "(per %grammar_type)" annotation.
+    assert!(!stdout.contains("per %grammar_type"), "{stdout}");
+
+    // An unknown type fails cleanly and lists what is expected.
+    let output = Command::new(env!("CARGO_BIN_EXE_prl"))
+        .args(["-f", path.to_str().unwrap(), "-g", "wat"])
+        .output()
+        .expect("run prl CLI with invalid -g");
+
+    assert!(!output.status.success());
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr.contains("unsupported grammar type 'wat'"),
+        "{stderr}"
+    );
+    assert!(stderr.contains("LL(k)"), "{stderr}");
 
     let _ = std::fs::remove_dir_all(&dir);
 }

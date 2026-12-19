@@ -28,7 +28,7 @@ petgraph, derive_builder, function_name, once_cell, log and thiserror.
 | `-e` expanded grammar            | `-e <FILE>`                    | writes the transformed grammar (EBNF-flattened, one production per alternative) in PAR format with `/* i */` index comments — refer to production indices that only exist in this form; stdout mode (`-e--`) not implemented yet             |
 | `-L c-sharp`                     | —                              | Rust-only target                                                                                                                                                                                                                             |
 | `--max-parsing-depth <n>`        | `--max-parsing-depth <n>`      | same: caps the production nesting depth the generated parser enforces at runtime, so deeply nested inputs yield a clean `MaxParsingDepthExceeded` error instead of a stack overflow (push-semantics productions don't count; off by default) |
-| —                                | `-l`, `--no-rustfmt`           | `-l` forces LALR(1); outputs are rustfmt-formatted by default                                                                                                                                                                                |
+| —                                | `-g/--grammar-type <TYPE>`, `--no-rustfmt` | `-g LL(k)`/`-g LALR(1)` overrides the grammar's declared type in both directions (also in check-only mode); outputs are rustfmt-formatted by default                                                                                                       |
 
 ### Analysis subcommands
 
@@ -52,7 +52,8 @@ identical to the ones embedded in generated parsers (`'+', Number,
 CommentsTerm, ...`).
 
 Both generators honor a `%grammar_type 'LL(k)' / 'LALR(1)'` directive in the
-`.par` file; an explicit `-l` flag still overrides whatever the file says.
+`.par` file; an explicit `-g <TYPE>` flag still overrides whatever the file
+says — in generation and check-only mode alike.
 After generation, prl runs rustfmt over its outputs automatically (opt-out via
 `--no-rustfmt`, or `BuildRequest::format_outputs = false`).
 

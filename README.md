@@ -56,11 +56,12 @@ cargo run -p prl --bin prl -- \
     -a generated/grammar_trait.rs
 ```
 
-The CLI defaults to an LL(k) parser; `-l` generates the LALR(1) table-driven
-variant instead. A grammar may also declare its kind with
-`%grammar_type 'LALR(1)'` — then the file is self-contained and `-l` remains
-an override. Outputs are formatted with rustfmt as part of generation
-(`--no-rustfmt` opts out).
+The CLI defaults to an LL(k) parser; `-g LALR(1)` generates the table-driven
+variant instead (`-g LL(k)` forces the predictive one — the flag works in
+both directions and also applies to check-only mode). A grammar may also
+declare its kind with `%grammar_type 'LALR(1)'` — then the file is
+self-contained and `-g` remains an override. Outputs are formatted with
+rustfmt as part of generation (`--no-rustfmt` opts out).
 
 Use the parser from your crate:
 

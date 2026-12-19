@@ -52,7 +52,7 @@ LALR engine performs binary searches through its parse tables per token. Both
 are generated from the same grammar file; regenerate the LALR variant with:
 
 ```sh
-prl -l -f examples/json/json.par -p examples/json/src/parser_lalr.rs
+prl -g LALR(1) -f examples/json/json.par -p examples/json/src/parser_lalr.rs
 ```
 
 ## Running the benchmarks

@@ -4,8 +4,9 @@
 //! a self-contained parser source (all grammar tables baked in, depends only
 //! on `prl_runtime`) plus an optional semantic-action grammar trait. The
 //! parser kind defaults to the grammar file's `%grammar_type` directive
-//! (LL(k) if absent); `-l` overrides it with LALR(1). Outputs are formatted
-//! with rustfmt as part of generation.
+//! (LL(k) if absent); `-g/--grammar-type <TYPE>` overrides it explicitly
+//! (`LL(k)` or `LALR(1)`, in generation and check-only mode alike). Outputs
+//! are formatted with rustfmt as part of generation.
 //!
 //! Without `-p <FILE>` nothing is generated: `prl -f <file>` then only
 //! checks the grammar (syntax and transformation), which is the fast path
@@ -83,10 +84,12 @@ struct GenerateArgs {
     #[arg(short = 'p', long)]
     parser: Option<PathBuf>,
 
-    /// Generate an LALR(1) parse-table parser instead of the kind given by
-    /// `%grammar_type` (default: LL(k)).
-    #[arg(short = 'l', long)]
-    lalr: bool,
+    /// Parser kind to generate — `LL(k)` or `LALR(1)` (case-insensitive;
+    /// legacy spelling `LR(1)` accepted). Overrides the grammar file's
+    /// `%grammar_type` directive; defaults to the directive's value, or LL(k)
+    /// when absent. Applies to generation and check-only mode alike.
+    #[arg(short = 'g', long = "grammar-type", value_name = "TYPE")]
+    grammar_type: Option<String>,
 
     /// Write the semantic-action grammar trait (AST types, user hook trait
     /// and auto adapter) to this path.
@@ -259,6 +262,19 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
         anyhow::anyhow!("--file <FILE> is required in generation mode (use `prl new` to scaffold)")
     })?;
 
+    // `-g <TYPE>` overrides the grammar's own type declaration (directive or
+    // default) for this run — in generation and check-only mode alike, so a
+    // kind forced here is validated and generated exactly as reported.
+    let kind_override = match args.grammar_type.as_deref() {
+        Some(spec) => Some(prl::builder::parse_grammar_type(spec).ok_or_else(|| {
+            anyhow::anyhow!(
+                "unsupported grammar type '{spec}' for -g/--grammar-type; expected \
+                 'LL(k)' or 'LALR(1)' (case-insensitive, legacy 'LR(1)' accepted)"
+            )
+        })?),
+        None => None,
+    };
+
     // Without `-p` there is no output target: only check the grammar (syntax
     // and transformation) instead of generating. Iterating on a `.par` file
     // then does not pay for parser generation, and no default-named file
@@ -266,7 +282,6 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
     if args.parser.is_none() {
         let ignored = [
             ("--actions", args.actions.is_some()),
-            ("-l/--lalr", args.lalr),
             ("--expanded", args.expanded.is_some()),
             ("--max-parsing-depth", args.max_parsing_depth.is_some()),
         ]
@@ -284,12 +299,12 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
         let (cfg, grammar) = prl::builder::obtain_cfg(grammar_file)
             .with_context(|| format!("grammar check failed for '{}'", grammar_file.display()))?;
 
-        // Resolve the type exactly like generation does (directive or LL(k)
-        // default), then validate that declaration the way generation will:
-        // an LL(k) grammar gets the decidability analysis, an LALR(1) grammar
-        // gets its parse table built. Both surface problems right here
-        // instead of later at `-p` time.
-        let (kind, from_directive) = prl::builder::resolve_kind(&grammar, None)?;
+        // Resolve the type exactly like generation does (`-g` override, then
+        // directive, then LL(k) default), then validate that declaration the
+        // way generation will: an LL(k) grammar gets the decidability
+        // analysis, an LALR(1) grammar gets its parse table built. Both
+        // surface problems right here instead of later at `-p` time.
+        let (kind, from_directive) = prl::builder::resolve_kind(&grammar, kind_override)?;
 
         // LALR(1): (table states, shift-reduce, reduce-reduce conflicts).
         let mut lalr_detail = None;
@@ -368,11 +383,9 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
         max_parsing_depth: args.max_parsing_depth,
         expanded_grammar_out: args.expanded.clone(),
         format_outputs: !args.no_rustfmt,
-        kind_override: if args.lalr {
-            Some(prl::generators::ParserKind::LALR)
-        } else {
-            None // grammar directive decides, LL(k) default
-        },
+        // `-g` value if given; otherwise the grammar directive decides, with
+        // LL(k) as the default.
+        kind_override,
         // The CLI is not a build script — no cargo rerun instructions.
         cargo_integration: false,
     };

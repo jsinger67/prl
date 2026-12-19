@@ -168,10 +168,24 @@ pub fn obtain_cfg(grammar_path: &Path) -> Result<(Cfg, Grammar)> {
     Ok((cfg, grammar))
 }
 
-/// Resolve the parser kind: explicit override first, then the grammar file's
-/// `%grammar_type` directive, finally the LL(k) default. Public so callers —
-/// e.g. the CLI's check-only mode — report exactly the type generation would
-/// use, including validation of unsupported directive values.
+/// The parser-kind vocabulary shared by the `%grammar_type` directive and
+/// the CLI's `-g/--grammar-type`: case-insensitive `LL(k)` or `LALR(1)`
+/// (legacy spelling `LR(1)` accepted). `None` for anything else, so callers
+/// can craft their own error context; new parser kinds extend this match —
+/// the single source of truth for spellings.
+pub fn parse_grammar_type(spec: &str) -> Option<ParserKind> {
+    match spec.trim().to_ascii_lowercase().as_str() {
+        "ll(k)" => Some(ParserKind::LLK),
+        "lalr(1)" | "lr(1)" => Some(ParserKind::LALR),
+        _ => None,
+    }
+}
+
+/// Resolve the parser kind: explicit override first (the CLI's `-g`), then
+/// the grammar file's `%grammar_type` directive, finally the LL(k) default.
+/// Public so callers — e.g. the CLI's check-only mode — report exactly the
+/// type generation would use, including validation of unsupported directive
+/// values.
 pub fn resolve_kind(
     grammar: &Grammar,
     kind_override: Option<ParserKind>,
@@ -180,11 +194,9 @@ pub fn resolve_kind(
         return Ok((kind, false));
     }
     if let Some(spec) = grammar.grammar_type.as_ref() {
-        let normalized = spec.trim().to_ascii_lowercase();
-        match normalized.as_str() {
-            "ll(k)" => return Ok((ParserKind::LLK, true)),
-            "lalr(1)" | "lr(1)" => return Ok((ParserKind::LALR, true)),
-            _ => bail!("unsupported %grammar_type '{spec}': expected 'LL(k)' or 'LALR(1)'"),
+        match parse_grammar_type(spec) {
+            Some(kind) => return Ok((kind, true)),
+            None => bail!("unsupported %grammar_type '{spec}': expected 'LL(k)' or 'LALR(1)'"),
         }
     }
     Ok((ParserKind::LLK, false))
