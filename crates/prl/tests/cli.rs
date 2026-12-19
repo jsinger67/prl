@@ -367,6 +367,11 @@ fn cli_check_reports_lalr_grammar_type() {
         stdout.contains("LALR(1) parser (per %grammar_type)"),
         "{stdout}"
     );
+    // The check additionally validates the declared type by building the
+    // parse table up front, and reports the conflict total in the summary
+    // itself — the LALR analogue of the determined k on LL(k).
+    assert!(stdout.contains("LALR(1) parse table"), "{stdout}");
+    assert!(stdout.contains(", no conflicts"), "{stdout}");
 
     let _ = std::fs::remove_dir_all(&dir);
 }

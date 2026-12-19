@@ -27,6 +27,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   declared via `%grammar_type` are annotated `(per %grammar_type)` in both
   paths. The determined lookahead is exposed to library users as
   `BuildOutcome::llk_k`.
+- Check-only mode now verifies grammars declared as LALR(1) too: it builds
+  their parse table up front, so construction problems surface immediately
+  instead of at generation time. The summary names the determined type and
+  its facts inline — `LL(k)` for LL(k) grammars, the conflict total for
+  LALR(1) ones, with a shift-reduce / reduce-reduce breakdown when any are
+  resolved (generated parsers document them the same way). Cost is roughly
+  that of one parser generation; LL(k) grammars are unaffected.
+
+### Fixed
+
+- Check-only mode no longer applies the LL(k) decidability analysis to
+  grammars declared as LALR(1): such grammars have no finite lookahead on
+  which their productions can be distinguished, so FIRST/FOLLOW tuple sets
+  grew without bound and the check appeared to hang. The LL-only subcommands
+  (`decidable`, `conflicts`, `calculate-k-tuples`) and `left-factor` now
+  refuse LALR(1) grammars up front with a message naming the tool and its
+  declared type, instead of applying an analysis that has no meaning for
+  them.
 
 ## 0.1.2 — 2026-12-18
 

@@ -119,7 +119,9 @@ fn decidable_rejects_lalr_grammars() -> Result<()> {
     let grammar = "%start S\n%grammar_type 'LALR(1)'\n%%\nS: \"a\" | \"b\";\n";
     let out = run_inline(grammar, "decidable-lalr", "decidable", &[])?;
     assert!(!out.status.success());
-    assert!(stderr_of(&out).contains("only LL grammars"));
+    let stderr = stderr_of(&out);
+    assert!(stderr.contains("LALR(1) grammar per its %grammar_type directive"));
+    assert!(stderr.contains("`decidable`"));
     Ok(())
 }
 
@@ -185,7 +187,9 @@ fn calculate_k_tuples_rejects_lalr_grammars() -> Result<()> {
     let grammar = "%start S\n%grammar_type 'LALR(1)'\n%%\nS: \"a\" | \"b\";\n";
     let out = run_inline(grammar, "ktuples-lalr", "calculate-k-tuples", &[])?;
     assert!(!out.status.success());
-    assert!(stderr_of(&out).contains("only LL grammars"));
+    let stderr = stderr_of(&out);
+    assert!(stderr.contains("LALR(1) grammar per its %grammar_type directive"));
+    assert!(stderr.contains("`calculate-k-tuples`"));
     Ok(())
 }
 
@@ -294,7 +298,20 @@ fn left_factor_rejects_lalr_grammars() -> Result<()> {
     let grammar = "%start S\n%grammar_type 'LALR(1)'\n%%\nS: \"a\" | \"b\";\n";
     let out = run_inline(grammar, "lf-lalr", "left-factor", &[])?;
     assert!(!out.status.success());
-    assert!(stderr_of(&out).contains("only LL grammars"));
+    let stderr = stderr_of(&out);
+    assert!(stderr.contains("LALR(1) grammar per its %grammar_type directive"));
+    assert!(stderr.contains("`left-factor`"));
+    Ok(())
+}
+
+#[test]
+fn conflicts_rejects_lalr_grammars() -> Result<()> {
+    let grammar = "%start S\n%grammar_type 'LALR(1)'\n%%\nS: \"a\" | \"b\";\n";
+    let out = run_inline(grammar, "conflicts-lalr", "conflicts", &[])?;
+    assert!(!out.status.success());
+    let stderr = stderr_of(&out);
+    assert!(stderr.contains("LALR(1) grammar per its %grammar_type directive"));
+    assert!(stderr.contains("`conflicts`"));
     Ok(())
 }
 

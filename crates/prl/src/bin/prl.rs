@@ -283,37 +283,77 @@ fn run_generate(args: &GenerateArgs) -> Result<()> {
 
         let (cfg, grammar) = prl::builder::obtain_cfg(grammar_file)
             .with_context(|| format!("grammar check failed for '{}'", grammar_file.display()))?;
-        // The same decidability analysis the generation path runs: a grammar
-        // that is not LL(k) at the requested lookahead would fail later with
-        // a less obvious error, so surface it right here.
-        let mut sets = prl::analysis::SetCache::new(args.lookahead);
-        // Maximum lookahead over all non-terminals — the same value the
-        // generation path determines. Clamped to at least 1 when reporting:
-        // single-production non-terminals need no decision, but generated
-        // parsers always bake in `LOOKAHEAD_K >= 1`.
-        let grammar_k = prl::analysis::calculate_k(&cfg, args.lookahead, &mut sets)?;
 
-        // Same type report as the generation summary: on LL(k) grammars the
-        // placeholder `k` is replaced with that determined lookahead. Without
-        // a kind override only the grammar's own declaration decides — LALR(1)
-        // grammars have no determined lookahead.
-        let (kind, llk_k) = if prl::builder::is_llk(&grammar) {
-            (prl::generators::ParserKind::LLK, Some(grammar_k.max(1)))
-        } else {
-            (prl::generators::ParserKind::LALR, None)
+        // Resolve the type exactly like generation does (directive or LL(k)
+        // default), then validate that declaration the way generation will:
+        // an LL(k) grammar gets the decidability analysis, an LALR(1) grammar
+        // gets its parse table built. Both surface problems right here
+        // instead of later at `-p` time.
+        let (kind, from_directive) = prl::builder::resolve_kind(&grammar, None)?;
+
+        // LALR(1): (table states, shift-reduce, reduce-reduce conflicts).
+        let mut lalr_detail = None;
+        let llk_k = match kind {
+            prl::generators::ParserKind::LLK => {
+                // An LALR(1) grammar has no LL decidability to check, and
+                // forcing the analysis on it would spin through ever-growing
+                // tuple sets until it looks hung. The analysis also surfaces
+                // grammars that are not LL(k) at all right here.
+                let mut sets = prl::analysis::SetCache::new(args.lookahead);
+                // Maximum lookahead over all non-terminals — the same value
+                // parsers bake in as `LOOKAHEAD_K`, clamped to at least 1.
+                let k = prl::analysis::calculate_k(&cfg, args.lookahead, &mut sets)?;
+                Some(k.max(1))
+            }
+            prl::generators::ParserKind::LALR => {
+                // Conflicts are not fatal — generated parsers resolve them
+                // with parol's policy and document them — but a construction
+                // failure is real news, so report it now.
+                let (table, conflicts) = prl::analysis::calculate_lalr1_parse_table(&cfg)
+                    .context("LALR(1) parse table construction failed")?;
+                let shift_reduce = conflicts
+                    .iter()
+                    .filter(|c| matches!(c, prl::analysis::Conflict::ShiftReduce { .. }))
+                    .count();
+                let reduce_reduce = conflicts.len() - shift_reduce;
+                lalr_detail = Some((table.states.len(), shift_reduce, reduce_reduce));
+                None
+            }
         };
+
         let kind_name = grammar_type_name(kind, llk_k);
-        let directive_note = if grammar.grammar_type.is_some() {
+        let directive_note = if from_directive {
             " (per %grammar_type)"
         } else {
             ""
         };
 
+        // The conflict total joins the summary inline for LALR(1) grammars —
+        // the analogue of the determined k on LL(k).
+        let conflict_info = match (kind, &lalr_detail) {
+            (prl::generators::ParserKind::LALR, Some((_, sr, rr))) => {
+                let total = *sr + *rr;
+                if total == 0 {
+                    ", no conflicts".to_string()
+                } else {
+                    format!(", {total} conflict{}", if total == 1 { "" } else { "s" })
+                }
+            }
+            _ => String::new(),
+        };
+
         println!(
-            "Grammar '{}' checked successfully ({} productions, {kind_name} parser{directive_note}). No parser generated; pass -p <FILE> to write one.",
+            "Grammar '{}' checked successfully ({} productions, {kind_name} parser{directive_note}{conflict_info}). No parser generated; pass -p <FILE> to write one.",
             grammar_file.display(),
             cfg.productions.len(),
         );
+        if let Some((states, sr, rr)) = lalr_detail {
+            let breakdown = match (sr, rr) {
+                (0, 0) => String::new(),
+                _ => format!(" ({sr} shift-reduce / {rr} reduce-reduce resolved)"),
+            };
+            println!("LALR(1) parse table: {states} states{breakdown}.");
+        }
         return Ok(());
     }
 
@@ -398,6 +438,27 @@ fn terminal_names(cfg: &prl::grammar::Cfg) -> Vec<String> {
     prl::generators::terminal_display_names(cfg)
 }
 
+/// Refuse to apply an LL-only tool to a grammar that resolves to LALR(1).
+///
+/// A grammar counts as LALR(1) here exactly when it declares
+/// `%grammar_type 'LALR(1)'` (the generation mode's `-l` override is resolved
+/// by [`prl::builder::resolve_kind`] there, so this tool set never sees it).
+/// Such grammars have no notion of predictive lookahead: FIRST/FOLLOW tuple
+/// sets can never be made pairwise disjoint at any finite k, so applying
+/// these tools would either fail obscurely or spin on sets that grow without
+/// bound — abort up front with a message naming the tool instead.
+fn require_llk(grammar_file: &Path, grammar: &prl::par_parser::Grammar, tool: &str) -> Result<()> {
+    let (kind, _) = prl::builder::resolve_kind(grammar, None)?;
+    if kind == prl::generators::ParserKind::LLK {
+        return Ok(());
+    }
+    bail!(
+        "grammar '{}' is an LALR(1) grammar per its %grammar_type directive; \
+         `{tool}` only applies to LL(k) grammars",
+        grammar_file.display()
+    )
+}
+
 /// `prl first`: FIRST(k) per production and per non-terminal.
 fn run_first_dump(args: &SetDumpArgs) -> Result<()> {
     check_k(args.lookahead)?;
@@ -439,9 +500,7 @@ fn run_follow_dump(args: &SetDumpArgs) -> Result<()> {
 fn run_decidable(args: &LookaheadArgs) -> Result<()> {
     check_k(args.lookahead)?;
     let (cfg, grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
-    if !prl::builder::is_llk(&grammar) {
-        bail!("only LL grammars are supported for calculating decidability");
-    }
+    require_llk(&args.grammar_file, &grammar, "decidable")?;
 
     let mut sets = prl::analysis::SetCache::new(args.lookahead);
     let mut k_max = 0usize;
@@ -467,9 +526,7 @@ fn run_decidable(args: &LookaheadArgs) -> Result<()> {
 fn run_conflicts(args: &LookaheadArgs) -> Result<()> {
     check_k(args.lookahead)?;
     let (cfg, grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
-    if !prl::builder::is_llk(&grammar) {
-        bail!("only LL grammars are supported for conflict analysis");
-    }
+    require_llk(&args.grammar_file, &grammar, "conflicts")?;
 
     let mut sets = prl::analysis::SetCache::new(args.lookahead);
     let names = terminal_names(&cfg);
@@ -512,9 +569,7 @@ fn run_conflicts(args: &LookaheadArgs) -> Result<()> {
 fn run_calculate_k_tuples(args: &SetDumpArgs) -> Result<()> {
     check_k(args.lookahead)?;
     let (cfg, grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
-    if !prl::builder::is_llk(&grammar) {
-        bail!("only LL grammars are supported for calculating k-tuples");
-    }
+    require_llk(&args.grammar_file, &grammar, "calculate-k-tuples")?;
 
     let mut sets = prl::analysis::SetCache::new(args.lookahead);
     let tuples = prl::analysis::calculate_k_tuples(&cfg, args.lookahead, &mut sets)?;
@@ -563,9 +618,7 @@ fn run_left_recursions(args: &GrammarFileArgs) -> Result<()> {
 /// it (stdout by default, `-o/--output-file` for a file).
 fn run_left_factor(args: &LeftFactorArgs) -> Result<()> {
     let (cfg, grammar) = prl::builder::obtain_cfg(&args.grammar_file)?;
-    if !prl::builder::is_llk(&grammar) {
-        bail!("only LL grammars are supported for left-factoring");
-    }
+    require_llk(&args.grammar_file, &grammar, "left-factor")?;
 
     let factored = prl::grammar::left_factoring::left_factor(&cfg);
     // Keep the original grammar's prolog metadata (title/comment/type).

@@ -169,8 +169,10 @@ pub fn obtain_cfg(grammar_path: &Path) -> Result<(Cfg, Grammar)> {
 }
 
 /// Resolve the parser kind: explicit override first, then the grammar file's
-/// `%grammar_type` directive, finally the LL(k) default.
-fn resolve_kind(
+/// `%grammar_type` directive, finally the LL(k) default. Public so callers —
+/// e.g. the CLI's check-only mode — report exactly the type generation would
+/// use, including validation of unsupported directive values.
+pub fn resolve_kind(
     grammar: &Grammar,
     kind_override: Option<ParserKind>,
 ) -> Result<(ParserKind, bool)> {
