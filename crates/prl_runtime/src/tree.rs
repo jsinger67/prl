@@ -255,6 +255,10 @@ impl TreeBuilder {
 
     /// Appends a token as a leaf of the innermost open node.
     /// Skipped tokens become `NodeKind::Skip` leaves.
+    ///
+    /// TODO: record `token.location.start`/`.end` here as source offsets, so
+    /// prl_layout can label leaves with the scanned text — design sketch in
+    /// `docs/backlog.md` (repository root).
     pub fn add_token(&mut self, token: &crate::token::Token<'_>) {
         let kind = if token.skip {
             NodeKind::Skip

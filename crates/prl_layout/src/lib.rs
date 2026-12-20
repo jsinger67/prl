@@ -36,6 +36,12 @@
 //! The crate targets grammar development, where trees are small to moderate;
 //! for huge inputs, visualize a subtree or trim the document first.
 //!
+//! # Future work
+//!
+//! Labeling leaves with the actually scanned input text (instead of their
+//! symbol names) is planned — see `docs/backlog.md` in the repository for
+//! the prerequisite check and design sketch.
+//!
 //! # Example
 //!
 //! ```
