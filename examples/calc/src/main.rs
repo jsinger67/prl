@@ -5,6 +5,13 @@
 //! auto adapter (`CalcGrammarAuto`): multiplication binds tighter than
 //! addition (`12 + 34 * 2` = `80`).
 //!
+//! Pass `--svg <FILE>` to render the parse tree as an SVG file instead of
+//! printing its indented text form:
+//!
+//! ```sh
+//! cargo run -p prl-example-calc -- "12 + 34 * 2" --svg calc.svg
+//! ```
+//!
 //! Regenerate `parser.rs` / `grammar_trait.rs` after editing `calc.par`:
 //!
 //! ```sh
@@ -15,6 +22,7 @@ mod grammar_trait;
 mod parser;
 
 use grammar_trait::{Calc, CalcGrammarAuto, CalcGrammarTrait, Factor, Term};
+use prl_layout::Layouter;
 use prl_runtime::errors::{ParserError, Result};
 
 /// The user grammar: collects one result per `Calc` production.
@@ -66,9 +74,22 @@ impl<'t> CalcGrammarTrait<'t> for Eval {
 }
 
 fn main() -> Result<()> {
-    let input = std::env::args()
-        .nth(1)
-        .unwrap_or_else(|| "12 + 34 * 2".to_string());
+    // Scan the arguments: `--svg <FILE>` writes the parse tree as an SVG,
+    // anything else is treated as the expression to evaluate.
+    let mut args = std::env::args().skip(1);
+    let mut svg_path: Option<String> = None;
+    let mut input: Option<String> = None;
+    while let Some(arg) = args.next() {
+        if arg == "--svg" {
+            svg_path =
+                Some(args.next().ok_or_else(|| {
+                    ParserError::DataError("--svg requires a file path".to_string())
+                })?);
+        } else {
+            input = Some(arg);
+        }
+    }
+    let input = input.unwrap_or_else(|| "12 + 34 * 2".to_string());
 
     let mut eval = Eval::default();
     let mut adapter = CalcGrammarAuto::new(&mut eval);
@@ -79,8 +100,23 @@ fn main() -> Result<()> {
         &mut adapter,
     )?;
 
-    println!("Parse tree:");
-    println!("{}", tree.render());
+    match svg_path {
+        Some(path) => {
+            let layout = Layouter::new(&tree)
+                .with_file_path(&path)
+                .embed()
+                .map_err(|error| ParserError::DataError(error.to_string()))?;
+            layout
+                .write()
+                .map_err(|error| ParserError::DataError(error.to_string()))?;
+            println!("Parse tree written to '{path}' (SVG).");
+        }
+        None => {
+            println!("Parse tree:");
+            println!("{}", tree.render());
+        }
+    }
+
     println!("\nResults: {:?}", eval.results);
     Ok(())
 }

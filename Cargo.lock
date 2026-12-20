@@ -513,6 +513,7 @@ dependencies = [
 name = "prl-example-calc"
 version = "0.1.2"
 dependencies = [
+ "prl_layout",
  "prl_runtime",
 ]
 
@@ -521,6 +522,14 @@ name = "prl-example-json"
 version = "0.1.2"
 dependencies = [
  "criterion",
+ "prl_layout",
+ "prl_runtime",
+]
+
+[[package]]
+name = "prl_layout"
+version = "0.1.2"
+dependencies = [
  "prl_runtime",
 ]
 

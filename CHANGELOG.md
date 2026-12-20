@@ -1,9 +1,10 @@
 # Changelog
 
 All notable changes to this repository are documented here. The file covers
-both crates published from it — `prl` (the generator and its CLI) and
-`prl_runtime` (the library generated parsers depend on) — which share a
-version number and are released together.
+all crates published from it — `prl` (the generator and its CLI),
+`prl_runtime` (the library generated parsers depend on) and `prl_layout`
+(parse tree visualization) — which share a version number and are released
+together.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -19,9 +20,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Check-only mode prints a stderr heartbeat (`Still checking grammar ...`)
   once its analysis runs past five seconds — large grammars otherwise look
   hung without progress, while quick checks stay completely silent.
+- New crate `prl_layout`: lays out the parse trees of generated parsers in
+  the plane and renders them as SVG files, so grammar developers can see how
+  the parser actually expands their rules (skipped tokens are drawn in a
+  muted gray). Public API: the `Layouter` builder (`with_file_path`, `embed`,
+  `write`) plus the `Embedding`/`EmbeddedNode` structures and the `Drawer`
+  trait for custom renderers. The layout algorithm is a port of the one used
+  by parol's `syntree_layout`, adapted to `prl_runtime`'s arena tree — with
+  an iterative walk, so deeply nested inputs cannot overflow the stack.
+  The calc and json examples gained a `--svg <FILE>` option demonstrating
+  it. Like everything else in this repository, `prl_layout` follows the
+  shared release train (its first published version is `0.1.2`).
 
 ### Changed
 
+- `prl_runtime::tree::Tree` gained `terminal_name()` and `non_terminal_name()`
+  accessors exposing the display names embedded by the generated parsers;
+  `prl_layout` labels tree nodes with them. Additive, no existing behavior
+  changed.
 - CLI summaries now name the grammar type with its actual lookahead:
   generation reports e.g. `LL(2) parser` instead of the generic `LL(k)` — the
   maximum lookahead determined during analysis, the value generated parsers

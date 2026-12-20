@@ -38,12 +38,14 @@ and `parol_runtime` with two goals in mind:
   case; at run time a generated JSON parser sustains ~21 MB/s end-to-end on a
   2.2 MB document, on par with parol — see [docs/benchmarks.md](docs/benchmarks.md).
 
-Two crates, no proc macros, no language server:
+Three crates, no proc macros, no language server — the third one is optional
+and only needed when you want to look at your parse trees:
 
-| crate                               | role                                                             |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| [`prl`](crates/prl)                 | grammar parser, FIRST/FOLLOW/LALR analysis, code generation, CLI |
-| [`prl_runtime`](crates/prl_runtime) | token stream, scanner, LL(k)/LALR(1) engines, parse tree         |
+| crate                               | role                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| [`prl`](crates/prl)                 | grammar parser, FIRST/FOLLOW/LALR analysis, code generation, CLI     |
+| [`prl_runtime`](crates/prl_runtime) | token stream, scanner, LL(k)/LALR(1) engines, parse tree             |
+| [`prl_layout`](crates/prl_layout)   | optional: lays parse trees out and renders them as SVG files         |
 
 ## Quickstart
 

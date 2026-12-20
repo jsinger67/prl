@@ -73,6 +73,30 @@ methods pop children off the item stack and call your semantic-action hooks,
 so existing user-grammar implementations port with mostly mechanical edits
 (hook signatures keep their `&{Node}<'t>` parameter).
 
+## Visualization
+
+Trees rendered with parol's separate [`syntree_layout`](https://crates.io/crates/syntree_layout)
+crate have a direct counterpart: [`prl_layout`](../crates/prl_layout), which lays
+out `prl_runtime::tree::Tree` and writes SVG files.
+
+```rust
+use prl_layout::Layouter;
+
+let tree = parser::Parser::new().parse(&input, file_name, &mut actions)?;
+Layouter::new(&tree)
+    .with_file_path("tree.svg")
+    .embed()?
+    .write()?;
+```
+
+The layout algorithm is a port of syntree_layout's, adapted to prl's arena
+tree — same visual language (Courier font on white canvas), with skipped
+tokens drawn in muted gray. One difference to note: prl's tree is always
+lossless and includes the grammar's internal auxiliary productions, so
+diagrams are a bit denser than parol's trimmed trees; that is exactly what
+a grammar developer wants to see when checking how their rules expand.
+Both examples come with a `--svg <FILE>` option demonstrating it end-to-end.
+
 ## Grammar syntax
 
 Shared: Yacc-style `%start`, productions with `:`, grouping/option/repetition

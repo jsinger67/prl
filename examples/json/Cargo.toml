@@ -8,6 +8,7 @@ publish = false
 
 [dependencies]
 prl_runtime = { path = "../../crates/prl_runtime", version = "0.1.2" }
+prl_layout = { path = "../../crates/prl_layout", version = "0.1.2" }
 
 [dev-dependencies]
 criterion = "0.8"

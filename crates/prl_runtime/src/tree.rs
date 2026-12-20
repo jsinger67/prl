@@ -81,6 +81,20 @@ impl Tree {
         self.non_terminal_names = names;
     }
 
+    /// The display name of the terminal with this index, if it is set.
+    pub fn terminal_name(&self, index: u16) -> Option<&str> {
+        self.terminal_names
+            .get(index as usize)
+            .map(|name| name.as_str())
+    }
+
+    /// The display name of the non-terminal with this index, if it is set.
+    pub fn non_terminal_name(&self, index: u16) -> Option<&str> {
+        self.non_terminal_names
+            .get(index as usize)
+            .map(|name| name.as_str())
+    }
+
     /// Appends a node and returns its index.
     pub fn push_node(&mut self, kind: NodeKind, symbol: u16, start: u32, end: u32) -> u32 {
         let idx = self.nodes.len() as u32;
