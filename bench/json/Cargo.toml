@@ -1,6 +1,6 @@
 [package]
 name = "prl-bench-json"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "Benchmark comparing the prl and parol JSON parsers end-to-end on canada.json"
 license = "MIT OR Apache-2.0"
@@ -13,7 +13,7 @@ publish = false
 
 [dev-dependencies]
 criterion = "0.8"
-prl_runtime = { path = "../../crates/prl_runtime", version = "0.1.2" }
+prl_runtime = { path = "../../crates/prl_runtime", version = "0.1.3" }
 # Local checkout of the reference implementation; adjust if parol lives elsewhere.
 parol_runtime = { path = "../../../parol/crates/parol_runtime", version = "5.0" }
 # The parol-generated scanner! macro pulls in its own scanner crate directly.

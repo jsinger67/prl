@@ -498,7 +498,7 @@ dependencies = [
 
 [[package]]
 name = "prl"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "clap",
@@ -511,7 +511,7 @@ dependencies = [
 
 [[package]]
 name = "prl-example-calc"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "prl_layout",
  "prl_runtime",
@@ -519,7 +519,7 @@ dependencies = [
 
 [[package]]
 name = "prl-example-json"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "criterion",
  "prl_layout",
@@ -528,14 +528,14 @@ dependencies = [
 
 [[package]]
 name = "prl_layout"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "prl_runtime",
 ]
 
 [[package]]
 name = "prl_runtime"
-version = "0.1.2"
+version = "0.1.3"
 
 [[package]]
 name = "proc-macro2"

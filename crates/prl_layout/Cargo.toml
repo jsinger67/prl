@@ -1,6 +1,6 @@
 [package]
 name = "prl_layout"
-version = "0.1.2"
+version = "0.1.3"
 edition = "2021"
 description = "Parse tree visualization for 'prl': lays parse trees out and renders them as SVG"
 license = "MIT OR Apache-2.0"
@@ -11,4 +11,4 @@ categories = ["development-tools", "visualization"]
 readme = "../../README.md"
 
 [dependencies]
-prl_runtime = { path = "../prl_runtime", version = "0.1.2" }
+prl_runtime = { path = "../prl_runtime", version = "0.1.3" }
