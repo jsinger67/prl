@@ -9,6 +9,15 @@ together.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- New example `examples/conventional_commits`: a Conventional Commits parser
+  (LL(1)) demonstrating scanner states — the first colon switches into a
+  state where each remaining line is captured as a single token — plus
+  semantic actions that classify body/footer lines and validate the commit.
+
 ## 0.1.3 - 2026-12-20
 
 ### Added

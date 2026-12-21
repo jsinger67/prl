@@ -144,8 +144,10 @@ generator was upgraded while the grammar stayed the same.
   warning-free; generated code documents itself via the grammar-trait headers)
 
 The [`examples/`](examples/) directory shows the generator in action: a
-calculator (`calc`, LL(k)) and a JSON parser with cyclic-reference boxing,
-optional elements and string regexes (`json`).
+calculator (`calc`, LL(k)), a JSON parser with cyclic-reference boxing,
+optional elements and string regexes (`json`), and a [Conventional
+Commits](https://www.conventionalcommits.org) parser with scanner states for
+multi-line messages (`conventional_commits`).
 
 ## Feature status
 

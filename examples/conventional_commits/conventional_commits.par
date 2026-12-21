@@ -1,0 +1,60 @@
+// Conventional Commits (<https://www.conventionalcommits.org>) — skeleton
+// grammar. The header is parsed strictly; body/footer lines are captured as
+// single line tokens and classified by the semantic actions in src/main.rs.
+//
+// Regenerate after edits:
+//
+// ```sh
+// cargo run -p prl --bin prl -- \
+//     -f conventional_commits.par \
+//     -p src/parser.rs \
+//     -a src/grammar_trait.rs
+// ```
+
+%start Commit
+%title "Conventional Commits grammar (skeleton)"
+%line_comment "//"
+
+// The first ':' ends the type/scope/breaking-change part of the header and
+// opens a scanner state in which every remaining line is captured as one
+// token (`SubjectText` for the subject, `BodyLine` for what follows). Newlines
+// and other whitespace stay auto-skipped, so blank lines are simply dropped.
+%on Colon %enter SubjectLine
+
+%scanner SubjectLine {
+    // Nothing to tune: `SubjectText` absorbs each line's own separator, and
+    // leftover newlines/whitespace would only be skipped anyway.
+}
+
+%%
+
+// One commit message: a header line followed by any number of further lines.
+Commit
+    : Header { BodyLine }
+    ;
+
+Header
+    : Word@type [ '('@scope_open Word@scope ')' ] [ '!'@breaking_mark ] Colon SubjectText@text
+    ;
+
+BodyLine
+    : SubjectText;
+
+// The rest of a line, separator included: `[^\r\n]*` cannot run past the end
+// of the line, so greedy matching is confined to a single line even without
+// ^/$ anchors (which prl does not support). Restricted to the SubjectLine
+// state via `<...>` so it never shadows `Word` while the header is scanned.
+SubjectText
+    : <SubjectLine> /[^\r\n]*(\r?\n|\r)?/ ;
+
+// One word — used both for the commit type and for the scope name inside the
+// parentheses, because the scanner cannot tell those two positions apart. The
+// `@` member names above keep them distinct in the generated AST. Note that a
+// literal `/` must be written `\/` in `.par` regex literals.
+Word
+    : /[a-zA-Z][a-zA-Z0-9_.\-\/]*/;
+
+// Named terminal so the %on switch above can reference it (switches trigger
+// on terminal kinds, not on literals).
+Colon
+    : ':';

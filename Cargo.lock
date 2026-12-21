@@ -518,6 +518,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "prl-example-conventional-commits"
+version = "0.1.0"
+dependencies = [
+ "prl_layout",
+ "prl_runtime",
+]
+
+[[package]]
 name = "prl-example-json"
 version = "0.1.3"
 dependencies = [

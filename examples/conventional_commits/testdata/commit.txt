@@ -1,0 +1,6 @@
+feat(auth)!: drop legacy session storage
+
+Sessions are now persisted in SQLite; the file-based store is gone.
+
+BREAKING CHANGE: the --legacy-sessions flag has been removed.
+Refs: #4711
