@@ -103,6 +103,7 @@ fn main() -> Result<()> {
     match svg_path {
         Some(path) => {
             let layout = Layouter::new(&tree)
+                .with_source(&input) // leaves are labeled with scanned text
                 .with_file_path(&path)
                 .embed()
                 .map_err(|error| ParserError::DataError(error.to_string()))?;

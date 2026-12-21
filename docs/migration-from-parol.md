@@ -84,6 +84,7 @@ use prl_layout::Layouter;
 
 let tree = parser::Parser::new().parse(&input, file_name, &mut actions)?;
 Layouter::new(&tree)
+    .with_source(&input) // leaves are labeled with their scanned text
     .with_file_path("tree.svg")
     .embed()?
     .write()?;
@@ -91,11 +92,15 @@ Layouter::new(&tree)
 
 The layout algorithm is a port of syntree_layout's, adapted to prl's arena
 tree — same visual language (Courier font on white canvas), with skipped
-tokens drawn in muted gray. One difference to note: prl's tree is always
-lossless and includes the grammar's internal auxiliary productions, so
-diagrams are a bit denser than parol's trimmed trees; that is exactly what
-a grammar developer wants to see when checking how their rules expand.
-Both examples come with a `--svg <FILE>` option demonstrating it end-to-end.
+tokens drawn in muted gray. The counterpart of syntree_layout's
+`embed_with_source` is `Layouter::with_source`: terminal and skip leaves are
+then labeled with the text actually scanned (`Number` → `12`) instead of
+their symbol names, truncated with an ellipsis when longer than the label
+limit. One difference to note: prl's tree is always lossless and includes
+the grammar's internal auxiliary productions, so diagrams are a bit denser
+than parol's trimmed trees; that is exactly what a grammar developer wants to
+see when checking how their rules expand. Both examples come with a
+`--svg <FILE>` option demonstrating it end-to-end.
 
 ## Grammar syntax
 

@@ -32,8 +32,10 @@ pub struct EmbeddedNode {
     /// so drawers can address any node — including its parent — by indexing
     /// this collection with it.
     pub ord: usize,
-    /// The label to draw for this node, taken from the tree's display names
-    /// (terminal / non-terminal names) unless overridden later.
+    /// The label to draw for this node. Terminal and skipped leaves show the
+    /// scanned input text when [`Layouter::with_source`](crate::Layouter::with_source)
+    /// handed over the input (truncated with an ellipsis if too long); every
+    /// other label is the grammar symbol name from the tree.
     pub text: String,
     /// The kind of the underlying parse tree node.
     pub kind: NodeKind,

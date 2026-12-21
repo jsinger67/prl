@@ -227,3 +227,146 @@ fn write_requires_a_file_path() {
     let error = Layouter::new(&tree).embed().unwrap().write().unwrap_err();
     assert!(error.to_string().contains("with_file_path"));
 }
+
+/// A tree whose leaves record their byte spans in the scanned input, as a
+/// generated parser does while scanning. The layout labels them with that
+/// text; non-terminals keep their names.
+fn make_source_tree() -> (Tree, &'static str) {
+    let input = "1+ /* hi */"; // bytes: '1'  '+'  ' '  '/' '*' ' ' 'h' 'i' ' ' '*' '/'
+    let mut tree = Tree::new();
+    tree.set_terminal_names(vec![
+        "Num".into(),
+        "PLUS".into(),
+        "WS".into(),
+        "COMMENT".into(),
+    ]);
+    tree.set_non_terminal_names(vec!["Expr".into()]);
+
+    fn leaf(tree: &mut Tree, kind: NodeKind, symbol: u16, span: (u32, u32)) -> u32 {
+        let idx = tree.push_node(kind, symbol, 0, 0);
+        tree.set_source_offsets(idx, span.0, span.1);
+        tree.append_child(0, idx);
+        idx
+    }
+
+    leaf(&mut tree, NodeKind::Terminal, 0, (0, 1)); // "1"
+    leaf(&mut tree, NodeKind::Terminal, 1, (1, 2)); // "+"
+    leaf(&mut tree, NodeKind::Skip, 2, (2, 3)); // the space before the comment
+    leaf(&mut tree, NodeKind::Skip, 3, (3, input.len() as u32)); // "/* hi */"
+    (tree, input)
+}
+
+#[test]
+fn labels_leaves_with_the_scanned_text() {
+    let (tree, input) = make_source_tree();
+    let layout = Layouter::new(&tree).with_source(input).embed().unwrap();
+    let embedding = layout.embedding();
+
+    // Pre-order: root first, then the leaves in document order.
+    assert_eq!(embedding[0].text, "Expr"); // non-terminals keep their names
+    assert_eq!(embedding[1].text, "1");
+    assert_eq!(embedding[2].text, "+");
+    assert_eq!(embedding[3].text, " "); // a skipped token shows its text too
+    assert_eq!(embedding[4].text, "/* hi */");
+
+    // The kind (and thus the skip styling) is unaffected by labeling.
+    assert_eq!(embedding[1].kind, NodeKind::Terminal);
+    assert_eq!(embedding[3].kind, NodeKind::Skip);
+}
+
+#[test]
+fn truncates_long_source_with_ellipsis() {
+    let input =
+        "// a very long comment that goes way past the label limit and keeps going and going";
+
+    let mut tree = Tree::new();
+    tree.set_terminal_names(vec!["COMMENT".into()]);
+    tree.set_non_terminal_names(vec!["Header".into()]);
+    let idx = tree.push_node(NodeKind::Skip, 0, 0, 0);
+    tree.set_source_offsets(idx, 0, input.len() as u32);
+    tree.append_child(0, idx);
+
+    // Default limit (60): the label stays within it and ends on "...".
+    let layout = Layouter::new(&tree).with_source(input).embed().unwrap();
+    let text = &layout.embedding()[1].text;
+    assert_eq!(text.chars().count(), 60);
+    assert!(text.ends_with("..."), "label ended with {text:?}");
+    assert!(input.starts_with(&text[..57]));
+
+    // A multi-line block comment is truncated the same way — a line break is
+    // just another character, so no tall labels explode out of the tree.
+    let multiline = "/** first line\nsecond line\nthird line */";
+    let mut multi_tree = Tree::new();
+    multi_tree.set_terminal_names(vec!["COMMENT".into()]);
+    multi_tree.set_non_terminal_names(vec!["Header".into()]);
+    let idx = multi_tree.push_node(NodeKind::Skip, 0, 0, 0);
+    multi_tree.set_source_offsets(idx, 0, multiline.len() as u32);
+    multi_tree.append_child(0, idx);
+    let layout = Layouter::new(&multi_tree)
+        .with_source(multiline)
+        .embed()
+        .unwrap();
+    let text = &layout.embedding()[1].text;
+    assert_eq!(text, multiline); // short enough to show in full
+
+    // A custom limit applies, and also truncates multi-line tokens.
+    let layout = Layouter::new(&multi_tree)
+        .with_source(multiline)
+        .with_max_label_len(20)
+        .embed()
+        .unwrap();
+    let text = &layout.embedding()[1].text;
+    assert_eq!(text.chars().count(), 20);
+    assert!(text.ends_with("..."));
+
+    // A limit narrower than the ellipsis degrades to just the ellipsis.
+    let layout = Layouter::new(&tree)
+        .with_source(input)
+        .with_max_label_len(1)
+        .embed()
+        .unwrap();
+    assert_eq!(layout.embedding()[1].text, "...");
+}
+
+#[test]
+fn falls_back_to_names_without_a_usable_source_span() {
+    let (tree, input) = make_source_tree();
+
+    // No source handed over at all: the usual symbol-name labels.
+    let layout = Layouter::new(&tree).embed().unwrap();
+    assert_eq!(layout.embedding()[1].text, "Num");
+    assert_eq!(layout.embedding()[4].text, "COMMENT");
+
+    // Source handed over, but one leaf records no span (hand-built tree):
+    // that leaf falls back to its name, the others still show their text.
+    let mut partial = make_source_tree().0;
+    partial.nodes[2].source_start = u32::MAX; // the "+" leaf
+    let layout = Layouter::new(&partial).with_source(input).embed().unwrap();
+    assert_eq!(layout.embedding()[1].text, "1");
+    assert_eq!(layout.embedding()[2].text, "PLUS");
+    assert_eq!(layout.embedding()[4].text, "/* hi */");
+
+    // Source handed over, but every recorded span reaches past the end of
+    // the input.
+    let mut overrun = make_source_tree().0;
+    for node in &mut overrun.nodes {
+        if node.source_start != u32::MAX {
+            node.source_end = input.len() as u32 + 100;
+        }
+    }
+    let layout = Layouter::new(&overrun).with_source(input).embed().unwrap();
+    assert_eq!(layout.embedding()[1].text, "Num");
+
+    // And a span that splits a multi-byte character in half.
+    let source = "x😀";
+    let mut emoji = Tree::new();
+    emoji.set_terminal_names(vec!["Emoji".into()]);
+    emoji.set_non_terminal_names(vec!["Root".into()]);
+    let leaf = emoji.push_node(NodeKind::Terminal, 0, 1, 2);
+    emoji.append_child(0, leaf);
+    // Byte 1..3 cuts through the 4-byte '😀' that starts at byte 1.
+    emoji.nodes[leaf as usize].source_start = 1;
+    emoji.nodes[leaf as usize].source_end = 3;
+    let layout = Layouter::new(&emoji).with_source(source).embed().unwrap();
+    assert_eq!(layout.embedding()[1].text, "Emoji");
+}

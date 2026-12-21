@@ -25,6 +25,10 @@ pub enum NodeKind {
     Skip,
 }
 
+/// Value of the `source_start`/`source_end` fields when no source span is
+/// recorded for a node. Leaves built without a parser-run location carry it.
+pub const NO_SOURCE_OFFSET: u32 = u32::MAX;
+
 /// A node in the parse tree arena.
 #[derive(Debug, Clone)]
 pub struct Node {
@@ -40,6 +44,12 @@ pub struct Node {
     pub start: u32,
     /// End token number (exclusive) covered by this node.
     pub end: u32,
+    /// Byte offset of the scanned text in the input (inclusive), or
+    /// [`NO_SOURCE_OFFSET`] when no source span is recorded. Set while
+    /// parsing from `token.location`; internal nodes keep their names.
+    pub source_start: u32,
+    /// Byte offset of the scanned text in the input (exclusive).
+    pub source_end: u32,
 }
 
 /// A parse tree stored in a flat arena.
@@ -67,6 +77,8 @@ impl Tree {
             symbol: 0,
             start: 0,
             end: 0,
+            source_start: NO_SOURCE_OFFSET,
+            source_end: NO_SOURCE_OFFSET,
         });
         tree
     }
@@ -105,8 +117,21 @@ impl Tree {
             symbol,
             start,
             end,
+            source_start: NO_SOURCE_OFFSET,
+            source_end: NO_SOURCE_OFFSET,
         });
         idx
+    }
+
+    /// Records the span of input bytes a leaf node covers. Set while parsing
+    /// (from `token.location`), so consumers such as `prl_layout` can label
+    /// leaves with the text that was actually scanned. Nodes built without a
+    /// recorded span keep [`NO_SOURCE_OFFSET`] and fall back to their symbol
+    /// names when rendered.
+    pub fn set_source_offsets(&mut self, idx: u32, start: u32, end: u32) {
+        let node = &mut self.nodes[idx as usize];
+        node.source_start = start;
+        node.source_end = end;
     }
 
     /// Appends `child` as the last child of `parent`.
@@ -254,11 +279,9 @@ impl TreeBuilder {
     }
 
     /// Appends a token as a leaf of the innermost open node.
-    /// Skipped tokens become `NodeKind::Skip` leaves.
-    ///
-    /// TODO: record `token.location.start`/`.end` here as source offsets, so
-    /// prl_layout can label leaves with the scanned text — design sketch in
-    /// `docs/backlog.md` (repository root).
+    /// Skipped tokens become `NodeKind::Skip` leaves. The leaf records the
+    /// byte span of the scanned text, so `prl_layout` can label it with what
+    /// the scanner actually matched.
     pub fn add_token(&mut self, token: &crate::token::Token<'_>) {
         let kind = if token.skip {
             NodeKind::Skip
@@ -268,6 +291,8 @@ impl TreeBuilder {
         let idx = self
             .tree
             .push_node(kind, token.kind, token.number, token.number);
+        self.tree
+            .set_source_offsets(idx, token.location.start, token.location.end);
         let parent = *self.open.last().expect("no open node");
         self.tree.append_child(parent, idx);
         self.last_number = token.number;
@@ -276,5 +301,54 @@ impl TreeBuilder {
     /// Returns the built tree. The parser closes the root node beforehand.
     pub fn build(&mut self) -> Tree {
         std::mem::take(&mut self.tree)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::location::{FileName, Location};
+    use crate::token::Token;
+
+    fn location(start: u32, end: u32) -> Location {
+        Location::new(FileName::from("test.txt"), start, end, 1, 1, 1, 1)
+    }
+
+    #[test]
+    fn nodes_default_to_no_source_offset() {
+        let mut tree = Tree::new();
+        assert_eq!(tree.nodes[0].source_start, NO_SOURCE_OFFSET);
+        assert_eq!(tree.nodes[0].source_end, NO_SOURCE_OFFSET);
+        let idx = tree.push_node(NodeKind::Terminal, 1, 2, 3);
+        assert_eq!(tree.nodes[idx as usize].source_start, NO_SOURCE_OFFSET);
+    }
+
+    #[test]
+    fn builder_records_scanned_text_spans() {
+        let mut builder = TreeBuilder::new(vec!["Num".into(), "WS".into()]);
+        let num = Token::new("42", 0, location(5, 7), 1);
+        builder.add_token(&num);
+        // Whitespace reuses the token number; it still gets its own leaf.
+        let ws = Token::new(" ", 2, location(7, 8), 1);
+        builder.add_token(&ws);
+        let tree = builder.build();
+
+        assert_eq!(tree.nodes.len(), 3); // root plus two leaves
+        assert_eq!(tree.nodes[0].kind, NodeKind::NonTerminal);
+        assert_eq!(tree.nodes[1].source_start, 5);
+        assert_eq!(tree.nodes[1].source_end, 7);
+        assert_eq!(tree.nodes[2].source_start, 7);
+        assert_eq!(tree.nodes[2].source_end, 8);
+        // The non-terminal root keeps the sentinel; only leaves get spans.
+        assert_eq!(tree.nodes[0].source_start, NO_SOURCE_OFFSET);
+    }
+
+    #[test]
+    fn set_source_offsets_records_a_span() {
+        let mut tree = Tree::new();
+        let idx = tree.push_node(NodeKind::Skip, 2, 3, 4);
+        tree.set_source_offsets(idx, 10, 14);
+        assert_eq!(tree.nodes[idx as usize].source_start, 10);
+        assert_eq!(tree.nodes[idx as usize].source_end, 14);
     }
 }

@@ -93,6 +93,7 @@ fn main() -> Result<()> {
 
     if let Some(svg) = svg_path {
         let layout = Layouter::new(&tree)
+            .with_source(&contents) // leaves are labeled with scanned text
             .with_file_path(&svg)
             .embed()
             .map_err(|e| prl_runtime::errors::ParserError::DataError(e.to_string()))?;

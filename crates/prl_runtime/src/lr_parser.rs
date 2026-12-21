@@ -15,7 +15,9 @@
 //! reducing pops the right-hand side (plus any skipped tokens interleaved
 //! between them), chains them as the children of a new non-terminal node,
 //! and pushes that node onto the symbol stack. Skipped tokens keep their
-//! document position, so the tree stays lossless.
+//! document position, so the tree stays lossless. Leaf nodes also record the
+//! byte span of their scanned text, so `prl_layout` can label them with what
+//! the scanner actually matched.
 //!
 //! There is no error recovery yet: the first syntax error aborts the parse.
 
@@ -151,6 +153,7 @@ impl LRParser {
                     }
                     let idx =
                         tree.push_node(NodeKind::Terminal, token.kind, token.number, token.number);
+                    tree.set_source_offsets(idx, token.location.start, token.location.end);
                     symbol_stack.push((idx, ParseTreeType::T(token)));
                 }
                 LRAction::Reduce(prod) => {
@@ -320,6 +323,7 @@ fn handle_additional_tokens<'t>(
             NodeKind::Terminal
         };
         let idx = tree.push_node(kind, token.kind, token.number, token.number);
+        tree.set_source_offsets(idx, token.location.start, token.location.end);
         symbol_stack.push((idx, ParseTreeType::T(token.clone())));
         if is_comment {
             user_actions.on_comment(token);
@@ -547,6 +551,9 @@ mod tests {
         assert_eq!(tree.nodes[2].kind, crate::tree::NodeKind::NonTerminal);
         assert_eq!(tree.nodes[2].symbol, 1); // E
         assert_eq!(tree.nodes[3].symbol, 0); // S
+                                             // The leaf records the input span of its scanned text (prl_layout).
+        assert_eq!(tree.nodes[1].source_start, 0);
+        assert_eq!(tree.nodes[1].source_end, 1);
     }
 
     #[test]
@@ -585,6 +592,14 @@ mod tests {
             .filter(|node| node.kind == crate::tree::NodeKind::Skip)
             .count();
         assert_eq!(skip_count, 3, "{}", tree.render());
+        // Skipped leaves also keep their scanned-text spans for prl_layout.
+        let first_skip = tree
+            .nodes
+            .iter()
+            .find(|node| node.kind == crate::tree::NodeKind::Skip)
+            .expect("skip leaf present");
+        assert_eq!(first_skip.source_start, 2); // the whitespace after "ab"
+        assert_eq!(first_skip.source_end, 3);
     }
 
     #[test]

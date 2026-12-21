@@ -13,6 +13,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- `prl_layout` labels terminal and skipped leaves with the input text they
+  were scanned from (`12`, `// my comment`) instead of their grammar symbol
+  names — pass the source via the new `Layouter::with_source`. Labels longer
+  than the maximum width are truncated with an ellipsis, so multi-line tokens
+  stay readable (default 60 characters, settable via `with_max_label_len`);
+  trees without recorded spans simply keep their symbol names. To feed this,
+  `prl_runtime` parse-tree nodes now record the byte span of their scanned
+  text (`source_start`/`source_end`, sentinel `NO_SOURCE_OFFSET`), filled in
+  by both parser engines while scanning. Additive: existing behavior and
+  outputs are unchanged unless a source is handed over.
 - New example `examples/conventional_commits`: a Conventional Commits parser
   (LL(1)) demonstrating scanner states — the first colon switches into a
   state where each remaining line is captured as a single token — plus

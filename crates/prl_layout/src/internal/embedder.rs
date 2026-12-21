@@ -23,8 +23,14 @@ use prl_runtime::tree::{NodeKind, Tree, NONE};
 
 use crate::{EmbeddedNode, Embedding, LayoutError, Result};
 
+/// Ellipsis appended to source-text labels that exceed the maximum length.
+const ELLIPSIS: &str = "...";
+
 /// Lays out `tree` and returns its [`Embedding`], ordered pre-order (root first).
-pub(crate) fn embed(tree: &Tree) -> Result<Embedding> {
+/// `source` is the text the tokens were scanned from, as handed over via
+/// [`Layouter::with_source`](crate::Layouter::with_source); terminal and skip
+/// leaves are labeled with their input text when it can be recovered.
+pub(crate) fn embed(tree: &Tree, source: Option<&str>, max_label_len: usize) -> Result<Embedding> {
     let n = tree.nodes.len();
     if n == 0 {
         return Err(LayoutError::Description("the parse tree is empty".into()));
@@ -59,7 +65,7 @@ pub(crate) fn embed(tree: &Tree) -> Result<Embedding> {
         order.push(idx);
 
         let node = &tree.nodes[idx as usize];
-        texts[idx as usize] = label(tree, node);
+        texts[idx as usize] = label(tree, node, source, max_label_len);
         widths[idx as usize] = texts[idx as usize].chars().count() + 1;
 
         // Collect the children in sibling order and push them reversed.
@@ -142,16 +148,66 @@ pub(crate) fn embed(tree: &Tree) -> Result<Embedding> {
     Ok(embedding)
 }
 
-/// The display label of a node, mirroring [`Tree::render`]'s fallbacks.
-fn label(tree: &Tree, node: &prl_runtime::tree::Node) -> String {
+/// The display label of a node. Terminal and skipped leaves are labeled with
+/// the input text they cover when [`source_text`] can recover it; otherwise
+/// — and always for non-terminals — the grammar symbol name is used,
+/// mirroring [`Tree::render`]'s fallbacks.
+fn label(
+    tree: &Tree,
+    node: &prl_runtime::tree::Node,
+    source: Option<&str>,
+    max_label_len: usize,
+) -> String {
     match node.kind {
-        NodeKind::Terminal | NodeKind::Skip => tree
-            .terminal_name(node.symbol)
-            .unwrap_or("<terminal>")
-            .to_string(),
+        NodeKind::Terminal | NodeKind::Skip => source_text(source, node, max_label_len)
+            .unwrap_or_else(|| {
+                tree.terminal_name(node.symbol)
+                    .unwrap_or("<terminal>")
+                    .to_string()
+            }),
         NodeKind::NonTerminal => tree
             .non_terminal_name(node.symbol)
             .map(str::to_string)
             .unwrap_or_else(|| format!("<non-terminal {}>", node.symbol)),
     }
+}
+
+/// Slices the scanned text of a leaf out of `source`, truncated with an
+/// ellipsis when it is longer than `max_label_len`. Returns `None` when no
+/// source was handed over or the recorded byte span does not describe a valid
+/// substring (unrecorded nodes, offsets past the end, or splits inside a
+/// multi-byte character — belt-and-braces, since scanner offsets are char
+/// boundary safe by construction).
+fn source_text(
+    source: Option<&str>,
+    node: &prl_runtime::tree::Node,
+    max_label_len: usize,
+) -> Option<String> {
+    let source = source?;
+    if node.source_start == prl_runtime::tree::NO_SOURCE_OFFSET
+        || node.source_end == prl_runtime::tree::NO_SOURCE_OFFSET
+    {
+        return None;
+    }
+    let (start, end) = (node.source_start as usize, node.source_end as usize);
+    if start > end || end > source.len() {
+        return None;
+    }
+    // String slicing panics on non-char-boundary offsets; fall back to the
+    // symbol name instead.
+    if !source.is_char_boundary(start) || !source.is_char_boundary(end) {
+        return None;
+    }
+
+    let text = &source[start..end];
+    let len = text.chars().count();
+    if len <= max_label_len {
+        return Some(text.to_string());
+    }
+    // Keep the label at `max_label_len` characters including the ellipsis:
+    // a limit below its width degrades to just the ellipsis.
+    let keep = max_label_len.saturating_sub(ELLIPSIS.chars().count());
+    let mut truncated: String = text.chars().take(keep).collect();
+    truncated.push_str(ELLIPSIS);
+    Some(truncated)
 }

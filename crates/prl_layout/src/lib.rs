@@ -28,6 +28,17 @@
 //! names set by the generated parser. Skipped tokens (comments, whitespace)
 //! are drawn in a muted gray so they stay visible but recessive.
 //!
+//! # Scanned token text
+//!
+//! Symbol names say *what* a leaf matched; what it actually matched is one
+//! step more informative (`Number` vs `12`). [`Layouter::with_source`] hands
+//! over the scanned input, and terminal/skip leaves are then labeled with
+//! their real text — parsers record each leaf's byte span in the tree while
+//! scanning. Labels longer than the maximum width (60 characters by default,
+//! set via [`Layouter::with_max_label_len`]) are truncated with an ellipsis,
+//! so multi-line comments stay readable; trees whose leaves carry no spans
+//! simply keep their symbol names.
+//!
 //! # Scale
 //!
 //! Layout is linear in the number of nodes, so very large trees work — but
@@ -35,12 +46,6 @@
 //! nodes) produces an SVG about 200 MB wide that most viewers cannot open.
 //! The crate targets grammar development, where trees are small to moderate;
 //! for huge inputs, visualize a subtree or trim the document first.
-//!
-//! # Future work
-//!
-//! Labeling leaves with the actually scanned input text (instead of their
-//! symbol names) is planned — see `docs/backlog.md` in the repository for
-//! the prerequisite check and design sketch.
 //!
 //! # Example
 //!
@@ -61,13 +66,23 @@
 //!
 //! // In real code the tree comes from a generated parser instead:
 //! //   let tree = parser::Parser::new().parse(&input, file_name, &mut actions)?;
+//! // Parsers record each leaf's byte span in the input, so simulate that
+//! // here and hand over the scanned text: leaves are then labeled with what
+//! // was actually matched rather than their symbol names.
+//! tree.set_source_offsets(lhs, 0, 1); // "1"
+//! tree.set_source_offsets(op, 1, 2); // "+"
+//! tree.set_source_offsets(rhs, 2, 4); // "42"
+//! let input = "1+42";
+//!
 //! let svg_path = std::env::temp_dir().join(format!("prl_layout_example_{}.svg", std::process::id()));
-//! Layouter::new(&tree)
+//! let layout = Layouter::new(&tree)
+//!     .with_source(input)
 //!     .with_file_path(&svg_path)
 //!     .embed()
-//!     .expect("layout should succeed")
-//!     .write()
-//!     .expect("drawing should succeed");
+//!     .expect("layout should succeed");
+//! assert_eq!(layout.embedding()[0].text, "Expr"); // root keeps its name
+//! assert_eq!(layout.embedding()[1].text, "1"); // leaf shows scanned text
+//! layout.write().expect("drawing should succeed");
 //! assert!(svg_path.exists());
 //! ```
 
