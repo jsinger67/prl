@@ -37,55 +37,101 @@ pub fn classify(c: char) -> u32 {
         5
     } else if c >= ' ' && c <= ' ' {
         6
-    } else if c >= '!' && c <= ')' {
+    } else if c >= '!' && c <= '!' {
         7
-    } else if c >= '*' && c <= '*' {
+    } else if c >= '"' && c <= '$' {
         8
-    } else if c >= '+' && c <= '+' {
+    } else if c >= '%' && c <= '%' {
         9
-    } else if c >= ',' && c <= '.' {
+    } else if c >= '&' && c <= '&' {
         10
-    } else if c >= '/' && c <= '/' {
+    } else if c >= '\'' && c <= '\'' {
         11
-    } else if c >= '0' && c <= '9' {
+    } else if c >= '(' && c <= '(' {
         12
-    } else if c >= ':' && c <= '\u{84}' {
+    } else if c >= ')' && c <= ')' {
         13
-    } else if c >= '\u{85}' && c <= '\u{85}' {
+    } else if c >= '*' && c <= '*' {
         14
-    } else if c >= '\u{86}' && c <= '\u{9f}' {
+    } else if c >= '+' && c <= '+' {
         15
-    } else if c >= '\u{a0}' && c <= '\u{a0}' {
+    } else if c >= ',' && c <= ',' {
         16
-    } else if c >= '¡' && c <= 'ᙿ' {
+    } else if c >= '-' && c <= '-' {
         17
-    } else if c >= '\u{1680}' && c <= '\u{1680}' {
+    } else if c >= '.' && c <= '.' {
         18
-    } else if c >= 'ᚁ' && c <= '\u{1fff}' {
+    } else if c >= '/' && c <= '/' {
         19
-    } else if c >= '\u{2000}' && c <= '\u{200a}' {
+    } else if c >= '0' && c <= '0' {
         20
-    } else if c >= '\u{200b}' && c <= '‧' {
+    } else if c >= '1' && c <= '9' {
         21
-    } else if c >= '\u{2028}' && c <= '\u{2029}' {
+    } else if c >= ':' && c <= ':' {
         22
-    } else if c >= '\u{202a}' && c <= '\u{202e}' {
+    } else if c >= ';' && c <= ';' {
         23
-    } else if c >= '\u{202f}' && c <= '\u{202f}' {
+    } else if c >= '<' && c <= '<' {
         24
-    } else if c >= '‰' && c <= '⁞' {
+    } else if c >= '=' && c <= '=' {
         25
-    } else if c >= '\u{205f}' && c <= '\u{205f}' {
+    } else if c >= '>' && c <= '>' {
         26
-    } else if c >= '\u{2060}' && c <= '⿿' {
+    } else if c >= '?' && c <= '@' {
         27
-    } else if c >= '\u{3000}' && c <= '\u{3000}' {
+    } else if c >= 'A' && c <= 'Z' {
         28
-    } else if c >= '、' && c <= '\u{10ffff}' {
+    } else if c >= '[' && c <= ']' {
         29
+    } else if c >= '^' && c <= '^' {
+        30
+    } else if c >= '_' && c <= '_' {
+        31
+    } else if c >= '`' && c <= '`' {
+        32
+    } else if c >= 'a' && c <= 'z' {
+        33
+    } else if c >= '{' && c <= '{' {
+        34
+    } else if c >= '|' && c <= '|' {
+        35
+    } else if c >= '}' && c <= '\u{84}' {
+        36
+    } else if c >= '\u{85}' && c <= '\u{85}' {
+        37
+    } else if c >= '\u{86}' && c <= '\u{9f}' {
+        38
+    } else if c >= '\u{a0}' && c <= '\u{a0}' {
+        39
+    } else if c >= '¡' && c <= 'ᙿ' {
+        40
+    } else if c >= '\u{1680}' && c <= '\u{1680}' {
+        41
+    } else if c >= 'ᚁ' && c <= '\u{1fff}' {
+        42
+    } else if c >= '\u{2000}' && c <= '\u{200a}' {
+        43
+    } else if c >= '\u{200b}' && c <= '‧' {
+        44
+    } else if c >= '\u{2028}' && c <= '\u{2029}' {
+        45
+    } else if c >= '\u{202a}' && c <= '\u{202e}' {
+        46
+    } else if c >= '\u{202f}' && c <= '\u{202f}' {
+        47
+    } else if c >= '‰' && c <= '⁞' {
+        48
+    } else if c >= '\u{205f}' && c <= '\u{205f}' {
+        49
+    } else if c >= '\u{2060}' && c <= '⿿' {
+        50
+    } else if c >= '\u{3000}' && c <= '\u{3000}' {
+        51
+    } else if c >= '、' && c <= '\u{10ffff}' {
+        52
     } else {
         // Unreachable: the partition covers all characters.
-        29
+        52
     }
 }
 
@@ -93,26 +139,111 @@ const MAX: u32 = u32::MAX;
 
 /// Scanner state DFA `INITIAL`.
 static SCANNER_DFA_0: ScannerDfa = ScannerDfa {
-    num_classes: 30,
+    num_classes: 53,
     transitions: &[
-        MAX, 1, 2, 1, 3, MAX, 1, MAX, 4, 5, MAX, 6, 7, MAX, 1, MAX, 1, MAX, 1, MAX, 1, MAX, MAX,
-        MAX, 1, MAX, 1, MAX, 1, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
-        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
-        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
-        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 2, MAX, MAX, MAX,
+        MAX, 1, 2, 1, 3, MAX, 1, 4, MAX, 5, 6, MAX, 7, 8, 9, 10, MAX, 11, MAX, 12, 13, 14, MAX, 15,
+        16, 17, 18, MAX, 19, MAX, 20, 19, MAX, 19, MAX, 21, MAX, 1, MAX, 1, MAX, 1, MAX, 1, MAX,
+        MAX, MAX, 1, MAX, 1, MAX, 1, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
         MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
         MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
         MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
         MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
         MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
-        MAX, MAX, MAX, MAX, MAX, 8, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, 2, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
         MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
-        7, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 8,
-        8, 9, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 26, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 22, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 33, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 22, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 32, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, 22, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, 22, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, 22, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 27, MAX, MAX, MAX, MAX, 28, MAX, MAX,
+        MAX, MAX, MAX, 22, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 14, 14, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 25, 24,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 26, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 24, 25, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 19, 19, MAX, MAX, MAX, MAX, MAX, MAX, 19, MAX,
+        MAX, 19, MAX, 19, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 22, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 22, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, 23, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, 22, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 27, 27, 27,
+        27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 30, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27,
+        27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27,
+        27, 27, 27, 27, 28, 28, 29, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28,
+        28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28,
+        28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27,
+        27, 30, 27, 27, 27, 27, 31, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27,
+        27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, 27, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
+        MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
         MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
         MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX, MAX,
     ],
-    accept: &[-1, 2, 1, 1, 6, 5, -1, 7, 3, 3],
+    accept: &[
+        -1, 2, 1, 1, -1, 17, 11, 18, 19, 17, 14, 15, 17, 20, 20, 5, 13, 7, 13, 21, -1, 10, 7, 8,
+        13, 12, 6, -1, 3, 3, -1, 4, 16, 9,
+    ],
 };
 
 static SCANNER_DFAS: &[ScannerDfa] = &[SCANNER_DFA_0];
@@ -127,42 +258,325 @@ static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 7, 1, 2),
+            RtTrans(0, 0, 1, 2), RtTrans(0, 15, 1, 2), RtTrans(0, 18, 1, 2), RtTrans(0, 20, 1, 2), RtTrans(0, 21, 1, 2),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 7, 1, 5),
+            RtTrans(0, 6, 1, 3),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 7, 1, 6),
+            RtTrans(0, 7, 1, 4),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 7, 1, 7),
+            RtTrans(0, 8, 1, 5),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 0, 2, 1), RtTrans(0, 5, 1, 0),
+            RtTrans(0, 9, 1, 6),
         ],
         k: 1,
     },
     RtLookaheadDFA {
         prod0: -1,
         transitions: &[
-            RtTrans(0, 0, 2, 4), RtTrans(0, 5, 2, 4), RtTrans(0, 6, 1, 3),
+            RtTrans(0, 10, 1, 7),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 11, 1, 8),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 12, 1, 9),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 13, 1, 10),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 14, 1, 11),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 12),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 16, 1, 13),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 17, 1, 14),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 3, -1), RtTrans(0, 18, 3, -1), RtTrans(0, 20, 4, -1), RtTrans(0, 21, 1, -1), RtTrans(1, 5, 5, 16), RtTrans(1, 6, 5, 16),
+            RtTrans(1, 7, 2, 15), RtTrans(1, 8, 5, 16), RtTrans(1, 9, 5, 16), RtTrans(1, 10, 5, 16), RtTrans(1, 11, 5, 16), RtTrans(1, 12, 5, 16),
+            RtTrans(1, 13, 5, 16), RtTrans(1, 14, 5, 16), RtTrans(1, 15, 5, 16), RtTrans(1, 16, 5, 16), RtTrans(1, 17, 5, 16), RtTrans(3, 15, 5, 16),
+            RtTrans(3, 18, 5, 16), RtTrans(3, 20, 5, 16), RtTrans(3, 21, 5, 16), RtTrans(4, 5, 5, 16), RtTrans(4, 6, 5, 16), RtTrans(4, 8, 5, 16),
+            RtTrans(4, 9, 5, 16), RtTrans(4, 10, 5, 16), RtTrans(4, 11, 5, 16), RtTrans(4, 12, 5, 16), RtTrans(4, 13, 5, 16), RtTrans(4, 14, 5, 16),
+            RtTrans(4, 15, 5, 16), RtTrans(4, 16, 5, 16), RtTrans(4, 17, 5, 16),
+        ],
+        k: 2,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 21, 1, 17),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 21, 1, 20),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 23), RtTrans(0, 18, 1, 23), RtTrans(0, 20, 1, 23), RtTrans(0, 21, 1, 23),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 26), RtTrans(0, 18, 1, 26), RtTrans(0, 20, 1, 26), RtTrans(0, 21, 1, 26),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 29), RtTrans(0, 18, 1, 29), RtTrans(0, 20, 1, 29), RtTrans(0, 21, 1, 29),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 32), RtTrans(0, 18, 1, 32), RtTrans(0, 20, 1, 32), RtTrans(0, 21, 1, 32),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 35), RtTrans(0, 18, 1, 35), RtTrans(0, 20, 1, 35), RtTrans(0, 21, 1, 35),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 38), RtTrans(0, 18, 1, 38), RtTrans(0, 20, 1, 38), RtTrans(0, 21, 1, 38),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 41), RtTrans(0, 18, 1, 41), RtTrans(0, 20, 1, 41), RtTrans(0, 21, 1, 41),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 14, 1, 42), RtTrans(0, 15, 2, 43),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 46), RtTrans(0, 18, 1, 46), RtTrans(0, 20, 1, 46), RtTrans(0, 21, 1, 46),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 49), RtTrans(0, 18, 1, 49), RtTrans(0, 20, 1, 49), RtTrans(0, 21, 1, 49),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 52), RtTrans(0, 18, 1, 52), RtTrans(0, 20, 1, 52), RtTrans(0, 21, 1, 52),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 1, 53),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 3, 56), RtTrans(0, 18, 4, 57), RtTrans(0, 20, 1, 54), RtTrans(0, 21, 2, 55),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 20, 1, 58),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 21, 1, 59),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 21, 1, 60),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 0, 2, 1), RtTrans(0, 15, 1, 0), RtTrans(0, 18, 1, 0), RtTrans(0, 20, 1, 0), RtTrans(0, 21, 1, 0),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 15, 3, 19), RtTrans(0, 18, 3, 19), RtTrans(0, 20, 4, 19), RtTrans(0, 21, 1, 19), RtTrans(1, 5, 5, 19), RtTrans(1, 6, 5, 19),
+            RtTrans(1, 7, 2, 18), RtTrans(1, 8, 5, 19), RtTrans(1, 9, 5, 19), RtTrans(1, 10, 5, 19), RtTrans(1, 11, 5, 19), RtTrans(1, 12, 5, 19),
+            RtTrans(1, 13, 5, 19), RtTrans(1, 14, 5, 19), RtTrans(1, 15, 5, 19), RtTrans(1, 16, 5, 19), RtTrans(1, 17, 5, 19), RtTrans(3, 15, 5, 19),
+            RtTrans(3, 18, 5, 19), RtTrans(3, 20, 5, 19), RtTrans(3, 21, 5, 19), RtTrans(4, 5, 5, 19), RtTrans(4, 6, 5, 19), RtTrans(4, 8, 5, 19),
+            RtTrans(4, 9, 5, 19), RtTrans(4, 10, 5, 19), RtTrans(4, 11, 5, 19), RtTrans(4, 12, 5, 19), RtTrans(4, 13, 5, 19), RtTrans(4, 14, 5, 19),
+            RtTrans(4, 15, 5, 19), RtTrans(4, 16, 5, 19), RtTrans(4, 17, 5, 19),
+        ],
+        k: 2,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 22), RtTrans(0, 8, 1, 21), RtTrans(0, 19, 2, 22),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 25), RtTrans(0, 8, 2, 25), RtTrans(0, 9, 1, 24), RtTrans(0, 19, 2, 25),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 28), RtTrans(0, 8, 2, 28), RtTrans(0, 9, 2, 28), RtTrans(0, 10, 1, 27), RtTrans(0, 19, 2, 28),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 31), RtTrans(0, 8, 2, 31), RtTrans(0, 9, 2, 31), RtTrans(0, 10, 2, 31), RtTrans(0, 11, 1, 30), RtTrans(0, 19, 2, 31),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 34), RtTrans(0, 6, 1, 33), RtTrans(0, 8, 2, 34), RtTrans(0, 9, 2, 34), RtTrans(0, 10, 2, 34), RtTrans(0, 11, 2, 34),
+            RtTrans(0, 19, 2, 34),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 37), RtTrans(0, 6, 2, 37), RtTrans(0, 8, 2, 37), RtTrans(0, 9, 2, 37), RtTrans(0, 10, 2, 37), RtTrans(0, 11, 2, 37),
+            RtTrans(0, 13, 1, 36), RtTrans(0, 19, 2, 37),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 40), RtTrans(0, 6, 2, 40), RtTrans(0, 8, 2, 40), RtTrans(0, 9, 2, 40), RtTrans(0, 10, 2, 40), RtTrans(0, 11, 2, 40),
+            RtTrans(0, 12, 1, 39), RtTrans(0, 13, 2, 40), RtTrans(0, 19, 2, 40),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 45), RtTrans(0, 6, 2, 45), RtTrans(0, 8, 2, 45), RtTrans(0, 9, 2, 45), RtTrans(0, 10, 2, 45), RtTrans(0, 11, 2, 45),
+            RtTrans(0, 12, 2, 45), RtTrans(0, 13, 2, 45), RtTrans(0, 14, 1, 44), RtTrans(0, 15, 1, 44), RtTrans(0, 19, 2, 45),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 48), RtTrans(0, 6, 2, 48), RtTrans(0, 8, 2, 48), RtTrans(0, 9, 2, 48), RtTrans(0, 10, 2, 48), RtTrans(0, 11, 2, 48),
+            RtTrans(0, 12, 2, 48), RtTrans(0, 13, 2, 48), RtTrans(0, 14, 2, 48), RtTrans(0, 15, 2, 48), RtTrans(0, 17, 1, 47), RtTrans(0, 19, 2, 48),
+        ],
+        k: 1,
+    },
+    RtLookaheadDFA {
+        prod0: -1,
+        transitions: &[
+            RtTrans(0, 5, 2, 51), RtTrans(0, 6, 2, 51), RtTrans(0, 8, 2, 51), RtTrans(0, 9, 2, 51), RtTrans(0, 10, 2, 51), RtTrans(0, 11, 2, 51),
+            RtTrans(0, 12, 2, 51), RtTrans(0, 13, 2, 51), RtTrans(0, 14, 2, 51), RtTrans(0, 15, 2, 51), RtTrans(0, 16, 1, 50), RtTrans(0, 17, 2, 51),
+            RtTrans(0, 19, 2, 51),
         ],
         k: 1,
     },
@@ -171,43 +585,308 @@ static LOOKAHEAD_AUTOMATA: &[RtLookaheadDFA] = &[
 /// Productions; each right-hand side is stored reversed.
 static PRODUCTIONS: &[RtProduction] = &[
     RtProduction {
-        lhs: 4,
-        production: &[ParseType::N(4), ParseType::N(1), ParseType::T(5)],
+        lhs: 32,
+        production: &[ParseType::N(32), ParseType::T(5), ParseType::N(13)],
         is_push_production: true,
     },
     RtProduction {
-        lhs: 4,
+        lhs: 32,
         production: &[],
         is_push_production: false,
     },
     RtProduction {
         lhs: 0,
-        production: &[ParseType::N(4), ParseType::N(1)],
-        is_push_production: false,
-    },
-    RtProduction {
-        lhs: 5,
-        production: &[ParseType::N(5), ParseType::N(2), ParseType::T(6)],
-        is_push_production: true,
-    },
-    RtProduction {
-        lhs: 5,
-        production: &[],
+        production: &[ParseType::N(32)],
         is_push_production: false,
     },
     RtProduction {
         lhs: 1,
-        production: &[ParseType::N(5), ParseType::N(2)],
+        production: &[ParseType::T(6)],
         is_push_production: false,
     },
     RtProduction {
         lhs: 2,
-        production: &[ParseType::N(3)],
+        production: &[ParseType::T(7)],
         is_push_production: false,
     },
     RtProduction {
         lhs: 3,
-        production: &[ParseType::T(7)],
+        production: &[ParseType::T(8)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 4,
+        production: &[ParseType::T(9)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 5,
+        production: &[ParseType::T(10)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 6,
+        production: &[ParseType::T(11)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 7,
+        production: &[ParseType::T(12)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 8,
+        production: &[ParseType::T(13)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 9,
+        production: &[ParseType::T(14)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 10,
+        production: &[ParseType::T(15)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 11,
+        production: &[ParseType::T(16)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 12,
+        production: &[ParseType::T(17)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 13,
+        production: &[ParseType::N(15)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 13,
+        production: &[ParseType::N(16)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 14,
+        production: &[ParseType::N(2), ParseType::N(31)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 33,
+        production: &[ParseType::N(33), ParseType::N(14)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 33,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 15,
+        production: &[ParseType::N(16), ParseType::N(33), ParseType::N(14)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 34,
+        production: &[ParseType::N(34), ParseType::N(17), ParseType::N(3)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 34,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 16,
+        production: &[ParseType::N(34), ParseType::N(17)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 35,
+        production: &[ParseType::N(35), ParseType::N(18), ParseType::N(4)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 35,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 17,
+        production: &[ParseType::N(35), ParseType::N(18)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 36,
+        production: &[ParseType::N(36), ParseType::N(19), ParseType::N(5)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 36,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 18,
+        production: &[ParseType::N(36), ParseType::N(19)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 37,
+        production: &[ParseType::N(37), ParseType::N(20), ParseType::N(6)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 37,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 19,
+        production: &[ParseType::N(37), ParseType::N(20)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 38,
+        production: &[ParseType::N(38), ParseType::N(21), ParseType::N(1)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 38,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 20,
+        production: &[ParseType::N(38), ParseType::N(21)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 39,
+        production: &[ParseType::N(39), ParseType::N(22), ParseType::N(8)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 39,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 21,
+        production: &[ParseType::N(39), ParseType::N(22)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 40,
+        production: &[ParseType::N(40), ParseType::N(24), ParseType::N(7)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 40,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 22,
+        production: &[ParseType::N(40), ParseType::N(24)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 23,
+        production: &[ParseType::N(9)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 23,
+        production: &[ParseType::N(10)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 41,
+        production: &[ParseType::N(41), ParseType::N(25), ParseType::N(23)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 41,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 24,
+        production: &[ParseType::N(41), ParseType::N(25)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 42,
+        production: &[ParseType::N(42), ParseType::N(26), ParseType::N(12)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 42,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 25,
+        production: &[ParseType::N(42), ParseType::N(26)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 43,
+        production: &[ParseType::N(43), ParseType::N(28), ParseType::N(11)],
+        is_push_production: true,
+    },
+    RtProduction {
+        lhs: 43,
+        production: &[],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 26,
+        production: &[ParseType::N(43), ParseType::N(28)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 27,
+        production: &[ParseType::N(10)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 28,
+        production: &[ParseType::N(29)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 28,
+        production: &[ParseType::N(30)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 28,
+        production: &[ParseType::N(28), ParseType::N(27)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 28,
+        production: &[ParseType::T(19), ParseType::N(16), ParseType::T(18)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 29,
+        production: &[ParseType::T(20)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 30,
+        production: &[ParseType::N(31)],
+        is_push_production: false,
+    },
+    RtProduction {
+        lhs: 31,
+        production: &[ParseType::T(21)],
         is_push_production: false,
     },
 ];
@@ -218,18 +897,77 @@ static TERMINAL_NAMES: &[&str] = &[
     "Whitespace",
     "LineComment",
     "BlockComment",
-    "'+'",
-    "'*'",
+    ";",
+    "EqualityOp",
+    "AssignOp",
+    "LogicalOrOp",
+    "LogicalAndOp",
+    "BitwiseOrOp",
+    "BitwiseAndOp",
+    "BitwiseShiftOp",
+    "RelationalOp",
+    "Plus",
+    "Minus",
+    "PowOp",
+    "MultOp",
+    "\\(",
+    "\\)",
     "Number",
+    "Id",
 ];
 
-static NON_TERMINAL_NAMES: &[&str] = &["Calc", "Term", "Factor", "Number", "CalcList", "TermList"];
+static NON_TERMINAL_NAMES: &[&str] = &[
+    "Calc",
+    "EqualityOp",
+    "AssignOp",
+    "LogicalOrOp",
+    "LogicalAndOp",
+    "BitwiseOrOp",
+    "BitwiseAndOp",
+    "BitwiseShiftOp",
+    "RelationalOp",
+    "Plus",
+    "Minus",
+    "PowOp",
+    "MultOp",
+    "Instruction",
+    "AssignItem",
+    "Assignment",
+    "LogicalOr",
+    "LogicalAnd",
+    "BitwiseOr",
+    "BitwiseAnd",
+    "Equality",
+    "Relational",
+    "BitwiseShift",
+    "AddOp",
+    "Summ",
+    "Mult",
+    "Power",
+    "Negate",
+    "Factor",
+    "Number",
+    "IdRef",
+    "Id",
+    "CalcList",
+    "AssignmentList",
+    "LogicalOrList",
+    "LogicalAndList",
+    "BitwiseOrList",
+    "BitwiseAndList",
+    "EqualityList",
+    "RelationalList",
+    "BitwiseShiftList",
+    "SummList",
+    "MultList",
+    "PowerList",
+];
 
 /// Index of the grammar's start symbol.
 const START_SYMBOL: NonTerminalIndex = 0;
 
 /// Lookahead limit for the token stream (>= every lookahead DFA's k).
-const LOOKAHEAD_K: usize = 1;
+const LOOKAHEAD_K: usize = 2;
 
 /// LL(k) parser for this grammar.
 pub struct Parser {}

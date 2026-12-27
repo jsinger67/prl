@@ -73,6 +73,43 @@ methods pop children off the item stack and call your semantic-action hooks,
 so existing user-grammar implementations port with mostly mechanical edits
 (hook signatures keep their `&{Node}<'t>` parameter).
 
+## List ordering — read this when porting semantic actions
+
+`{ X }` repetitions expand into a list auxiliary (`{Base}List`) whose items are
+appended by the parser's push-production accumulator — **in completion order,
+which is right-to-left with respect to the source**. Every `*_list` vector in
+the generated typed AST therefore arrives *reversed* relative to source order.
+
+parol compensates internally (its `pop_and_reverse_item` macro), so parol's
+AST lists are already in source order and example code iterates them plain.
+When porting a user grammar from parol, **restore the order yourself**:
+
+```rust
+// For `a - b - c`, parol's summ_list is [(-, b), (-, c)] (source order).
+for item in summ.summ_list.iter() { /* ... */ }
+
+// prl's list vector for the same production is [(-, c), (-, b)] — reversed.
+// Iterate it backwards to process the operands left-to-right:
+for item in summ.summ_list.iter().rev() { /* (-, b), then (-, c) */ }
+```
+
+Two pitfalls worth remembering:
+
+- **Left-associative operator chains** (`Summ: Mult { AddOp Mult };` etc.) must
+  fold left-to-right, so iterate `.iter().rev()` — otherwise `a - b - c` is
+  evaluated as `a - (b - c)` instead of `(a - b) - c`.
+- **Right-associative constructs** (`Power: Factor { PowOp Factor };`) need the
+  *opposite* compensation: parol iterates its source-ordered list with `.rev()`,
+  and prl's already-reversed vector matches that by iterating it **forward**.
+  The `calc` example (`examples/calc/src/calc_grammar.rs`, which mirrors
+  parol's calc example) shows both patterns side by side.
+
+The generator itself documents the contract in
+`crates/prl/src/par_parser/bootstrap.rs` ("NOTE ON LIST ORDERING"): its own
+bootstrap frontend, driven through the generated AST types, restores source
+order with `.iter().rev()` in every list mapping — a good reference for
+porting user grammars.
+
 ## Visualization
 
 Trees rendered with parol's separate [`syntree_layout`](https://crates.io/crates/syntree_layout)
@@ -116,7 +153,8 @@ prl-specific notes:
   (the same semantics parol assigns to clipped members).
 - **List/option auxiliaries** are generated as dedicated non-terminals
   (`{Base}List` / `{Base}Opt` style), so repetitions and optionals have real
-  typed payloads.
+  typed payloads. Beware the item order of those lists — see
+  [List ordering](#list-ordering--read-this-when-porting-semantic-actions).
 - Cyclic AST references are boxed automatically only on the edges that close a
   cycle (parol boxes more aggressively by default).
 

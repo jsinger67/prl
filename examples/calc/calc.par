@@ -1,13 +1,100 @@
 %start Calc
-%nt_type Number = i64
+%title "Example grammar of an expression evaluator"
+%comment "To demonstrate use of lists, operator precedence, operator associativity"
 %line_comment "//"
+%block_comment  "/\*" "\*/"
+
+// Same value range as the parol example (`DefinitionRange = isize`).
+%nt_type Number = isize
+
 %%
 
-// A sum of products: multiplication binds tighter than addition.
-Calc: Term { '+'@plus_op Term };
+// -------------------------------------------------------------------------------------------------
+// START SYMBOL
+Calc: { Instruction ";"^ };
 
-Term: Factor { '*'@mult_op Factor };
 
-Factor: Number;
+// -------------------------------------------------------------------------------------------------
+// OPERATOR SYMBOLS
+EqualityOp: "==|!=";
+AssignOp: "(\+|-|\*|/|%|<<|>>|&|\^|\|)?=";
+LogicalOrOp: "\|\|";
+LogicalAndOp: "&&";
+BitwiseOrOp: "\|";
+BitwiseAndOp: "&";
+BitwiseShiftOp: "<<|>>";
+RelationalOp: "<=|<|>=|>";
+Plus: "\+";
+Minus: "-";
+PowOp: "\*\*";
+MultOp: "\*|/|%";
 
-Number: /[0-9]+/@value;
+// -------------------------------------------------------------------------------------------------
+// INSTRUCTION
+Instruction: Assignment;
+Instruction: LogicalOr;
+
+// -------------------------------------------------------------------------------------------------
+// ASSIGNMENT
+AssignItem: Id AssignOp;
+Assignment: AssignItem { AssignItem } LogicalOr;
+
+// -------------------------------------------------------------------------------------------------
+// LOGICAL OR
+LogicalOr: LogicalAnd { LogicalOrOp LogicalAnd };
+
+// -------------------------------------------------------------------------------------------------
+// LOGICAL AND
+LogicalAnd: BitwiseOr { LogicalAndOp BitwiseOr };
+
+// -------------------------------------------------------------------------------------------------
+// BITWISE OR
+BitwiseOr: BitwiseAnd { BitwiseOrOp BitwiseAnd };
+
+// -------------------------------------------------------------------------------------------------
+// BITWISE AND
+BitwiseAnd: Equality { BitwiseAndOp Equality };
+
+// -------------------------------------------------------------------------------------------------
+// EQUALITY AND INEQUALITY
+Equality: Relational { EqualityOp Relational } ;
+
+// -------------------------------------------------------------------------------------------------
+// RELATIONAL
+Relational: BitwiseShift { RelationalOp BitwiseShift };
+
+// -------------------------------------------------------------------------------------------------
+// BITWISE SHIFT
+BitwiseShift: Summ { BitwiseShiftOp Summ };
+
+// -------------------------------------------------------------------------------------------------
+// ADDITION AND SUBTRACTION
+AddOp : Plus | Minus;
+Summ: Mult { AddOp Mult };
+
+// -------------------------------------------------------------------------------------------------
+// MULTIPLICATION, DIVISION AND REMAINDER
+Mult: Power { MultOp Power };
+
+// -------------------------------------------------------------------------------------------------
+// POWER
+Power: Factor { PowOp Factor };
+
+// -------------------------------------------------------------------------------------------------
+// NEGATION
+Negate: Minus;
+
+// -------------------------------------------------------------------------------------------------
+// FACTOR
+Factor
+    : Number
+    | IdRef
+    | Negate Factor
+    | "\("^ LogicalOr "\)"^
+    ;
+
+Number: "0|[1-9][0-9]*";
+
+IdRef: Id;
+
+Id: "[a-zA-Z_][a-zA-Z0-9_]*";

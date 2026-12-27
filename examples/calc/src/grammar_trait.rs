@@ -25,8 +25,6 @@ use prl_runtime::token::Token;
 ///
 #[derive(Debug)]
 pub struct Calc<'t> {
-    /// Reference to non-terminal 'Term'
-    pub term: Term<'t>,
     /// Reference to non-terminal 'CalcList'
     pub calc_list: Vec<CalcList<'t>>,
     /// Holds the lifetime of the scanned text.
@@ -37,11 +35,9 @@ pub struct Calc<'t> {
 /// Type derived for the grammar production
 ///
 #[derive(Debug)]
-pub struct Term<'t> {
-    /// Reference to non-terminal 'Factor'
-    pub factor: Factor<'t>,
-    /// Reference to non-terminal 'TermList'
-    pub term_list: Vec<TermList<'t>>,
+pub struct EqualityOp<'t> {
+    /// Terminal 'EqualityOp'
+    pub equality_op: Token<'t>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -50,7 +46,359 @@ pub struct Term<'t> {
 /// Type derived for the grammar production
 ///
 #[derive(Debug)]
-pub struct Factor<'t> {
+pub struct AssignOp<'t> {
+    /// Terminal 'AssignOp'
+    pub assign_op: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct LogicalOrOp<'t> {
+    /// Terminal 'LogicalOrOp'
+    pub logical_or_op: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct LogicalAndOp<'t> {
+    /// Terminal 'LogicalAndOp'
+    pub logical_and_op: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct BitwiseOrOp<'t> {
+    /// Terminal 'BitwiseOrOp'
+    pub bitwise_or_op: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct BitwiseAndOp<'t> {
+    /// Terminal 'BitwiseAndOp'
+    pub bitwise_and_op: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct BitwiseShiftOp<'t> {
+    /// Terminal 'BitwiseShiftOp'
+    pub bitwise_shift_op: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct RelationalOp<'t> {
+    /// Terminal 'RelationalOp'
+    pub relational_op: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Plus<'t> {
+    /// Terminal 'Plus'
+    pub plus: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Minus<'t> {
+    /// Terminal 'Minus'
+    pub minus: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct PowOp<'t> {
+    /// Terminal 'PowOp'
+    pub pow_op: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct MultOp<'t> {
+    /// Terminal 'MultOp'
+    pub mult_op: Token<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct InstructionAssignment<'t> {
+    /// Reference to non-terminal 'Assignment'
+    pub assignment: Assignment<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct InstructionLogicalOr<'t> {
+    /// Reference to non-terminal 'LogicalOr'
+    pub logical_or: LogicalOr<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for non-terminal 'Instruction'
+///
+#[derive(Debug)]
+pub enum Instruction<'t> {
+    Assignment(InstructionAssignment<'t>),
+    LogicalOr(InstructionLogicalOr<'t>),
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct AssignItem<'t> {
+    /// Reference to non-terminal 'Id'
+    pub id: Id<'t>,
+    /// Reference to non-terminal 'AssignOp'
+    pub assign_op: AssignOp<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Assignment<'t> {
+    /// Reference to non-terminal 'AssignItem'
+    pub assign_item: AssignItem<'t>,
+    /// Reference to non-terminal 'AssignmentList'
+    pub assignment_list: Vec<AssignmentList<'t>>,
+    /// Reference to non-terminal 'LogicalOr'
+    pub logical_or: LogicalOr<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct LogicalOr<'t> {
+    /// Reference to non-terminal 'LogicalAnd'
+    pub logical_and: Box<LogicalAnd<'t>>,
+    /// Reference to non-terminal 'LogicalOrList'
+    pub logical_or_list: Box<Vec<LogicalOrList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct LogicalAnd<'t> {
+    /// Reference to non-terminal 'BitwiseOr'
+    pub bitwise_or: Box<BitwiseOr<'t>>,
+    /// Reference to non-terminal 'LogicalAndList'
+    pub logical_and_list: Box<Vec<LogicalAndList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct BitwiseOr<'t> {
+    /// Reference to non-terminal 'BitwiseAnd'
+    pub bitwise_and: Box<BitwiseAnd<'t>>,
+    /// Reference to non-terminal 'BitwiseOrList'
+    pub bitwise_or_list: Box<Vec<BitwiseOrList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct BitwiseAnd<'t> {
+    /// Reference to non-terminal 'Equality'
+    pub equality: Box<Equality<'t>>,
+    /// Reference to non-terminal 'BitwiseAndList'
+    pub bitwise_and_list: Box<Vec<BitwiseAndList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Equality<'t> {
+    /// Reference to non-terminal 'Relational'
+    pub relational: Box<Relational<'t>>,
+    /// Reference to non-terminal 'EqualityList'
+    pub equality_list: Box<Vec<EqualityList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Relational<'t> {
+    /// Reference to non-terminal 'BitwiseShift'
+    pub bitwise_shift: Box<BitwiseShift<'t>>,
+    /// Reference to non-terminal 'RelationalList'
+    pub relational_list: Box<Vec<RelationalList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct BitwiseShift<'t> {
+    /// Reference to non-terminal 'Summ'
+    pub summ: Box<Summ<'t>>,
+    /// Reference to non-terminal 'BitwiseShiftList'
+    pub bitwise_shift_list: Box<Vec<BitwiseShiftList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct AddOpPlus<'t> {
+    /// Reference to non-terminal 'Plus'
+    pub plus: Plus<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct AddOpMinus<'t> {
+    /// Reference to non-terminal 'Minus'
+    pub minus: Minus<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for non-terminal 'AddOp'
+///
+#[derive(Debug)]
+pub enum AddOp<'t> {
+    Plus(AddOpPlus<'t>),
+    Minus(AddOpMinus<'t>),
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Summ<'t> {
+    /// Reference to non-terminal 'Mult'
+    pub mult: Box<Mult<'t>>,
+    /// Reference to non-terminal 'SummList'
+    pub summ_list: Box<Vec<SummList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Mult<'t> {
+    /// Reference to non-terminal 'Power'
+    pub power: Box<Power<'t>>,
+    /// Reference to non-terminal 'MultList'
+    pub mult_list: Box<Vec<MultList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Power<'t> {
+    /// Reference to non-terminal 'Factor'
+    pub factor: Box<Factor<'t>>,
+    /// Reference to non-terminal 'PowerList'
+    pub power_list: Box<Vec<PowerList<'t>>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Negate<'t> {
+    /// Reference to non-terminal 'Minus'
+    pub minus: Minus<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct FactorNumber<'t> {
     /// Reference to non-terminal 'Number'
     pub number: Number<'t>,
     /// Holds the lifetime of the scanned text.
@@ -61,9 +409,77 @@ pub struct Factor<'t> {
 /// Type derived for the grammar production
 ///
 #[derive(Debug)]
+pub struct FactorIdRef<'t> {
+    /// Reference to non-terminal 'IdRef'
+    pub id_ref: IdRef<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct FactorNegateFactor<'t> {
+    /// Reference to non-terminal 'Negate'
+    pub negate: Negate<'t>,
+    /// Reference to non-terminal 'Factor'
+    pub factor: Box<Factor<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct FactorLogicalOr<'t> {
+    /// Reference to non-terminal 'LogicalOr'
+    pub logical_or: Box<LogicalOr<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for non-terminal 'Factor'
+///
+#[derive(Debug)]
+pub enum Factor<'t> {
+    Number(FactorNumber<'t>),
+    IdRef(FactorIdRef<'t>),
+    NegateFactor(FactorNegateFactor<'t>),
+    LogicalOr(FactorLogicalOr<'t>),
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
 pub struct Number<'t> {
-    /// Terminal 'Number' converted to `i64`
-    pub value: i64,
+    /// Terminal 'Number' converted to `isize`
+    pub number: isize,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct IdRef<'t> {
+    /// Reference to non-terminal 'Id'
+    pub id: Id<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct Id<'t> {
+    /// Terminal 'Id'
+    pub id: Token<'t>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -73,10 +489,10 @@ pub struct Number<'t> {
 ///
 #[derive(Debug)]
 pub struct CalcList<'t> {
-    /// Terminal '+'
-    pub plus_op: Token<'t>,
-    /// Reference to non-terminal 'Term'
-    pub term: Term<'t>,
+    /// Reference to non-terminal 'Instruction'
+    pub instruction: Instruction<'t>,
+    /// Terminal ';'
+    pub t: Token<'t>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -85,11 +501,139 @@ pub struct CalcList<'t> {
 /// Type derived for the grammar production
 ///
 #[derive(Debug)]
-pub struct TermList<'t> {
-    /// Terminal '*'
-    pub mult_op: Token<'t>,
+pub struct AssignmentList<'t> {
+    /// Reference to non-terminal 'AssignItem'
+    pub assign_item: AssignItem<'t>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct LogicalOrList<'t> {
+    /// Reference to non-terminal 'LogicalOrOp'
+    pub logical_or_op: LogicalOrOp<'t>,
+    /// Reference to non-terminal 'LogicalAnd'
+    pub logical_and: Box<LogicalAnd<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct LogicalAndList<'t> {
+    /// Reference to non-terminal 'LogicalAndOp'
+    pub logical_and_op: LogicalAndOp<'t>,
+    /// Reference to non-terminal 'BitwiseOr'
+    pub bitwise_or: Box<BitwiseOr<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct BitwiseOrList<'t> {
+    /// Reference to non-terminal 'BitwiseOrOp'
+    pub bitwise_or_op: BitwiseOrOp<'t>,
+    /// Reference to non-terminal 'BitwiseAnd'
+    pub bitwise_and: Box<BitwiseAnd<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct BitwiseAndList<'t> {
+    /// Reference to non-terminal 'BitwiseAndOp'
+    pub bitwise_and_op: BitwiseAndOp<'t>,
+    /// Reference to non-terminal 'Equality'
+    pub equality: Box<Equality<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct EqualityList<'t> {
+    /// Reference to non-terminal 'EqualityOp'
+    pub equality_op: EqualityOp<'t>,
+    /// Reference to non-terminal 'Relational'
+    pub relational: Box<Relational<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct RelationalList<'t> {
+    /// Reference to non-terminal 'RelationalOp'
+    pub relational_op: RelationalOp<'t>,
+    /// Reference to non-terminal 'BitwiseShift'
+    pub bitwise_shift: Box<BitwiseShift<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct BitwiseShiftList<'t> {
+    /// Reference to non-terminal 'BitwiseShiftOp'
+    pub bitwise_shift_op: BitwiseShiftOp<'t>,
+    /// Reference to non-terminal 'Summ'
+    pub summ: Box<Summ<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct SummList<'t> {
+    /// Reference to non-terminal 'AddOp'
+    pub add_op: AddOp<'t>,
+    /// Reference to non-terminal 'Mult'
+    pub mult: Box<Mult<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct MultList<'t> {
+    /// Reference to non-terminal 'MultOp'
+    pub mult_op: MultOp<'t>,
+    /// Reference to non-terminal 'Power'
+    pub power: Box<Power<'t>>,
+    /// Holds the lifetime of the scanned text.
+    pub phantom: PhantomData<&'t str>,
+}
+
+///
+/// Type derived for the grammar production
+///
+#[derive(Debug)]
+pub struct PowerList<'t> {
+    /// Reference to non-terminal 'PowOp'
+    pub pow_op: PowOp<'t>,
     /// Reference to non-terminal 'Factor'
-    pub factor: Factor<'t>,
+    pub factor: Box<Factor<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -101,11 +645,49 @@ pub struct TermList<'t> {
 #[derive(Debug)]
 pub enum ASTType<'t> {
     Calc(Calc<'t>),
-    Term(Term<'t>),
+    EqualityOp(EqualityOp<'t>),
+    AssignOp(AssignOp<'t>),
+    LogicalOrOp(LogicalOrOp<'t>),
+    LogicalAndOp(LogicalAndOp<'t>),
+    BitwiseOrOp(BitwiseOrOp<'t>),
+    BitwiseAndOp(BitwiseAndOp<'t>),
+    BitwiseShiftOp(BitwiseShiftOp<'t>),
+    RelationalOp(RelationalOp<'t>),
+    Plus(Plus<'t>),
+    Minus(Minus<'t>),
+    PowOp(PowOp<'t>),
+    MultOp(MultOp<'t>),
+    Instruction(Instruction<'t>),
+    AssignItem(AssignItem<'t>),
+    Assignment(Assignment<'t>),
+    LogicalOr(LogicalOr<'t>),
+    LogicalAnd(LogicalAnd<'t>),
+    BitwiseOr(BitwiseOr<'t>),
+    BitwiseAnd(BitwiseAnd<'t>),
+    Equality(Equality<'t>),
+    Relational(Relational<'t>),
+    BitwiseShift(BitwiseShift<'t>),
+    AddOp(AddOp<'t>),
+    Summ(Summ<'t>),
+    Mult(Mult<'t>),
+    Power(Power<'t>),
+    Negate(Negate<'t>),
     Factor(Factor<'t>),
     Number(Number<'t>),
+    IdRef(IdRef<'t>),
+    Id(Id<'t>),
     CalcList(Vec<CalcList<'t>>),
-    TermList(Vec<TermList<'t>>),
+    AssignmentList(Vec<AssignmentList<'t>>),
+    LogicalOrList(Vec<LogicalOrList<'t>>),
+    LogicalAndList(Vec<LogicalAndList<'t>>),
+    BitwiseOrList(Vec<BitwiseOrList<'t>>),
+    BitwiseAndList(Vec<BitwiseAndList<'t>>),
+    EqualityList(Vec<EqualityList<'t>>),
+    RelationalList(Vec<RelationalList<'t>>),
+    BitwiseShiftList(Vec<BitwiseShiftList<'t>>),
+    SummList(Vec<SummList<'t>>),
+    MultList(Vec<MultList<'t>>),
+    PowerList(Vec<PowerList<'t>>),
 }
 
 // ---------------------------------------------------------------------------
@@ -118,8 +700,138 @@ pub trait CalcGrammarTrait<'t> {
         Ok(())
     }
 
-    /// Semantic action for non-terminal 'Term'
-    fn term(&mut self, _arg: &Term<'t>) -> Result<()> {
+    /// Semantic action for non-terminal 'EqualityOp'
+    fn equality_op(&mut self, _arg: &EqualityOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'AssignOp'
+    fn assign_op(&mut self, _arg: &AssignOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'LogicalOrOp'
+    fn logical_or_op(&mut self, _arg: &LogicalOrOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'LogicalAndOp'
+    fn logical_and_op(&mut self, _arg: &LogicalAndOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'BitwiseOrOp'
+    fn bitwise_or_op(&mut self, _arg: &BitwiseOrOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'BitwiseAndOp'
+    fn bitwise_and_op(&mut self, _arg: &BitwiseAndOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'BitwiseShiftOp'
+    fn bitwise_shift_op(&mut self, _arg: &BitwiseShiftOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'RelationalOp'
+    fn relational_op(&mut self, _arg: &RelationalOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Plus'
+    fn plus(&mut self, _arg: &Plus<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Minus'
+    fn minus(&mut self, _arg: &Minus<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'PowOp'
+    fn pow_op(&mut self, _arg: &PowOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'MultOp'
+    fn mult_op(&mut self, _arg: &MultOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Instruction'
+    fn instruction(&mut self, _arg: &Instruction<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'AssignItem'
+    fn assign_item(&mut self, _arg: &AssignItem<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Assignment'
+    fn assignment(&mut self, _arg: &Assignment<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'LogicalOr'
+    fn logical_or(&mut self, _arg: &LogicalOr<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'LogicalAnd'
+    fn logical_and(&mut self, _arg: &LogicalAnd<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'BitwiseOr'
+    fn bitwise_or(&mut self, _arg: &BitwiseOr<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'BitwiseAnd'
+    fn bitwise_and(&mut self, _arg: &BitwiseAnd<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Equality'
+    fn equality(&mut self, _arg: &Equality<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Relational'
+    fn relational(&mut self, _arg: &Relational<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'BitwiseShift'
+    fn bitwise_shift(&mut self, _arg: &BitwiseShift<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'AddOp'
+    fn add_op(&mut self, _arg: &AddOp<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Summ'
+    fn summ(&mut self, _arg: &Summ<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Mult'
+    fn mult(&mut self, _arg: &Mult<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Power'
+    fn power(&mut self, _arg: &Power<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Negate'
+    fn negate(&mut self, _arg: &Negate<'t>) -> Result<()> {
         Ok(())
     }
 
@@ -130,6 +842,16 @@ pub trait CalcGrammarTrait<'t> {
 
     /// Semantic action for non-terminal 'Number'
     fn number(&mut self, _arg: &Number<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'IdRef'
+    fn id_ref(&mut self, _arg: &IdRef<'t>) -> Result<()> {
+        Ok(())
+    }
+
+    /// Semantic action for non-terminal 'Id'
+    fn id(&mut self, _arg: &Id<'t>) -> Result<()> {
         Ok(())
     }
 
@@ -167,12 +889,272 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         }
     }
 
-    /// Pops a `Term` node from the item stack.
-    fn pop_term(&mut self) -> Result<Term<'t>> {
+    /// Pops a `EqualityOp` node from the item stack.
+    fn pop_equality_op(&mut self) -> Result<EqualityOp<'t>> {
         match self.item_stack.pop() {
-            Some(ASTType::Term(value)) => Ok(value),
+            Some(ASTType::EqualityOp(value)) => Ok(value),
             _ => Err(ParserError::DataError(format!(
-                "item stack: expected a 'Term' node"
+                "item stack: expected a 'EqualityOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `AssignOp` node from the item stack.
+    fn pop_assign_op(&mut self) -> Result<AssignOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::AssignOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'AssignOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `LogicalOrOp` node from the item stack.
+    fn pop_logical_or_op(&mut self) -> Result<LogicalOrOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::LogicalOrOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'LogicalOrOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `LogicalAndOp` node from the item stack.
+    fn pop_logical_and_op(&mut self) -> Result<LogicalAndOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::LogicalAndOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'LogicalAndOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `BitwiseOrOp` node from the item stack.
+    fn pop_bitwise_or_op(&mut self) -> Result<BitwiseOrOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::BitwiseOrOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'BitwiseOrOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `BitwiseAndOp` node from the item stack.
+    fn pop_bitwise_and_op(&mut self) -> Result<BitwiseAndOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::BitwiseAndOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'BitwiseAndOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `BitwiseShiftOp` node from the item stack.
+    fn pop_bitwise_shift_op(&mut self) -> Result<BitwiseShiftOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::BitwiseShiftOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'BitwiseShiftOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `RelationalOp` node from the item stack.
+    fn pop_relational_op(&mut self) -> Result<RelationalOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::RelationalOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'RelationalOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Plus` node from the item stack.
+    fn pop_plus(&mut self) -> Result<Plus<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Plus(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Plus' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Minus` node from the item stack.
+    fn pop_minus(&mut self) -> Result<Minus<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Minus(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Minus' node"
+            ))),
+        }
+    }
+
+    /// Pops a `PowOp` node from the item stack.
+    fn pop_pow_op(&mut self) -> Result<PowOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::PowOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'PowOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `MultOp` node from the item stack.
+    fn pop_mult_op(&mut self) -> Result<MultOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::MultOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'MultOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Instruction` node from the item stack.
+    fn pop_instruction(&mut self) -> Result<Instruction<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Instruction(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Instruction' node"
+            ))),
+        }
+    }
+
+    /// Pops a `AssignItem` node from the item stack.
+    fn pop_assign_item(&mut self) -> Result<AssignItem<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::AssignItem(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'AssignItem' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Assignment` node from the item stack.
+    fn pop_assignment(&mut self) -> Result<Assignment<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Assignment(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Assignment' node"
+            ))),
+        }
+    }
+
+    /// Pops a `LogicalOr` node from the item stack.
+    fn pop_logical_or(&mut self) -> Result<LogicalOr<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::LogicalOr(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'LogicalOr' node"
+            ))),
+        }
+    }
+
+    /// Pops a `LogicalAnd` node from the item stack.
+    fn pop_logical_and(&mut self) -> Result<LogicalAnd<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::LogicalAnd(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'LogicalAnd' node"
+            ))),
+        }
+    }
+
+    /// Pops a `BitwiseOr` node from the item stack.
+    fn pop_bitwise_or(&mut self) -> Result<BitwiseOr<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::BitwiseOr(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'BitwiseOr' node"
+            ))),
+        }
+    }
+
+    /// Pops a `BitwiseAnd` node from the item stack.
+    fn pop_bitwise_and(&mut self) -> Result<BitwiseAnd<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::BitwiseAnd(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'BitwiseAnd' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Equality` node from the item stack.
+    fn pop_equality(&mut self) -> Result<Equality<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Equality(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Equality' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Relational` node from the item stack.
+    fn pop_relational(&mut self) -> Result<Relational<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Relational(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Relational' node"
+            ))),
+        }
+    }
+
+    /// Pops a `BitwiseShift` node from the item stack.
+    fn pop_bitwise_shift(&mut self) -> Result<BitwiseShift<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::BitwiseShift(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'BitwiseShift' node"
+            ))),
+        }
+    }
+
+    /// Pops a `AddOp` node from the item stack.
+    fn pop_add_op(&mut self) -> Result<AddOp<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::AddOp(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'AddOp' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Summ` node from the item stack.
+    fn pop_summ(&mut self) -> Result<Summ<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Summ(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Summ' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Mult` node from the item stack.
+    fn pop_mult(&mut self) -> Result<Mult<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Mult(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Mult' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Power` node from the item stack.
+    fn pop_power(&mut self) -> Result<Power<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Power(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Power' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Negate` node from the item stack.
+    fn pop_negate(&mut self) -> Result<Negate<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Negate(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Negate' node"
             ))),
         }
     }
@@ -197,6 +1179,26 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         }
     }
 
+    /// Pops a `IdRef` node from the item stack.
+    fn pop_id_ref(&mut self) -> Result<IdRef<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::IdRef(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'IdRef' node"
+            ))),
+        }
+    }
+
+    /// Pops a `Id` node from the item stack.
+    fn pop_id(&mut self) -> Result<Id<'t>> {
+        match self.item_stack.pop() {
+            Some(ASTType::Id(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'Id' node"
+            ))),
+        }
+    }
+
     /// Pops a `CalcList` node from the item stack.
     fn pop_calc_list(&mut self) -> Result<Vec<CalcList<'t>>> {
         match self.item_stack.pop() {
@@ -207,12 +1209,112 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         }
     }
 
-    /// Pops a `TermList` node from the item stack.
-    fn pop_term_list(&mut self) -> Result<Vec<TermList<'t>>> {
+    /// Pops a `AssignmentList` node from the item stack.
+    fn pop_assignment_list(&mut self) -> Result<Vec<AssignmentList<'t>>> {
         match self.item_stack.pop() {
-            Some(ASTType::TermList(value)) => Ok(value),
+            Some(ASTType::AssignmentList(value)) => Ok(value),
             _ => Err(ParserError::DataError(format!(
-                "item stack: expected a 'TermList' node"
+                "item stack: expected a 'AssignmentList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `LogicalOrList` node from the item stack.
+    fn pop_logical_or_list(&mut self) -> Result<Vec<LogicalOrList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::LogicalOrList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'LogicalOrList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `LogicalAndList` node from the item stack.
+    fn pop_logical_and_list(&mut self) -> Result<Vec<LogicalAndList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::LogicalAndList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'LogicalAndList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `BitwiseOrList` node from the item stack.
+    fn pop_bitwise_or_list(&mut self) -> Result<Vec<BitwiseOrList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::BitwiseOrList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'BitwiseOrList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `BitwiseAndList` node from the item stack.
+    fn pop_bitwise_and_list(&mut self) -> Result<Vec<BitwiseAndList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::BitwiseAndList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'BitwiseAndList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `EqualityList` node from the item stack.
+    fn pop_equality_list(&mut self) -> Result<Vec<EqualityList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::EqualityList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'EqualityList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `RelationalList` node from the item stack.
+    fn pop_relational_list(&mut self) -> Result<Vec<RelationalList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::RelationalList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'RelationalList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `BitwiseShiftList` node from the item stack.
+    fn pop_bitwise_shift_list(&mut self) -> Result<Vec<BitwiseShiftList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::BitwiseShiftList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'BitwiseShiftList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `SummList` node from the item stack.
+    fn pop_summ_list(&mut self) -> Result<Vec<SummList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::SummList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'SummList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `MultList` node from the item stack.
+    fn pop_mult_list(&mut self) -> Result<Vec<MultList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::MultList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'MultList' node"
+            ))),
+        }
+    }
+
+    /// Pops a `PowerList` node from the item stack.
+    fn pop_power_list(&mut self) -> Result<Vec<PowerList<'t>>> {
+        match self.item_stack.pop() {
+            Some(ASTType::PowerList(value)) => Ok(value),
+            _ => Err(ParserError::DataError(format!(
+                "item stack: expected a 'PowerList' node"
             ))),
         }
     }
@@ -227,14 +1329,14 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         }
     }
 
-    /// Semantic action for `CalcList: "+" Term CalcList`.
+    /// Semantic action for `CalcList: Instruction ";" CalcList`.
     fn calc_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let mut calc_list = self.pop_calc_list()?;
-        let term = self.pop_term()?;
-        let plus_op = Self::token_at(children, 0)?;
+        let t = Self::token_at(children, 1)?;
+        let instruction = self.pop_instruction()?;
         let built_item = CalcList {
-            plus_op,
-            term,
+            instruction,
+            t,
             phantom: PhantomData,
         };
         calc_list.push(built_item);
@@ -248,12 +1350,10 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         Ok(())
     }
 
-    /// Semantic action for `Calc: Term CalcList`.
+    /// Semantic action for `Calc: CalcList`.
     fn calc(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let calc_list = self.pop_calc_list()?;
-        let term = self.pop_term()?;
         let built = Calc {
-            term,
             calc_list,
             phantom: PhantomData,
         };
@@ -262,65 +1362,710 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         Ok(())
     }
 
-    /// Semantic action for `TermList: "*" Factor TermList`.
-    fn term_list_0(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
-        let mut term_list = self.pop_term_list()?;
-        let factor = self.pop_factor()?;
+    /// Semantic action for `EqualityOp: EqualityOp`.
+    fn equality_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let equality_op = Self::token_at(children, 0)?;
+        let built = EqualityOp {
+            equality_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.equality_op(&built)?;
+        self.item_stack.push(ASTType::EqualityOp(built));
+        Ok(())
+    }
+
+    /// Semantic action for `AssignOp: AssignOp`.
+    fn assign_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let assign_op = Self::token_at(children, 0)?;
+        let built = AssignOp {
+            assign_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.assign_op(&built)?;
+        self.item_stack.push(ASTType::AssignOp(built));
+        Ok(())
+    }
+
+    /// Semantic action for `LogicalOrOp: LogicalOrOp`.
+    fn logical_or_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let logical_or_op = Self::token_at(children, 0)?;
+        let built = LogicalOrOp {
+            logical_or_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.logical_or_op(&built)?;
+        self.item_stack.push(ASTType::LogicalOrOp(built));
+        Ok(())
+    }
+
+    /// Semantic action for `LogicalAndOp: LogicalAndOp`.
+    fn logical_and_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let logical_and_op = Self::token_at(children, 0)?;
+        let built = LogicalAndOp {
+            logical_and_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.logical_and_op(&built)?;
+        self.item_stack.push(ASTType::LogicalAndOp(built));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseOrOp: BitwiseOrOp`.
+    fn bitwise_or_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let bitwise_or_op = Self::token_at(children, 0)?;
+        let built = BitwiseOrOp {
+            bitwise_or_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.bitwise_or_op(&built)?;
+        self.item_stack.push(ASTType::BitwiseOrOp(built));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseAndOp: BitwiseAndOp`.
+    fn bitwise_and_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let bitwise_and_op = Self::token_at(children, 0)?;
+        let built = BitwiseAndOp {
+            bitwise_and_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.bitwise_and_op(&built)?;
+        self.item_stack.push(ASTType::BitwiseAndOp(built));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseShiftOp: BitwiseShiftOp`.
+    fn bitwise_shift_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let bitwise_shift_op = Self::token_at(children, 0)?;
+        let built = BitwiseShiftOp {
+            bitwise_shift_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.bitwise_shift_op(&built)?;
+        self.item_stack.push(ASTType::BitwiseShiftOp(built));
+        Ok(())
+    }
+
+    /// Semantic action for `RelationalOp: RelationalOp`.
+    fn relational_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let relational_op = Self::token_at(children, 0)?;
+        let built = RelationalOp {
+            relational_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.relational_op(&built)?;
+        self.item_stack.push(ASTType::RelationalOp(built));
+        Ok(())
+    }
+
+    /// Semantic action for `Plus: Plus`.
+    fn plus(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let plus = Self::token_at(children, 0)?;
+        let built = Plus {
+            plus,
+            phantom: PhantomData,
+        };
+        self.user_grammar.plus(&built)?;
+        self.item_stack.push(ASTType::Plus(built));
+        Ok(())
+    }
+
+    /// Semantic action for `Minus: Minus`.
+    fn minus(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let minus = Self::token_at(children, 0)?;
+        let built = Minus {
+            minus,
+            phantom: PhantomData,
+        };
+        self.user_grammar.minus(&built)?;
+        self.item_stack.push(ASTType::Minus(built));
+        Ok(())
+    }
+
+    /// Semantic action for `PowOp: PowOp`.
+    fn pow_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let pow_op = Self::token_at(children, 0)?;
+        let built = PowOp {
+            pow_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.pow_op(&built)?;
+        self.item_stack.push(ASTType::PowOp(built));
+        Ok(())
+    }
+
+    /// Semantic action for `MultOp: MultOp`.
+    fn mult_op(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
         let mult_op = Self::token_at(children, 0)?;
-        let built_item = TermList {
+        let built = MultOp {
             mult_op,
-            factor,
             phantom: PhantomData,
         };
-        term_list.push(built_item);
-        self.item_stack.push(ASTType::TermList(term_list));
+        self.user_grammar.mult_op(&built)?;
+        self.item_stack.push(ASTType::MultOp(built));
         Ok(())
     }
 
-    /// Semantic action for `TermList: ;`.
-    fn term_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
-        self.item_stack.push(ASTType::TermList(Vec::new()));
+    /// Semantic action for `Instruction: Assignment`.
+    fn instruction_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let assignment = self.pop_assignment()?;
+        let built = InstructionAssignment {
+            assignment,
+            phantom: PhantomData,
+        };
+        let node = Instruction::Assignment(built);
+        self.user_grammar.instruction(&node)?;
+        self.item_stack.push(ASTType::Instruction(node));
         Ok(())
     }
 
-    /// Semantic action for `Term: Factor TermList`.
-    fn term(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
-        let term_list = self.pop_term_list()?;
+    /// Semantic action for `Instruction: LogicalOr`.
+    fn instruction_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let logical_or = self.pop_logical_or()?;
+        let built = InstructionLogicalOr {
+            logical_or,
+            phantom: PhantomData,
+        };
+        let node = Instruction::LogicalOr(built);
+        self.user_grammar.instruction(&node)?;
+        self.item_stack.push(ASTType::Instruction(node));
+        Ok(())
+    }
+
+    /// Semantic action for `AssignItem: Id AssignOp`.
+    fn assign_item(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let assign_op = self.pop_assign_op()?;
+        let id = self.pop_id()?;
+        let built = AssignItem {
+            id,
+            assign_op,
+            phantom: PhantomData,
+        };
+        self.user_grammar.assign_item(&built)?;
+        self.item_stack.push(ASTType::AssignItem(built));
+        Ok(())
+    }
+
+    /// Semantic action for `AssignmentList: AssignItem AssignmentList`.
+    fn assignment_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut assignment_list = self.pop_assignment_list()?;
+        let assign_item = self.pop_assign_item()?;
+        let built_item = AssignmentList {
+            assign_item,
+            phantom: PhantomData,
+        };
+        assignment_list.push(built_item);
+        self.item_stack
+            .push(ASTType::AssignmentList(assignment_list));
+        Ok(())
+    }
+
+    /// Semantic action for `AssignmentList: ;`.
+    fn assignment_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::AssignmentList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `Assignment: AssignItem AssignmentList LogicalOr`.
+    fn assignment(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let logical_or = self.pop_logical_or()?;
+        let assignment_list = self.pop_assignment_list()?;
+        let assign_item = self.pop_assign_item()?;
+        let built = Assignment {
+            assign_item,
+            assignment_list,
+            logical_or,
+            phantom: PhantomData,
+        };
+        self.user_grammar.assignment(&built)?;
+        self.item_stack.push(ASTType::Assignment(built));
+        Ok(())
+    }
+
+    /// Semantic action for `LogicalOrList: LogicalOrOp LogicalAnd LogicalOrList`.
+    fn logical_or_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut logical_or_list = self.pop_logical_or_list()?;
+        let logical_and = self.pop_logical_and()?;
+        let logical_or_op = self.pop_logical_or_op()?;
+        let built_item = LogicalOrList {
+            logical_or_op,
+            logical_and: Box::new(logical_and),
+            phantom: PhantomData,
+        };
+        logical_or_list.push(built_item);
+        self.item_stack
+            .push(ASTType::LogicalOrList(logical_or_list));
+        Ok(())
+    }
+
+    /// Semantic action for `LogicalOrList: ;`.
+    fn logical_or_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::LogicalOrList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `LogicalOr: LogicalAnd LogicalOrList`.
+    fn logical_or(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let logical_or_list = self.pop_logical_or_list()?;
+        let logical_and = self.pop_logical_and()?;
+        let built = LogicalOr {
+            logical_and: Box::new(logical_and),
+            logical_or_list: Box::new(logical_or_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.logical_or(&built)?;
+        self.item_stack.push(ASTType::LogicalOr(built));
+        Ok(())
+    }
+
+    /// Semantic action for `LogicalAndList: LogicalAndOp BitwiseOr LogicalAndList`.
+    fn logical_and_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut logical_and_list = self.pop_logical_and_list()?;
+        let bitwise_or = self.pop_bitwise_or()?;
+        let logical_and_op = self.pop_logical_and_op()?;
+        let built_item = LogicalAndList {
+            logical_and_op,
+            bitwise_or: Box::new(bitwise_or),
+            phantom: PhantomData,
+        };
+        logical_and_list.push(built_item);
+        self.item_stack
+            .push(ASTType::LogicalAndList(logical_and_list));
+        Ok(())
+    }
+
+    /// Semantic action for `LogicalAndList: ;`.
+    fn logical_and_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::LogicalAndList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `LogicalAnd: BitwiseOr LogicalAndList`.
+    fn logical_and(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let logical_and_list = self.pop_logical_and_list()?;
+        let bitwise_or = self.pop_bitwise_or()?;
+        let built = LogicalAnd {
+            bitwise_or: Box::new(bitwise_or),
+            logical_and_list: Box::new(logical_and_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.logical_and(&built)?;
+        self.item_stack.push(ASTType::LogicalAnd(built));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseOrList: BitwiseOrOp BitwiseAnd BitwiseOrList`.
+    fn bitwise_or_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut bitwise_or_list = self.pop_bitwise_or_list()?;
+        let bitwise_and = self.pop_bitwise_and()?;
+        let bitwise_or_op = self.pop_bitwise_or_op()?;
+        let built_item = BitwiseOrList {
+            bitwise_or_op,
+            bitwise_and: Box::new(bitwise_and),
+            phantom: PhantomData,
+        };
+        bitwise_or_list.push(built_item);
+        self.item_stack
+            .push(ASTType::BitwiseOrList(bitwise_or_list));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseOrList: ;`.
+    fn bitwise_or_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::BitwiseOrList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseOr: BitwiseAnd BitwiseOrList`.
+    fn bitwise_or(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let bitwise_or_list = self.pop_bitwise_or_list()?;
+        let bitwise_and = self.pop_bitwise_and()?;
+        let built = BitwiseOr {
+            bitwise_and: Box::new(bitwise_and),
+            bitwise_or_list: Box::new(bitwise_or_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.bitwise_or(&built)?;
+        self.item_stack.push(ASTType::BitwiseOr(built));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseAndList: BitwiseAndOp Equality BitwiseAndList`.
+    fn bitwise_and_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut bitwise_and_list = self.pop_bitwise_and_list()?;
+        let equality = self.pop_equality()?;
+        let bitwise_and_op = self.pop_bitwise_and_op()?;
+        let built_item = BitwiseAndList {
+            bitwise_and_op,
+            equality: Box::new(equality),
+            phantom: PhantomData,
+        };
+        bitwise_and_list.push(built_item);
+        self.item_stack
+            .push(ASTType::BitwiseAndList(bitwise_and_list));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseAndList: ;`.
+    fn bitwise_and_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::BitwiseAndList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseAnd: Equality BitwiseAndList`.
+    fn bitwise_and(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let bitwise_and_list = self.pop_bitwise_and_list()?;
+        let equality = self.pop_equality()?;
+        let built = BitwiseAnd {
+            equality: Box::new(equality),
+            bitwise_and_list: Box::new(bitwise_and_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.bitwise_and(&built)?;
+        self.item_stack.push(ASTType::BitwiseAnd(built));
+        Ok(())
+    }
+
+    /// Semantic action for `EqualityList: EqualityOp Relational EqualityList`.
+    fn equality_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut equality_list = self.pop_equality_list()?;
+        let relational = self.pop_relational()?;
+        let equality_op = self.pop_equality_op()?;
+        let built_item = EqualityList {
+            equality_op,
+            relational: Box::new(relational),
+            phantom: PhantomData,
+        };
+        equality_list.push(built_item);
+        self.item_stack.push(ASTType::EqualityList(equality_list));
+        Ok(())
+    }
+
+    /// Semantic action for `EqualityList: ;`.
+    fn equality_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::EqualityList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `Equality: Relational EqualityList`.
+    fn equality(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let equality_list = self.pop_equality_list()?;
+        let relational = self.pop_relational()?;
+        let built = Equality {
+            relational: Box::new(relational),
+            equality_list: Box::new(equality_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.equality(&built)?;
+        self.item_stack.push(ASTType::Equality(built));
+        Ok(())
+    }
+
+    /// Semantic action for `RelationalList: RelationalOp BitwiseShift RelationalList`.
+    fn relational_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut relational_list = self.pop_relational_list()?;
+        let bitwise_shift = self.pop_bitwise_shift()?;
+        let relational_op = self.pop_relational_op()?;
+        let built_item = RelationalList {
+            relational_op,
+            bitwise_shift: Box::new(bitwise_shift),
+            phantom: PhantomData,
+        };
+        relational_list.push(built_item);
+        self.item_stack
+            .push(ASTType::RelationalList(relational_list));
+        Ok(())
+    }
+
+    /// Semantic action for `RelationalList: ;`.
+    fn relational_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::RelationalList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `Relational: BitwiseShift RelationalList`.
+    fn relational(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let relational_list = self.pop_relational_list()?;
+        let bitwise_shift = self.pop_bitwise_shift()?;
+        let built = Relational {
+            bitwise_shift: Box::new(bitwise_shift),
+            relational_list: Box::new(relational_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.relational(&built)?;
+        self.item_stack.push(ASTType::Relational(built));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseShiftList: BitwiseShiftOp Summ BitwiseShiftList`.
+    fn bitwise_shift_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut bitwise_shift_list = self.pop_bitwise_shift_list()?;
+        let summ = self.pop_summ()?;
+        let bitwise_shift_op = self.pop_bitwise_shift_op()?;
+        let built_item = BitwiseShiftList {
+            bitwise_shift_op,
+            summ: Box::new(summ),
+            phantom: PhantomData,
+        };
+        bitwise_shift_list.push(built_item);
+        self.item_stack
+            .push(ASTType::BitwiseShiftList(bitwise_shift_list));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseShiftList: ;`.
+    fn bitwise_shift_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::BitwiseShiftList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `BitwiseShift: Summ BitwiseShiftList`.
+    fn bitwise_shift(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let bitwise_shift_list = self.pop_bitwise_shift_list()?;
+        let summ = self.pop_summ()?;
+        let built = BitwiseShift {
+            summ: Box::new(summ),
+            bitwise_shift_list: Box::new(bitwise_shift_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.bitwise_shift(&built)?;
+        self.item_stack.push(ASTType::BitwiseShift(built));
+        Ok(())
+    }
+
+    /// Semantic action for `AddOp: Plus`.
+    fn add_op_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let plus = self.pop_plus()?;
+        let built = AddOpPlus {
+            plus,
+            phantom: PhantomData,
+        };
+        let node = AddOp::Plus(built);
+        self.user_grammar.add_op(&node)?;
+        self.item_stack.push(ASTType::AddOp(node));
+        Ok(())
+    }
+
+    /// Semantic action for `AddOp: Minus`.
+    fn add_op_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let minus = self.pop_minus()?;
+        let built = AddOpMinus {
+            minus,
+            phantom: PhantomData,
+        };
+        let node = AddOp::Minus(built);
+        self.user_grammar.add_op(&node)?;
+        self.item_stack.push(ASTType::AddOp(node));
+        Ok(())
+    }
+
+    /// Semantic action for `SummList: AddOp Mult SummList`.
+    fn summ_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut summ_list = self.pop_summ_list()?;
+        let mult = self.pop_mult()?;
+        let add_op = self.pop_add_op()?;
+        let built_item = SummList {
+            add_op,
+            mult: Box::new(mult),
+            phantom: PhantomData,
+        };
+        summ_list.push(built_item);
+        self.item_stack.push(ASTType::SummList(summ_list));
+        Ok(())
+    }
+
+    /// Semantic action for `SummList: ;`.
+    fn summ_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::SummList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `Summ: Mult SummList`.
+    fn summ(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let summ_list = self.pop_summ_list()?;
+        let mult = self.pop_mult()?;
+        let built = Summ {
+            mult: Box::new(mult),
+            summ_list: Box::new(summ_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.summ(&built)?;
+        self.item_stack.push(ASTType::Summ(built));
+        Ok(())
+    }
+
+    /// Semantic action for `MultList: MultOp Power MultList`.
+    fn mult_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut mult_list = self.pop_mult_list()?;
+        let power = self.pop_power()?;
+        let mult_op = self.pop_mult_op()?;
+        let built_item = MultList {
+            mult_op,
+            power: Box::new(power),
+            phantom: PhantomData,
+        };
+        mult_list.push(built_item);
+        self.item_stack.push(ASTType::MultList(mult_list));
+        Ok(())
+    }
+
+    /// Semantic action for `MultList: ;`.
+    fn mult_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::MultList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `Mult: Power MultList`.
+    fn mult(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mult_list = self.pop_mult_list()?;
+        let power = self.pop_power()?;
+        let built = Mult {
+            power: Box::new(power),
+            mult_list: Box::new(mult_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.mult(&built)?;
+        self.item_stack.push(ASTType::Mult(built));
+        Ok(())
+    }
+
+    /// Semantic action for `PowerList: PowOp Factor PowerList`.
+    fn power_list_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let mut power_list = self.pop_power_list()?;
         let factor = self.pop_factor()?;
-        let built = Term {
-            factor,
-            term_list,
+        let pow_op = self.pop_pow_op()?;
+        let built_item = PowerList {
+            pow_op,
+            factor: Box::new(factor),
             phantom: PhantomData,
         };
-        self.user_grammar.term(&built)?;
-        self.item_stack.push(ASTType::Term(built));
+        power_list.push(built_item);
+        self.item_stack.push(ASTType::PowerList(power_list));
+        Ok(())
+    }
+
+    /// Semantic action for `PowerList: ;`.
+    fn power_list_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        self.item_stack.push(ASTType::PowerList(Vec::new()));
+        Ok(())
+    }
+
+    /// Semantic action for `Power: Factor PowerList`.
+    fn power(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let power_list = self.pop_power_list()?;
+        let factor = self.pop_factor()?;
+        let built = Power {
+            factor: Box::new(factor),
+            power_list: Box::new(power_list),
+            phantom: PhantomData,
+        };
+        self.user_grammar.power(&built)?;
+        self.item_stack.push(ASTType::Power(built));
+        Ok(())
+    }
+
+    /// Semantic action for `Negate: Minus`.
+    fn negate(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let minus = self.pop_minus()?;
+        let built = Negate {
+            minus,
+            phantom: PhantomData,
+        };
+        self.user_grammar.negate(&built)?;
+        self.item_stack.push(ASTType::Negate(built));
         Ok(())
     }
 
     /// Semantic action for `Factor: Number`.
-    fn factor(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+    fn factor_0(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
         let number = self.pop_number()?;
-        let built = Factor {
+        let built = FactorNumber {
             number,
             phantom: PhantomData,
         };
-        self.user_grammar.factor(&built)?;
-        self.item_stack.push(ASTType::Factor(built));
+        let node = Factor::Number(built);
+        self.user_grammar.factor(&node)?;
+        self.item_stack.push(ASTType::Factor(node));
+        Ok(())
+    }
+
+    /// Semantic action for `Factor: IdRef`.
+    fn factor_1(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let id_ref = self.pop_id_ref()?;
+        let built = FactorIdRef {
+            id_ref,
+            phantom: PhantomData,
+        };
+        let node = Factor::IdRef(built);
+        self.user_grammar.factor(&node)?;
+        self.item_stack.push(ASTType::Factor(node));
+        Ok(())
+    }
+
+    /// Semantic action for `Factor: Negate Factor`.
+    fn factor_2(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let factor = self.pop_factor()?;
+        let negate = self.pop_negate()?;
+        let built = FactorNegateFactor {
+            negate,
+            factor: Box::new(factor),
+            phantom: PhantomData,
+        };
+        let node = Factor::NegateFactor(built);
+        self.user_grammar.factor(&node)?;
+        self.item_stack.push(ASTType::Factor(node));
+        Ok(())
+    }
+
+    /// Semantic action for `Factor: "\(" LogicalOr "\)"`.
+    fn factor_3(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let logical_or = self.pop_logical_or()?;
+        let built = FactorLogicalOr {
+            logical_or: Box::new(logical_or),
+            phantom: PhantomData,
+        };
+        let node = Factor::LogicalOr(built);
+        self.user_grammar.factor(&node)?;
+        self.item_stack.push(ASTType::Factor(node));
         Ok(())
     }
 
     /// Semantic action for `Number: Number`.
     fn number(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
-        let _value_text = Self::token_at(children, 0)?;
-        let value: i64 = _value_text.text.parse::<i64>().map_err(|e| {
+        let _number_text = Self::token_at(children, 0)?;
+        let number: isize = _number_text.text.parse::<isize>().map_err(|e| {
             ParserError::DataError(format!("terminal conversion for 'Number' failed: {e}"))
         })?;
         let built = Number {
-            value,
+            number,
             phantom: PhantomData,
         };
         self.user_grammar.number(&built)?;
         self.item_stack.push(ASTType::Number(built));
+        Ok(())
+    }
+
+    /// Semantic action for `IdRef: Id`.
+    fn id_ref(&mut self, _children: &[ParseTreeType<'t>]) -> Result<()> {
+        let id = self.pop_id()?;
+        let built = IdRef {
+            id,
+            phantom: PhantomData,
+        };
+        self.user_grammar.id_ref(&built)?;
+        self.item_stack.push(ASTType::IdRef(built));
+        Ok(())
+    }
+
+    /// Semantic action for `Id: Id`.
+    fn id(&mut self, children: &[ParseTreeType<'t>]) -> Result<()> {
+        let id = Self::token_at(children, 0)?;
+        let built = Id {
+            id,
+            phantom: PhantomData,
+        };
+        self.user_grammar.id(&built)?;
+        self.item_stack.push(ASTType::Id(built));
         Ok(())
     }
 }
@@ -335,11 +2080,64 @@ impl<'t> UserActionsTrait<'t> for CalcGrammarAuto<'t, '_> {
             0 => self.calc_list_0(children),
             1 => self.calc_list_1(children),
             2 => self.calc(children),
-            3 => self.term_list_0(children),
-            4 => self.term_list_1(children),
-            5 => self.term(children),
-            6 => self.factor(children),
-            7 => self.number(children),
+            3 => self.equality_op(children),
+            4 => self.assign_op(children),
+            5 => self.logical_or_op(children),
+            6 => self.logical_and_op(children),
+            7 => self.bitwise_or_op(children),
+            8 => self.bitwise_and_op(children),
+            9 => self.bitwise_shift_op(children),
+            10 => self.relational_op(children),
+            11 => self.plus(children),
+            12 => self.minus(children),
+            13 => self.pow_op(children),
+            14 => self.mult_op(children),
+            15 => self.instruction_0(children),
+            16 => self.instruction_1(children),
+            17 => self.assign_item(children),
+            18 => self.assignment_list_0(children),
+            19 => self.assignment_list_1(children),
+            20 => self.assignment(children),
+            21 => self.logical_or_list_0(children),
+            22 => self.logical_or_list_1(children),
+            23 => self.logical_or(children),
+            24 => self.logical_and_list_0(children),
+            25 => self.logical_and_list_1(children),
+            26 => self.logical_and(children),
+            27 => self.bitwise_or_list_0(children),
+            28 => self.bitwise_or_list_1(children),
+            29 => self.bitwise_or(children),
+            30 => self.bitwise_and_list_0(children),
+            31 => self.bitwise_and_list_1(children),
+            32 => self.bitwise_and(children),
+            33 => self.equality_list_0(children),
+            34 => self.equality_list_1(children),
+            35 => self.equality(children),
+            36 => self.relational_list_0(children),
+            37 => self.relational_list_1(children),
+            38 => self.relational(children),
+            39 => self.bitwise_shift_list_0(children),
+            40 => self.bitwise_shift_list_1(children),
+            41 => self.bitwise_shift(children),
+            42 => self.add_op_0(children),
+            43 => self.add_op_1(children),
+            44 => self.summ_list_0(children),
+            45 => self.summ_list_1(children),
+            46 => self.summ(children),
+            47 => self.mult_list_0(children),
+            48 => self.mult_list_1(children),
+            49 => self.mult(children),
+            50 => self.power_list_0(children),
+            51 => self.power_list_1(children),
+            52 => self.power(children),
+            53 => self.negate(children),
+            54 => self.factor_0(children),
+            55 => self.factor_1(children),
+            56 => self.factor_2(children),
+            57 => self.factor_3(children),
+            58 => self.number(children),
+            59 => self.id_ref(children),
+            60 => self.id(children),
             _ => Err(ParserError::DataError(format!(
                 "unhandled production number {prod_num}"
             ))),

@@ -27,6 +27,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (LL(1)) demonstrating scanner states — the first colon switches into a
   state where each remaining line is captured as a single token — plus
   semantic actions that classify body/footer lines and validate the commit.
+- The `calc` example now mirrors parol's calc example in full: the grammar
+  grew from plain arithmetic to instructions with variable assignments, the
+  complete operator precedence chain (`||`, `&&`, `|`, `&`, equality,
+  relational, shift, addition, multiplication, right-associative `**`), unary
+  negation and parenthesized subexpressions. The evaluation lives in a new
+  `src/calc_grammar.rs` (operator tables as `TryFrom<&str>`, environment
+  `BTreeMap`, right-to-left chained assignments) and reproduces parol's
+  results — including division-by-zero handling — on the shared test input
+  `calc_test.txt`, whose output is byte-identical to parol's example. The
+  `--svg <FILE>` option is retained as an extra flag; a README documents the
+  example and the regeneration command.
+- Migration guide (`docs/migration-from-parol.md`): new section *"List
+  ordering — read this when porting semantic actions"*. prl's generated list
+  vectors arrive reversed w.r.t. source order (completion order, unlike
+  parol, which compensates via `pop_and_reverse_item`), so ports need `.iter().rev()`
+  for left-associative chains — while already-reversed vectors iterate
+  forward where parol used `.rev()`. The section covers both pitfalls, the
+  contract itself is pinned by the generator's bootstrap frontend.
 
 ## 0.1.3 - 2026-12-20
 
