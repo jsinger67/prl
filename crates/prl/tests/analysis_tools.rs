@@ -69,10 +69,14 @@ fn first_dump_lists_sets_per_non_terminal() -> Result<()> {
     let stdout = stdout_of(&out);
     assert!(stdout.contains("Per production:"));
     assert!(stdout.contains("Per non-terminal:"));
-    // Calc starts with a Number; the repetition helper's first terminal is
-    // shown with its generated display name, quoted like the parser embeds it.
-    assert!(stdout.contains("Calc: {[Number]}"), "{stdout}");
-    assert!(stdout.contains("CalcList: {[ε], ['+']}"), "{stdout}");
+    // An instruction starts with a number or an identifier (or the
+    // negation/parenthesis prefixes of an expression); the repetition helper
+    // carries the empty case because each instruction is terminated by ";".
+    assert!(
+        stdout.contains("Instruction: {[Minus], [\\(], [Number], [Id]}"),
+        "{stdout}"
+    );
+    assert!(stdout.contains("CalcList: {[ε],"), "{stdout}");
     Ok(())
 }
 
@@ -82,24 +86,31 @@ fn follow_dump_uses_readable_terminal_names() -> Result<()> {
     let out = run(&["follow", "-f", &calc, "-k", "2"])?;
     assert!(out.status.success());
     let stdout = stdout_of(&out);
-    // Inline terminals are named like the generated parser embeds them.
+    // An instruction is always terminated by the statement separator.
     assert!(
-        stdout.contains("Term: {['+'], [$], ['+', Number]}"),
+        stdout.contains("Id: {[;], [EqualityOp], [AssignOp]"),
         "{stdout}"
     );
+    // Named operator terminals (primary non-terminal convention) show up
+    // under their grammar names, not as raw patterns.
+    assert!(stdout.contains("[AssignOp]"), "{stdout}");
     // No empty-name artefacts (`, ...`) from unnamed terminals.
     assert!(!stdout.contains("[,"), "{stdout}");
     Ok(())
 }
 
 #[test]
-fn decidable_reports_ll1_for_calc() -> Result<()> {
+fn decidable_reports_ll2_for_calc() -> Result<()> {
     let calc = calc_grammar();
     let out = run(&["decidable", "-f", &calc])?;
     assert!(out.status.success());
     let stdout = stdout_of(&out);
+    // Distinguishing an assignment (`id = ...`) from a bare expression needs
+    // two tokens: the identifier alone does not settle the choice.
+    assert!(stdout.contains("Instruction: k=2"), "{stdout}");
+    // The list auxiliaries, by contrast, are settled by a single separator.
     assert!(stdout.contains("CalcList: k=1"), "{stdout}");
-    assert!(stdout.contains("Grammar is LL(1)"), "{stdout}");
+    assert!(stdout.contains("Grammar is LL(2)"), "{stdout}");
     Ok(())
 }
 
@@ -169,12 +180,16 @@ fn lookahead_out_of_range_is_rejected() -> Result<()> {
 #[test]
 fn calculate_k_tuples_lists_production_and_set() -> Result<()> {
     let calc = calc_grammar();
-    let out = run(&["calculate-k-tuples", "-f", &calc, "-k", "1"])?;
+    let out = run(&["calculate-k-tuples", "-f", &calc, "-k", "2"])?;
     assert!(out.status.success());
     let stdout = stdout_of(&out);
     // One production line (rendered like a PAR production) per k-tuple set.
+    // The instruction-list repetition keeps the clipped separator in its
+    // rendered form, matching `prl format`.
     assert!(
-        stdout.contains("CalcList /* Vec<T>::Push */: '+'@plus_op Term CalcList;"),
+        stdout.contains(
+            "CalcList /* Vec<T>::Push */: Instruction \";\"^ /* Clipped */ CalcList;"
+        ),
         "{stdout}"
     );
     // The set line follows on the next, indented by four spaces.
@@ -202,11 +217,25 @@ fn format_normalizes_calc_grammar() -> Result<()> {
     // Transformed form: flattened auxiliary productions with provenance and
     // index comments.
     assert!(stdout.starts_with("%start Calc\n"), "{stdout}");
-    assert!(stdout.contains("CalcList /* Vec<T>::Push */: '+'@plus_op Term CalcList;"));
+    assert!(
+        stdout.contains(
+            "CalcList /* Vec<T>::Push */: Instruction \";\"^ /* Clipped */ CalcList;"
+        ),
+        "{stdout}"
+    );
     assert!(stdout.contains("CalcList /* Vec<T>::New */: ;"));
-    assert!(stdout.contains("/* 0 */ "), "index comments missing");
-    // Reparse the output with a following analysis command to prove it is
-    // valid prl grammar syntax (comments are stripped, structure intact).
+    // Non-terminals with several alternatives render one line each.
+    assert!(stdout.contains("Instruction: Assignment;"), "{stdout}");
+    assert!(stdout.contains("Instruction: LogicalOr;"), "{stdout}");
+    // Every transformed production carries an index comment (padded to
+    // align, so match the shape rather than a fixed width).
+    assert!(
+        stdout.lines().any(|line| {
+            let trimmed = line.trim_start();
+            trimmed.starts_with("/*") && trimmed.contains("*/ ")
+        }),
+        "index comments missing"
+    );
     Ok(())
 }
 
@@ -218,16 +247,17 @@ fn format_round_trips_through_reparse() -> Result<()> {
     let formatted = stdout_of(&out);
 
     // Write the formatted grammar and re-analyze it: if the round trip were
-    // broken, this would fail to parse or produce fewer productions.
+    // broken, this would fail to parse or produce fewer productions. The
+    // calc grammar is LL(2), so the check runs at k=2.
     let path = std::env::temp_dir()
         .join(format!("prl-test-format-roundtrip-{}", std::process::id()))
         .with_extension("par");
     std::fs::write(&path, &formatted)?;
-    let out2 = run(&["decidable", "-f", path.to_str().unwrap(), "-k", "1"])?;
+    let out2 = run(&["decidable", "-f", path.to_str().unwrap(), "-k", "2"])?;
     std::fs::remove_file(&path).ok();
     assert!(out2.status.success());
     let stdout = stdout_of(&out2);
-    assert!(stdout.contains("Grammar is LL(1)"), "{stdout}");
+    assert!(stdout.contains("Grammar is LL(2)"), "{stdout}");
     Ok(())
 }
 
