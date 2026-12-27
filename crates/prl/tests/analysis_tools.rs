@@ -187,9 +187,7 @@ fn calculate_k_tuples_lists_production_and_set() -> Result<()> {
     // The instruction-list repetition keeps the clipped separator in its
     // rendered form, matching `prl format`.
     assert!(
-        stdout.contains(
-            "CalcList /* Vec<T>::Push */: Instruction \";\"^ /* Clipped */ CalcList;"
-        ),
+        stdout.contains("CalcList /* Vec<T>::Push */: Instruction \";\"^ /* Clipped */ CalcList;"),
         "{stdout}"
     );
     // The set line follows on the next, indented by four spaces.
@@ -218,9 +216,7 @@ fn format_normalizes_calc_grammar() -> Result<()> {
     // index comments.
     assert!(stdout.starts_with("%start Calc\n"), "{stdout}");
     assert!(
-        stdout.contains(
-            "CalcList /* Vec<T>::Push */: Instruction \";\"^ /* Clipped */ CalcList;"
-        ),
+        stdout.contains("CalcList /* Vec<T>::Push */: Instruction \";\"^ /* Clipped */ CalcList;"),
         "{stdout}"
     );
     assert!(stdout.contains("CalcList /* Vec<T>::New */: ;"));
