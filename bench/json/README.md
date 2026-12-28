@@ -27,8 +27,13 @@ parsing + lossless tree construction — parity of work.
 
 ## Running
 
+This crate is an intentionally excluded standalone workspace (its path
+dependency to a local parol checkout must not break cargo resolution for
+clones without that sibling directory), so run the benchmark from *this*
+directory — no `-p` needed, it is the only package here:
+
 ```sh
-cargo bench -p prl-bench-json
+cd bench/json && cargo bench
 ```
 
 Criterion reports ns/iter; throughput ≈ 2.25 MB per iteration. **Beware
@@ -37,7 +42,7 @@ best/stable runs.
 
 ### Regeneration
 
-prl side:
+prl side (from the repository root):
 
 ```sh
 cargo run -p prl --bin prl -- -f bench/json/json_parity.par \

@@ -9,7 +9,8 @@
 //! restructured to match the parol example's production shape exactly (same
 //! alternatives, same regexes); see its header comment for regeneration.
 //!
-//! Run with: `cargo bench -p prl-bench-json`
+//! Run with: `cd bench/json && cargo bench` (this crate is an intentionally
+//! excluded standalone workspace — `-p` from the repository root does not see it)
 
 use criterion::{criterion_group, criterion_main, Criterion};
 use std::hint::black_box;

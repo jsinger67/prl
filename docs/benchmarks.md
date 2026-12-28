@@ -91,9 +91,18 @@ changes rather than tuning.
 
 ## Running the benchmarks
 
+The examples are workspace members, so from the repository root:
+
 ```sh
 cargo bench -p prl-example-json   # prl LL vs prl LALR on canada.json
-cargo bench -p prl-bench-json     # prl LL vs parol LL on canada.json
+```
+
+The prl-vs-parol comparison is deliberately an excluded standalone workspace —
+its path dependency to a local parol checkout must not break cargo resolution
+for clones without that sibling directory — so run it from its own directory:
+
+```sh
+cd bench/json && cargo bench      # prl LL vs parol LL on canada.json
 ```
 
 `prl-bench-json` depends on a local checkout of parol next to this repository
