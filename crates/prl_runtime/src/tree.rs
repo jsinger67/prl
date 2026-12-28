@@ -235,10 +235,18 @@ impl Display for Tree {
 ///
 /// The `start`/`end` fields of a node roughly delimit the token numbers
 /// covered by the node; they are best-effort diagnostics, not exact ranges.
+///
+/// Children are appended in O(1): for every open node the builder remembers
+/// its last child (parallel to the open stack), so appending does not have to
+/// walk the sibling chain from the first child — which matters for nodes
+/// that accumulate many children (list productions).
 pub struct TreeBuilder {
     tree: Tree,
     /// Stack of currently open node indices; the root is open initially.
     open: Vec<u32>,
+    /// Last child appended under each node in `open` (parallel stack);
+    /// [`NONE`] if that node has no children yet.
+    tail: Vec<u32>,
     /// Token number of the last appended token (0 if none).
     last_number: u32,
 }
@@ -252,6 +260,7 @@ impl TreeBuilder {
         Self {
             tree,
             open: vec![0],
+            tail: vec![NONE],
             last_number: 0,
         }
     }
@@ -261,19 +270,35 @@ impl TreeBuilder {
         self.tree.set_non_terminal_names(names);
     }
 
+    /// Links `child` as the last child of the innermost open node, updating
+    /// both the arena links and the tail stack. O(1) — no sibling-chain walk.
+    fn link_child(&mut self, child: u32) {
+        let parent = *self.open.last().expect("no open node");
+        // The parent's slot in the parallel tail stack.
+        let slot = self.open.len() - 1;
+        let last = self.tail[slot];
+        if last == NONE {
+            self.tree.nodes[parent as usize].first_child = child;
+        } else {
+            self.tree.nodes[last as usize].next_sibling = child;
+        }
+        self.tail[slot] = child;
+    }
+
     /// Opens a non-terminal node for the production being expanded.
     pub fn open_non_terminal(&mut self, symbol: u16) {
         let idx = self
             .tree
             .push_node(NodeKind::NonTerminal, symbol, self.last_number, 0);
-        let parent = *self.open.last().expect("no open node");
-        self.tree.append_child(parent, idx);
+        self.link_child(idx);
         self.open.push(idx);
+        self.tail.push(NONE);
     }
 
     /// Closes the innermost open node (a completed production).
     pub fn close_non_terminal(&mut self) {
         let idx = self.open.pop().expect("no open node to close");
+        self.tail.pop().expect("tail stack out of sync");
         let node = &mut self.tree.nodes[idx as usize];
         node.end = self.last_number.max(node.start);
     }
@@ -293,8 +318,7 @@ impl TreeBuilder {
             .push_node(kind, token.kind, token.number, token.number);
         self.tree
             .set_source_offsets(idx, token.location.start, token.location.end);
-        let parent = *self.open.last().expect("no open node");
-        self.tree.append_child(parent, idx);
+        self.link_child(idx);
         self.last_number = token.number;
     }
 

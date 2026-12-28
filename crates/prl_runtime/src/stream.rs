@@ -23,6 +23,10 @@ pub struct TokenStream<'t> {
     scanner: Scanner<'t>,
     /// Buffered tokens, including skip tokens and EOI padding.
     buffer: VecDeque<Token<'t>>,
+    /// Number of non-skip tokens currently in the buffer. Maintained
+    /// incrementally as tokens enter and leave the buffer, so [`fill`] does
+    /// not have to rescan the whole buffer on every iteration.
+    non_skip: usize,
     /// Lookahead limit.
     k: usize,
 }
@@ -51,6 +55,7 @@ impl<'t> TokenStream<'t> {
                 classify,
             ),
             buffer: VecDeque::new(),
+            non_skip: 0,
             k: k.max(1),
         }
     }
@@ -69,19 +74,23 @@ impl<'t> TokenStream<'t> {
     ///
     /// Skip tokens do not count towards the limit; end-of-input tokens do.
     fn fill(&mut self) -> Result<(), LexerError> {
-        while self.non_skip_count() < self.k {
+        while self.non_skip < self.k {
             match self.scanner.next_token() {
-                None => self.buffer.push_back(self.scanner.eoi()),
+                None => {
+                    // End-of-input padding counts as a non-skip token.
+                    self.buffer.push_back(self.scanner.eoi());
+                    self.non_skip += 1;
+                }
                 Some(Err(error)) => return Err(error),
-                Some(Ok(token)) => self.buffer.push_back(token),
+                Some(Ok(token)) => {
+                    if !token.skip {
+                        self.non_skip += 1;
+                    }
+                    self.buffer.push_back(token);
+                }
             }
         }
         Ok(())
-    }
-
-    /// Number of non-skip tokens still in the buffer.
-    fn non_skip_count(&self) -> usize {
-        self.buffer.iter().filter(|token| !token.skip).count()
     }
 
     /// Returns the `n`-th non-skip token in the buffer (`n = 0` is the
@@ -106,8 +115,26 @@ impl<'t> TokenStream<'t> {
 
     /// Returns the terminal index of the `n`-th non-skip token in the
     /// buffer, filling the buffer first.
+    ///
+    /// Unlike [`TokenStream::lookahead`] this does not clone the token, so
+    /// hot paths that only need the kind (terminal matching, lookahead DFA
+    /// evaluation) do not pay for copying the token's location.
     pub fn lookahead_token_type(&mut self, n: usize) -> Result<TerminalIndex, LexerError> {
-        Ok(self.lookahead(n)?.kind)
+        if n >= self.k {
+            return Err(LexerError::LookaheadExceedsMaximum);
+        }
+        self.fill()?;
+        let mut count = 0;
+        for token in &self.buffer {
+            if token.skip {
+                continue;
+            }
+            if count == n {
+                return Ok(token.kind);
+            }
+            count += 1;
+        }
+        Err(LexerError::LookaheadExceedsBufferLength)
     }
 
     /// Removes and returns all leading skip tokens from the buffer.
@@ -133,7 +160,14 @@ impl<'t> TokenStream<'t> {
         while self.buffer.front().is_some_and(|token| token.skip) {
             self.buffer.pop_front();
         }
-        self.buffer.pop_front().ok_or(LexerError::TokenBufferEmpty)
+        let token = self
+            .buffer
+            .pop_front()
+            .ok_or(LexerError::TokenBufferEmpty)?;
+        if !token.skip {
+            self.non_skip -= 1;
+        }
+        Ok(token)
     }
 
     /// Whether the first non-skip token in the buffer is the end-of-input

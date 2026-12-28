@@ -554,14 +554,18 @@ fn plan_fields(
                 let child = &cfg.nonterminals[*nt as usize];
                 let cyclic = cycles.contains(&(nt_idx, *nt));
                 let ty = payload_type(cfg, *nt);
-                let ty = if cyclic { format!("Box<{ty}>") } else { ty };
+                // `Vec<T>` is itself a heap allocation, so it already breaks
+                // size recursion through that edge — wrapping it in another
+                // `Box` would cost one redundant allocation per construction.
+                let boxed = cyclic && !ty.starts_with("Vec<");
+                let ty = if boxed { format!("Box<{ty}>") } else { ty };
                 let name = field_name(member, &child.name, &fields)?;
                 fields.push(FieldPlan {
                     name,
                     ty,
                     source: FieldSource::Pop(*nt),
                     doc: format!("Reference to non-terminal '{}'", child.name),
-                    boxed: cyclic,
+                    boxed,
                     discarded,
                 });
             }

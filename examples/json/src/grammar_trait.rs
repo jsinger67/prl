@@ -197,7 +197,7 @@ pub struct Members<'t> {
     /// Reference to non-terminal 'Item'
     pub item: Box<Item<'t>>,
     /// Reference to non-terminal 'MembersList'
-    pub members_list: Box<Vec<MembersList<'t>>>,
+    pub members_list: Vec<MembersList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -251,7 +251,7 @@ pub struct Elements<'t> {
     /// Reference to non-terminal 'Value'
     pub value: Box<Value<'t>>,
     /// Reference to non-terminal 'ElementsList'
-    pub elements_list: Box<Vec<ElementsList<'t>>>,
+    pub elements_list: Vec<ElementsList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -853,7 +853,7 @@ impl<'t, 'u> JsonGrammarAuto<'t, 'u> {
         let item = self.pop_item()?;
         let built = Members {
             item: Box::new(item),
-            members_list: Box::new(members_list),
+            members_list,
             phantom: PhantomData,
         };
         self.user_grammar.members(&built)?;
@@ -949,7 +949,7 @@ impl<'t, 'u> JsonGrammarAuto<'t, 'u> {
         let value = self.pop_value()?;
         let built = Elements {
             value: Box::new(value),
-            elements_list: Box::new(elements_list),
+            elements_list,
             phantom: PhantomData,
         };
         self.user_grammar.elements(&built)?;

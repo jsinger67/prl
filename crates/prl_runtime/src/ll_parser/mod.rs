@@ -104,6 +104,10 @@ pub struct LLKParser<'t> {
     /// The parse tree stack; its last entries are the semantic action
     /// children of the production being completed.
     parse_tree_stack: Vec<ParseTreeType<'t>>,
+    /// Scratch buffer holding the children passed to a semantic action.
+    /// Reused across production completions (cleared before each call), so
+    /// completing a production does not allocate.
+    children_buf: Vec<ParseTreeType<'t>>,
     /// Current production nesting depth.
     production_depth: usize,
     /// Optional maximum parsing depth (guards against grammar cycles).
@@ -134,6 +138,7 @@ impl<'t> LLKParser<'t> {
             non_terminal_names,
             parser_stack: Vec::new(),
             parse_tree_stack: Vec::new(),
+            children_buf: Vec::new(),
             production_depth: 0,
             max_parsing_depth,
             tree_builder: {
@@ -152,19 +157,20 @@ impl<'t> LLKParser<'t> {
 
     /// Predicts and pushes the production for `prod_num`.
     fn push_production(&mut self, prod_num: ProductionIndex) -> Result<()> {
+        let production = &self.productions[prod_num as usize];
         self.parser_stack.push(ParseType::E(prod_num));
-        for s in self.productions[prod_num as usize].production {
-            self.parser_stack.push(*s);
-        }
+        // The right-hand side is stored reversed; pushing it in order puts
+        // the first symbol on top of the parser stack.
+        self.parser_stack.extend_from_slice(production.production);
         // Open the production node in the tree and reserve the entry on the
         // parse tree stack (its children are appended while matching).
-        let lhs = self.productions[prod_num as usize].lhs;
+        let lhs = production.lhs;
         self.tree_builder.open_non_terminal(lhs);
         self.parse_tree_stack
             .push(ParseTreeType::N(self.non_terminal_names[lhs as usize]));
         // Push-semantics productions (flattened repetitions) do not nest,
         // so they do not count towards the maximum parsing depth.
-        if !self.productions[prod_num as usize].is_push_production {
+        if !production.is_push_production {
             self.production_depth += 1;
         }
         if let Some(max_depth) = self.max_parsing_depth {
@@ -186,11 +192,20 @@ impl<'t> LLKParser<'t> {
     ) -> Result<()> {
         let l = self.productions[prod_num as usize].production.len();
         // The last l entries of the parse tree stack are the children of
-        // this production, in right-hand side order.
-        let children = self
-            .parse_tree_stack
-            .split_off(self.parse_tree_stack.len() - l);
-        user_actions.call_semantic_action_for_production_number(prod_num, &children)?;
+        // this production, in right-hand side order. They move into the
+        // reusable scratch buffer instead of a freshly allocated one:
+        // completions happen once per token on average, and the buffer is
+        // cleared (not dropped) between productions.
+        for _ in 0..l {
+            if let Some(child) = self.parse_tree_stack.pop() {
+                self.children_buf.push(child);
+            }
+        }
+        // Popping collected the children top-first; the semantic action
+        // expects right-hand side order.
+        self.children_buf.reverse();
+        user_actions.call_semantic_action_for_production_number(prod_num, &self.children_buf)?;
+        self.children_buf.clear();
         self.tree_builder.close_non_terminal();
         Ok(())
     }
@@ -217,7 +232,6 @@ impl<'t> LLKParser<'t> {
         for token in skips {
             let is_comment = token.kind == crate::token::LINE_COMMENT
                 || token.kind == crate::token::BLOCK_COMMENT;
-            // Comments are part of the lossless tree as well.
             self.tree_builder.add_token(&token);
             if is_comment {
                 user_actions.on_comment(token);
@@ -275,8 +289,13 @@ impl<'t> LLKParser<'t> {
                 .ok_or_else(|| ParserError::DataError("Parser stack empty".to_string()))?;
             match entry {
                 ParseType::T(t) => {
-                    let token = stream.lookahead(0).map_err(ParserError::LexerError)?;
-                    if token.kind == t {
+                    // Peek the terminal kind without cloning the token; the
+                    // full token is only fetched when the match fails, to
+                    // build the error message.
+                    let kind = stream
+                        .lookahead_token_type(0)
+                        .map_err(ParserError::LexerError)?;
+                    if kind == t {
                         // Attach the skip tokens before this token to the tree.
                         self.handle_additional_tokens(&mut stream, user_actions)?;
                         let token = stream.consume().map_err(ParserError::LexerError)?;
@@ -284,6 +303,7 @@ impl<'t> LLKParser<'t> {
                         self.tree_builder.add_token(&token);
                         self.parse_tree_stack.push(ParseTreeType::T(token));
                     } else {
+                        let token = stream.lookahead(0).map_err(ParserError::LexerError)?;
                         return Err(self.token_mismatch_error(t, &token));
                     }
                 }

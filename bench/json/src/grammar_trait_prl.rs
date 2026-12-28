@@ -41,7 +41,7 @@ pub struct ObjectPairObjectList<'t> {
     /// Reference to non-terminal 'Pair'
     pub pair: Box<Pair<'t>>,
     /// Reference to non-terminal 'ObjectList'
-    pub object_list: Box<Vec<ObjectList<'t>>>,
+    pub object_list: Vec<ObjectList<'t>>,
     /// Terminal '}'
     pub t_2: Token<'t>,
     /// Holds the lifetime of the scanned text.
@@ -95,7 +95,7 @@ pub struct ArrayValueArrayList<'t> {
     /// Reference to non-terminal 'Value'
     pub value: Box<Value<'t>>,
     /// Reference to non-terminal 'ArrayList'
-    pub array_list: Box<Vec<ArrayList<'t>>>,
+    pub array_list: Vec<ArrayList<'t>>,
     /// Terminal ']'
     pub t_2: Token<'t>,
     /// Holds the lifetime of the scanned text.
@@ -486,7 +486,7 @@ impl<'t, 'u> JsonParityGrammarAuto<'t, 'u> {
         let built = ObjectPairObjectList {
             t,
             pair: Box::new(pair),
-            object_list: Box::new(object_list),
+            object_list,
             t_2,
             phantom: PhantomData,
         };
@@ -557,7 +557,7 @@ impl<'t, 'u> JsonParityGrammarAuto<'t, 'u> {
         let built = ArrayValueArrayList {
             t,
             value: Box::new(value),
-            array_list: Box::new(array_list),
+            array_list,
             t_2,
             phantom: PhantomData,
         };

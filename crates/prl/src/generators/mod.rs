@@ -222,27 +222,72 @@ fn emit_lalr_imports(out: &mut String) {
     );
 }
 
-/// The character classify function: `if`/`else if` per class interval, with
-/// a fallback (the generated partition covers the whole character space, so
-/// the fallback is unreachable).
+/// The character classify function. Instead of an `if`/`else if` chain per
+/// class interval (which costs a linear scan — hundreds of comparisons for
+/// large grammars — on every scanned character), the emitted function uses
+/// two lookup structures over the same partition:
+///
+/// - An O(1) table for ASCII characters (the overwhelming majority of input
+///   in practice): `CLASS_ASCII[c as usize]`.
+/// - A binary search over the full interval list `(start, end, class)` for
+///   everything above ASCII: O(log n_classes) per character instead of
+///   O(n_classes).
+///
+/// The partition is exhaustive and disjoint (see [`ClassSet`]), so both
+/// paths always find a class; the trailing expression exists only as a
+/// safety net for malformed partitions.
 fn emit_classify(out: &mut String, scanner: &CompiledScanner) {
     let classes = &scanner.class_set.classes;
+
+    if classes.is_empty() {
+        // Degenerate partition (no terminals with character patterns):
+        // nothing can be classified meaningfully anyway.
+        out.push_str("/// Maps a character to its class index (baked-in partition).\n");
+        out.push_str("pub fn classify(_c: char) -> u32 {\n    0\n}\n\n");
+        return;
+    }
+
     out.push_str("/// Maps a character to its class index (baked-in partition).\n");
     out.push_str("pub fn classify(c: char) -> u32 {\n");
-    for (i, class) in classes.iter().enumerate() {
-        let keyword = if i == 0 { "if" } else { "else if" };
-        let (start, end) = class.intervals[0];
-        let _ = write!(
-            out,
-            "    {keyword} c >= {:?} && c <= {:?} {{\n        {i}\n    }}\n",
-            start, end
-        );
+
+    // ASCII fast-path table, packed 16 entries per line. The classes are
+    // sorted by interval start and disjoint, so one moving cursor resolves
+    // every ASCII character in a single pass.
+    out.push_str("    #[rustfmt::skip]\n");
+    out.push_str("    static CLASS_ASCII: [u32; 128] = [\n");
+    let mut ci = 0usize;
+    for i in 0..=127u32 {
+        while ci + 1 < classes.len() && (classes[ci + 1].intervals[0].0 as u32) <= i {
+            ci += 1;
+        }
+        let cell = if i % 16 == 15 {
+            format!("{ci},\n")
+        } else {
+            format!("{ci}, ")
+        };
+        out.push_str(&cell);
     }
-    out.push_str("    else {\n        // Unreachable: the partition covers all characters.\n");
-    let _ = write!(
-        out,
-        "        {}\n    }}\n}}\n\n",
-        classes.len().saturating_sub(1)
+    out.push_str("    ];\n");
+
+    // Interval table for the binary search below: one (start, end, class)
+    // tuple per class, sorted by start.
+    out.push_str("    #[rustfmt::skip]\n");
+    out.push_str("    static CLASS_RANGES: &[(u32, u32, u32)] = &[\n");
+    for (i, class) in classes.iter().enumerate() {
+        let (start, end) = class.intervals[0];
+        let _ = write!(out, "        ({}, {}, {i}),\n", start as u32, end as u32);
+    }
+    out.push_str("    ];\n");
+
+    out.push_str(
+        "    let u = c as u32;\n    \
+         if u < 128 {\n        return CLASS_ASCII[u as usize];\n    }\n    \
+         // Binary search over the partition intervals; exactly one contains\n    \
+         // a non-ASCII character.\n    let mut lo = 0usize;\n    let mut hi = CLASS_RANGES.len();\n    \
+         while lo < hi {\n        let mid = (lo + hi) / 2;\n        let (start, end, class) = CLASS_RANGES[mid];\n        \
+         if u < start {\n            hi = mid;\n        } else if u <= end {\n            return class;\n        } else {\n            lo = mid + 1;\n        }\n    }\n    \
+         // Unreachable: the partition covers all characters.\n    \
+         CLASS_RANGES[CLASS_RANGES.len() - 1].2\n}\n\n",
     );
 }
 

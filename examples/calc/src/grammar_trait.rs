@@ -230,7 +230,7 @@ pub struct LogicalOr<'t> {
     /// Reference to non-terminal 'LogicalAnd'
     pub logical_and: Box<LogicalAnd<'t>>,
     /// Reference to non-terminal 'LogicalOrList'
-    pub logical_or_list: Box<Vec<LogicalOrList<'t>>>,
+    pub logical_or_list: Vec<LogicalOrList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -243,7 +243,7 @@ pub struct LogicalAnd<'t> {
     /// Reference to non-terminal 'BitwiseOr'
     pub bitwise_or: Box<BitwiseOr<'t>>,
     /// Reference to non-terminal 'LogicalAndList'
-    pub logical_and_list: Box<Vec<LogicalAndList<'t>>>,
+    pub logical_and_list: Vec<LogicalAndList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -256,7 +256,7 @@ pub struct BitwiseOr<'t> {
     /// Reference to non-terminal 'BitwiseAnd'
     pub bitwise_and: Box<BitwiseAnd<'t>>,
     /// Reference to non-terminal 'BitwiseOrList'
-    pub bitwise_or_list: Box<Vec<BitwiseOrList<'t>>>,
+    pub bitwise_or_list: Vec<BitwiseOrList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -269,7 +269,7 @@ pub struct BitwiseAnd<'t> {
     /// Reference to non-terminal 'Equality'
     pub equality: Box<Equality<'t>>,
     /// Reference to non-terminal 'BitwiseAndList'
-    pub bitwise_and_list: Box<Vec<BitwiseAndList<'t>>>,
+    pub bitwise_and_list: Vec<BitwiseAndList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -282,7 +282,7 @@ pub struct Equality<'t> {
     /// Reference to non-terminal 'Relational'
     pub relational: Box<Relational<'t>>,
     /// Reference to non-terminal 'EqualityList'
-    pub equality_list: Box<Vec<EqualityList<'t>>>,
+    pub equality_list: Vec<EqualityList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -295,7 +295,7 @@ pub struct Relational<'t> {
     /// Reference to non-terminal 'BitwiseShift'
     pub bitwise_shift: Box<BitwiseShift<'t>>,
     /// Reference to non-terminal 'RelationalList'
-    pub relational_list: Box<Vec<RelationalList<'t>>>,
+    pub relational_list: Vec<RelationalList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -308,7 +308,7 @@ pub struct BitwiseShift<'t> {
     /// Reference to non-terminal 'Summ'
     pub summ: Box<Summ<'t>>,
     /// Reference to non-terminal 'BitwiseShiftList'
-    pub bitwise_shift_list: Box<Vec<BitwiseShiftList<'t>>>,
+    pub bitwise_shift_list: Vec<BitwiseShiftList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -352,7 +352,7 @@ pub struct Summ<'t> {
     /// Reference to non-terminal 'Mult'
     pub mult: Box<Mult<'t>>,
     /// Reference to non-terminal 'SummList'
-    pub summ_list: Box<Vec<SummList<'t>>>,
+    pub summ_list: Vec<SummList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -365,7 +365,7 @@ pub struct Mult<'t> {
     /// Reference to non-terminal 'Power'
     pub power: Box<Power<'t>>,
     /// Reference to non-terminal 'MultList'
-    pub mult_list: Box<Vec<MultList<'t>>>,
+    pub mult_list: Vec<MultList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -378,7 +378,7 @@ pub struct Power<'t> {
     /// Reference to non-terminal 'Factor'
     pub factor: Box<Factor<'t>>,
     /// Reference to non-terminal 'PowerList'
-    pub power_list: Box<Vec<PowerList<'t>>>,
+    pub power_list: Vec<PowerList<'t>>,
     /// Holds the lifetime of the scanned text.
     pub phantom: PhantomData<&'t str>,
 }
@@ -1610,7 +1610,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let logical_and = self.pop_logical_and()?;
         let built = LogicalOr {
             logical_and: Box::new(logical_and),
-            logical_or_list: Box::new(logical_or_list),
+            logical_or_list,
             phantom: PhantomData,
         };
         self.user_grammar.logical_or(&built)?;
@@ -1646,7 +1646,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let bitwise_or = self.pop_bitwise_or()?;
         let built = LogicalAnd {
             bitwise_or: Box::new(bitwise_or),
-            logical_and_list: Box::new(logical_and_list),
+            logical_and_list,
             phantom: PhantomData,
         };
         self.user_grammar.logical_and(&built)?;
@@ -1682,7 +1682,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let bitwise_and = self.pop_bitwise_and()?;
         let built = BitwiseOr {
             bitwise_and: Box::new(bitwise_and),
-            bitwise_or_list: Box::new(bitwise_or_list),
+            bitwise_or_list,
             phantom: PhantomData,
         };
         self.user_grammar.bitwise_or(&built)?;
@@ -1718,7 +1718,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let equality = self.pop_equality()?;
         let built = BitwiseAnd {
             equality: Box::new(equality),
-            bitwise_and_list: Box::new(bitwise_and_list),
+            bitwise_and_list,
             phantom: PhantomData,
         };
         self.user_grammar.bitwise_and(&built)?;
@@ -1753,7 +1753,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let relational = self.pop_relational()?;
         let built = Equality {
             relational: Box::new(relational),
-            equality_list: Box::new(equality_list),
+            equality_list,
             phantom: PhantomData,
         };
         self.user_grammar.equality(&built)?;
@@ -1789,7 +1789,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let bitwise_shift = self.pop_bitwise_shift()?;
         let built = Relational {
             bitwise_shift: Box::new(bitwise_shift),
-            relational_list: Box::new(relational_list),
+            relational_list,
             phantom: PhantomData,
         };
         self.user_grammar.relational(&built)?;
@@ -1825,7 +1825,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let summ = self.pop_summ()?;
         let built = BitwiseShift {
             summ: Box::new(summ),
-            bitwise_shift_list: Box::new(bitwise_shift_list),
+            bitwise_shift_list,
             phantom: PhantomData,
         };
         self.user_grammar.bitwise_shift(&built)?;
@@ -1886,7 +1886,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let mult = self.pop_mult()?;
         let built = Summ {
             mult: Box::new(mult),
-            summ_list: Box::new(summ_list),
+            summ_list,
             phantom: PhantomData,
         };
         self.user_grammar.summ(&built)?;
@@ -1921,7 +1921,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let power = self.pop_power()?;
         let built = Mult {
             power: Box::new(power),
-            mult_list: Box::new(mult_list),
+            mult_list,
             phantom: PhantomData,
         };
         self.user_grammar.mult(&built)?;
@@ -1956,7 +1956,7 @@ impl<'t, 'u> CalcGrammarAuto<'t, 'u> {
         let factor = self.pop_factor()?;
         let built = Power {
             factor: Box::new(factor),
-            power_list: Box::new(power_list),
+            power_list,
             phantom: PhantomData,
         };
         self.user_grammar.power(&built)?;

@@ -127,17 +127,25 @@ impl LRParser {
             // here (a no-op when there are none).
             handle_additional_tokens(&mut stream, &mut tree, &mut symbol_stack, user_actions)?;
 
-            let token = stream.lookahead(0).map_err(ParserError::LexerError)?;
+            // Peek the terminal kind without cloning the token; the full
+            // token is only fetched when the action lookup fails, to build
+            // the error message.
+            let token_kind = stream
+                .lookahead_token_type(0)
+                .map_err(ParserError::LexerError)?;
             let state_id = *state_stack.last().expect("state stack empty");
             let state = &self.table.states[state_id];
             let action = state
                 .actions
-                .binary_search_by_key(&token.kind, |(t, _)| *t)
+                .binary_search_by_key(&token_kind, |(t, _)| *t)
                 .map(|i| state.actions[i].1)
                 .ok();
             let action = match action {
                 Some(action) => action,
-                None => return Err(self.unexpected_token_error(&token, state_id)),
+                None => {
+                    let token = stream.lookahead(0).map_err(ParserError::LexerError)?;
+                    return Err(self.unexpected_token_error(&token, state_id));
+                }
             };
 
             match action {
@@ -199,9 +207,10 @@ impl LRParser {
         Ok(tree)
     }
 
-    /// Performs a reduction by production `prod`: pops the right-hand side
-    /// (plus interleaved skip tokens), builds the tree node with first-child
-    /// surgery, calls the semantic action, and follows the goto transition.
+    /// Performs a reduction by production `prod`: collects the right-hand
+    /// side (plus interleaved skip tokens) from the symbol stack, builds the
+    /// tree node with first-child surgery, calls the semantic action, and
+    /// follows the goto transition.
     fn reduce<'t>(
         &self,
         prod: ProductionIndex,
@@ -213,21 +222,22 @@ impl LRParser {
         let production = self.productions[prod as usize];
         let n = production.len;
 
-        // Pop symbols until n non-skip symbols are collected; skipped tokens
-        // interleaved between them are popped too and become children.
-        let mut popped: Vec<(u32, ParseTreeType<'t>)> = Vec::with_capacity(n + 4);
+        // Locate the region of the symbol stack holding this production's
+        // right-hand side plus any skipped tokens interleaved between them:
+        // everything above the bottom-most of `n` non-skip symbols. Scanning
+        // (instead of popping) keeps the region intact so it can be drained
+        // in one allocation-free pass below.
+        let mut end = symbol_stack.len();
         let mut non_skip = 0;
         while non_skip < n {
-            let entry = symbol_stack
-                .pop()
-                .ok_or_else(|| ParserError::DataError("symbol stack underflow".to_string()))?;
-            if !matches!(&entry.1, ParseTreeType::T(t) if t.skip) {
+            if end == 0 {
+                return Err(ParserError::DataError("symbol stack underflow".to_string()));
+            }
+            end -= 1;
+            if !matches!(&symbol_stack[end], (_, ParseTreeType::T(t)) if t.skip) {
                 non_skip += 1;
             }
-            popped.push(entry);
         }
-        // Stack order is top-first; reverse into right-hand side order.
-        popped.reverse();
 
         // Pop one state per right-hand side symbol; the goto transition is
         // looked up in the state below them.
@@ -237,29 +247,29 @@ impl LRParser {
                 .ok_or_else(|| ParserError::DataError("state stack underflow".to_string()))?;
         }
 
-        // Build the children chain (node indices) and the semantic action
-        // arguments (non-skip symbols, moved out of the symbol stack).
+        // Drain the region bottom-up (document order): sibling links are
+        // written straight into the tree while the non-skip symbols become
+        // the semantic action's children — its only allocation.
+        let mut first = crate::tree::NONE;
+        let mut last = crate::tree::NONE;
         let mut children: Vec<ParseTreeType<'t>> = Vec::with_capacity(n);
-        let mut chain: Vec<u32> = Vec::with_capacity(popped.len());
-        for (idx, pt) in popped.into_iter() {
-            chain.push(idx);
+        for (idx, pt) in symbol_stack.drain(end..) {
+            if last == crate::tree::NONE {
+                first = idx;
+            } else {
+                tree.nodes[last as usize].next_sibling = idx;
+            }
+            last = idx;
             if !matches!(&pt, ParseTreeType::T(t) if t.skip) {
                 children.push(pt);
             }
         }
-        let (start, end) = match (chain.first(), chain.last()) {
-            (Some(&first), Some(&last)) => (
-                tree.nodes[first as usize].start,
-                tree.nodes[last as usize].end,
-            ),
-            _ => (0, 0),
-        };
-        let node_idx = tree.push_node(NodeKind::NonTerminal, production.lhs, start, end);
-        if let Some(&first) = chain.first() {
+
+        let node_idx = tree.push_node(NodeKind::NonTerminal, production.lhs, 0, 0);
+        if first != crate::tree::NONE {
             tree.nodes[node_idx as usize].first_child = first;
-            for window in chain.windows(2) {
-                tree.nodes[window[0] as usize].next_sibling = window[1];
-            }
+            tree.nodes[node_idx as usize].start = tree.nodes[first as usize].start;
+            tree.nodes[node_idx as usize].end = tree.nodes[last as usize].end;
         }
 
         user_actions.call_semantic_action_for_production_number(prod, &children)?;

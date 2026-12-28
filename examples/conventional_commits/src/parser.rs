@@ -23,88 +23,80 @@ use prl_runtime::tree::Tree;
 
 /// Maps a character to its class index (baked-in partition).
 pub fn classify(c: char) -> u32 {
-    if c >= '\0' && c <= '\u{8}' {
-        0
-    } else if c >= '\t' && c <= '\t' {
-        1
-    } else if c >= '\n' && c <= '\n' {
-        2
-    } else if c >= '\u{b}' && c <= '\u{c}' {
-        3
-    } else if c >= '\r' && c <= '\r' {
-        4
-    } else if c >= '\u{e}' && c <= '\u{1f}' {
-        5
-    } else if c >= ' ' && c <= ' ' {
-        6
-    } else if c >= '!' && c <= '!' {
-        7
-    } else if c >= '"' && c <= '\'' {
-        8
-    } else if c >= '(' && c <= '(' {
-        9
-    } else if c >= ')' && c <= ')' {
-        10
-    } else if c >= '*' && c <= ',' {
-        11
-    } else if c >= '-' && c <= '.' {
-        12
-    } else if c >= '/' && c <= '/' {
-        13
-    } else if c >= '0' && c <= '9' {
-        14
-    } else if c >= ':' && c <= ':' {
-        15
-    } else if c >= ';' && c <= '@' {
-        16
-    } else if c >= 'A' && c <= 'Z' {
-        17
-    } else if c >= '[' && c <= '^' {
-        18
-    } else if c >= '_' && c <= '_' {
-        19
-    } else if c >= '`' && c <= '`' {
-        20
-    } else if c >= 'a' && c <= 'z' {
-        21
-    } else if c >= '{' && c <= '\u{84}' {
-        22
-    } else if c >= '\u{85}' && c <= '\u{85}' {
-        23
-    } else if c >= '\u{86}' && c <= '\u{9f}' {
-        24
-    } else if c >= '\u{a0}' && c <= '\u{a0}' {
-        25
-    } else if c >= '¡' && c <= 'ᙿ' {
-        26
-    } else if c >= '\u{1680}' && c <= '\u{1680}' {
-        27
-    } else if c >= 'ᚁ' && c <= '\u{1fff}' {
-        28
-    } else if c >= '\u{2000}' && c <= '\u{200a}' {
-        29
-    } else if c >= '\u{200b}' && c <= '‧' {
-        30
-    } else if c >= '\u{2028}' && c <= '\u{2029}' {
-        31
-    } else if c >= '\u{202a}' && c <= '\u{202e}' {
-        32
-    } else if c >= '\u{202f}' && c <= '\u{202f}' {
-        33
-    } else if c >= '‰' && c <= '⁞' {
-        34
-    } else if c >= '\u{205f}' && c <= '\u{205f}' {
-        35
-    } else if c >= '\u{2060}' && c <= '⿿' {
-        36
-    } else if c >= '\u{3000}' && c <= '\u{3000}' {
-        37
-    } else if c >= '、' && c <= '\u{10ffff}' {
-        38
-    } else {
-        // Unreachable: the partition covers all characters.
-        38
+    #[rustfmt::skip]
+    static CLASS_ASCII: [u32; 128] = [
+0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3, 3, 4, 5, 5,
+5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5,
+6, 7, 8, 8, 8, 8, 8, 8, 9, 10, 11, 11, 11, 12, 12, 13,
+14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 15, 16, 16, 16, 16, 16,
+16, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17,
+17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 17, 18, 18, 18, 18, 19,
+20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21,
+21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 21, 22, 22, 22, 22, 22,
+    ];
+    #[rustfmt::skip]
+    static CLASS_RANGES: &[(u32, u32, u32)] = &[
+        (0, 8, 0),
+        (9, 9, 1),
+        (10, 10, 2),
+        (11, 12, 3),
+        (13, 13, 4),
+        (14, 31, 5),
+        (32, 32, 6),
+        (33, 33, 7),
+        (34, 39, 8),
+        (40, 40, 9),
+        (41, 41, 10),
+        (42, 44, 11),
+        (45, 46, 12),
+        (47, 47, 13),
+        (48, 57, 14),
+        (58, 58, 15),
+        (59, 64, 16),
+        (65, 90, 17),
+        (91, 94, 18),
+        (95, 95, 19),
+        (96, 96, 20),
+        (97, 122, 21),
+        (123, 132, 22),
+        (133, 133, 23),
+        (134, 159, 24),
+        (160, 160, 25),
+        (161, 5759, 26),
+        (5760, 5760, 27),
+        (5761, 8191, 28),
+        (8192, 8202, 29),
+        (8203, 8231, 30),
+        (8232, 8233, 31),
+        (8234, 8238, 32),
+        (8239, 8239, 33),
+        (8240, 8286, 34),
+        (8287, 8287, 35),
+        (8288, 12287, 36),
+        (12288, 12288, 37),
+        (12289, 1114111, 38),
+    ];
+    let u = c as u32;
+    if u < 128 {
+        return CLASS_ASCII[u as usize];
     }
+    // Binary search over the partition intervals; exactly one contains
+    // a non-ASCII character.
+    let mut lo = 0usize;
+    let mut hi = CLASS_RANGES.len();
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        let (start, end, class) = CLASS_RANGES[mid];
+        if u < start {
+            hi = mid;
+        } else if u <= end {
+            return class;
+        } else {
+            lo = mid + 1;
+        }
+    }
+    // Unreachable: the partition covers all characters.
+    CLASS_RANGES[CLASS_RANGES.len() - 1].2
 }
 
 const MAX: u32 = u32::MAX;
