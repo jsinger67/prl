@@ -55,6 +55,40 @@ are generated from the same grammar file; regenerate the LALR variant with:
 prl -g LALR(1) -f examples/json/json.par -p examples/json/src/parser_lalr.rs
 ```
 
+## Update 2026-12: runtime & codegen optimization pass
+
+`prl_runtime` and the emitted code went through a profiling-driven optimization
+pass. Measured end-to-end in one criterion run series on this machine (same
+input and grammar as the head-to-head table above):
+
+| stage | prl LL(k), canada.json | relative to parol in the same series |
+|---|---|---|
+| baseline before the pass | ~164 ms | parol ~211 ms → prl already ~22 % ahead |
+| after runtime + codegen pass | ~128 ms (−22 %) | parol ~207 ms → prl ~35–40 % ahead |
+
+Absolute numbers are machine- and environment-dependent: they are not directly
+comparable to the table above (measured earlier, where both engines ran at
+parity); within one run series only relative changes mean anything.
+
+What changed:
+
+- `prl_runtime`: an incrementally maintained non-skip token count in
+  `TokenStream` (no buffer rescans per lookahead; kind peeks no longer clone
+  tokens), O(1) child appends in `TreeBuilder` via a parallel tail stack, a
+  reused children scratch buffer in the LL(k) engine (no per-production
+  allocation), clone-free token kinds in the LR engine's main loop, and
+  allocation-free reduction drains.
+- code generation: `classify()` is now an O(1) ASCII lookup table plus a binary
+  search over `(start, end, class)` intervals instead of a linear if/else chain;
+  cyclic AST fields typed as `Vec<…>` no longer get a redundant `Box` around
+  them (~56k fewer allocations on canada.json).
+
+An ablation (replacing the generated adapter with a no-op user action) shows
+that the typed semantic-action layer — marshalling untyped parse-tree children
+into the generated AST types via its item stack — accounts for roughly half of
+the remaining parse time on large inputs. Further gains there would require API
+changes rather than tuning.
+
 ## Running the benchmarks
 
 ```sh

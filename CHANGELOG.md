@@ -46,6 +46,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   forward where parol used `.rev()`. The section covers both pitfalls, the
   contract itself is pinned by the generator's bootstrap frontend.
 
+### Changed
+
+- Parser runtimes got a profiling-driven optimization pass (~22 % faster parse
+  times on a 2.25 MB document in the repository benchmark). `prl_runtime`:
+  incrementally maintained non-skip token counts instead of rescanning the
+  buffer per lookahead (kind peeks no longer clone tokens), O(1) child appends
+  in `TreeBuilder`, a reused scratch buffer for semantic-action children, and
+  allocation-free reduction drains in the LR engine. Generated code: `classify()`
+  is now an O(1) ASCII lookup table plus a binary interval search instead of a
+  linear class chain, and cyclic AST fields whose type is already `Vec<…>` are no
+  longer boxed again (~56k fewer allocations on canada.json). No public API
+  changes; all example and benchmark parsers were regenerated with the updated
+  generator.
+
 ## 0.1.3 - 2026-12-20
 
 ### Added

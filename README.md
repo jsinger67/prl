@@ -35,8 +35,10 @@ and `parol_runtime` with two goals in mind:
   crates. (For comparison: parol's generator pulls in syn, petgraph, lalry and
   friends; its runtime scnr2, syntree, derive_builder, …)
 - **Speed.** Grammar analysis and code generation are optimized for the common
-  case; at run time a generated JSON parser sustains ~21 MB/s end-to-end on a
-  2.2 MB document, on par with parol — see [docs/benchmarks.md](docs/benchmarks.md).
+  case; at run time generated parsers went through a profiling-driven optimization
+  pass — ~22 % faster parse times than the pre-optimization baseline on large
+  inputs, and clearly ahead of parol's equivalent in recent measurements — see
+  [docs/benchmarks.md](docs/benchmarks.md).
 
 Three crates, no proc macros, no language server — the third one is optional
 and only needed when you want to look at your parse trees:
@@ -148,6 +150,28 @@ calculator (`calc`, LL(k)), a JSON parser with cyclic-reference boxing,
 optional elements and string regexes (`json`), and a [Conventional
 Commits](https://www.conventionalcommits.org) parser with scanner states for
 multi-line messages (`conventional_commits`).
+
+## Parser runtime performance
+
+A profiling-driven optimization pass sped up generated parsers on both sides of
+the generation boundary:
+
+**`prl_runtime` hot paths** avoid allocation and rescanning where possible: an
+incrementally maintained non-skip token count (no buffer rescans per lookahead,
+kind peeks without token clones), O(1) child appends in the tree builder, a
+reused scratch buffer for semantic action children, and allocation-free
+reduction drains.
+
+**Emitted code** replaces two classic generated-parser slow spots: `classify()`
+is an O(1) ASCII lookup table plus a binary interval search instead of a linear
+`if`/`else if` chain over class ranges, and AST fields whose type is already a
+heap collection are not boxed again (`Box<Vec<T>>` → `Vec<T>`; ~56k fewer
+allocations when parsing canada.json).
+
+Roughly half of the remaining parse time on large inputs goes into the typed
+semantic-action layer — the auto adapter with its item stack, which is the price
+of compile-time-checked AST construction. Methodology and numbers:
+[docs/benchmarks.md](docs/benchmarks.md).
 
 ## Feature status
 
