@@ -1,7 +1,9 @@
 # Benchmarks
 
 All numbers below come from this repository's own benchmarks; methodology is
-described first so results can be reproduced and compared honestly.
+described first so results can be reproduced and compared honestly. For a
+rosetta-rs-style summary (throughput, cold-build cost, binary overhead, feature
+matrix against parse-rosetta-rs's format), see [rosetta-comparison.md](rosetta-comparison.md).
 
 ## Setup
 

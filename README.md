@@ -142,6 +142,8 @@ generator was upgraded while the grammar stayed the same.
 
 - [Migration guide from parol 5.x](docs/migration-from-parol.md)
 - [Benchmarks and methodology](docs/benchmarks.md)
+- [Rosetta-style comparison](docs/rosetta-comparison.md) — parse-rosetta-rs
+  format: throughput, cold-build cost, binary overhead vs parol on one machine
 - API documentation: `cargo doc -p prl -p prl_runtime --open` (rustdoc is kept
   warning-free; generated code documents itself via the grammar-trait headers)
 
