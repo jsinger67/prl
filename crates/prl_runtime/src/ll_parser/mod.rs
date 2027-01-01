@@ -81,6 +81,14 @@ pub trait UserActionsTrait<'t> {
     /// Called for comment tokens (which are skipped by the parser).
     /// The default implementation does nothing.
     fn on_comment(&mut self, _token: Token<'t>) {}
+
+    /// Called for every syntax error while error recovery is enabled (see the
+    /// recovery toggle of the respective engine — `LRParser::with_recovery` /
+    /// the LL parser's equivalent). Errors arrive in source order, already
+    /// capped and deduplicated by the parser; the first one is also the `Err`
+    /// value `parse` returns. The default implementation does nothing, so
+    /// consumers that leave recovery off see exactly the old behavior.
+    fn on_syntax_error(&mut self, _error: SyntaxError) {}
 }
 
 /// The LL(k) parser.

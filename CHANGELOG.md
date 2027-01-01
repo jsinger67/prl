@@ -13,6 +13,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **Opt-in error recovery for the LR engine** (`prl_runtime`): the LALR(1)
+  parser can now recover from syntax errors instead of aborting at the first
+  one. Generated parsers expose `Parser::with_recovery(bool)` (off by
+  default — strict mode is untouched, so existing callers see no behavior
+  change); every distinct error is reported through the new
+  `UserActionsTrait::on_syntax_error` hook (default no-op, so grammars and
+  traits keep compiling unchanged), while `parse()` still fails with the
+  *first* error — the contract language tooling relies on. Recovery itself is
+  table-driven panic mode: after an error it pops states until the offending
+  token becomes acceptable at some state on the stack — accepting *reduce*
+  actions as resync points too, so expression-spine slots (e.g. an assignment
+  with a missing right-hand side) resynchronize in place instead of cascading
+  into shallower wrong-context slots — and falls back to token deletion when
+  no state accepts the token at all. Reports are deduplicated by position and
+  capped at 20 per parse; recovery that reaches end-of-input without a resync
+  point stops like strict mode. It stays off by default because recovery can
+  shroud the first occurrence of an error; language servers wanting
+  multi-diagnostic documents opt in. LL-engine recovery (parol-style lookahead
+  alignment) is deferred. For debugging, `PRL_PARSE_TRACE=1` dumps every
+  state/token/action step and resync decision to stderr.
 - `prl_layout` labels terminal and skipped leaves with the input text they
   were scanned from (`12`, `// my comment`) instead of their grammar symbol
   names — pass the source via the new `Layouter::with_source`. Labels longer

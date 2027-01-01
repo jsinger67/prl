@@ -19,13 +19,26 @@
 //! byte span of their scanned text, so `prl_layout` can label them with what
 //! the scanner actually matched.
 //!
-//! There is no error recovery yet: the first syntax error aborts the parse.
+//! Error recovery is opt-in ([`LRParser::with_recovery`], off by default):
+//! with it enabled the parser resynchronizes after each syntax error instead
+//! of stopping — popping the state stack until the offending token becomes
+//! shift-able again (the LR tables do the finding; no grammar knowledge is
+//! needed), discarding the broken partial right-hand side — and reports every
+//! distinct error through [`UserActionsTrait::on_syntax_error`], capped and
+//! deduplicated. When no state can shift the offending token (a missing
+//! expression before a terminator, typically), tokens are deleted until one
+//! appears that some stack state *can* shift (classic panic-mode recovery);
+//! end of input without a resync point ends recovery, as does giving up —
+//! errors collected up to that point stay reported. `parse` still fails with
+//! the *first* error either way, so existing consumers keep their strict
+//! behavior; tooling that wants multiple diagnostics turns recovery on and
+//! collects via the hook.
 
 use crate::errors::{ParserError, Result, SyntaxError};
 use crate::ll_parser::lookahead_dfa::ProductionIndex;
 use crate::ll_parser::{NonTerminalIndex, ParseTreeType, UserActionsTrait};
 use crate::stream::TokenStream;
-use crate::token::{TerminalIndex, Token, BLOCK_COMMENT, LINE_COMMENT};
+use crate::token::{TerminalIndex, Token, BLOCK_COMMENT, EOI, LINE_COMMENT};
 use crate::tree::{NodeKind, Tree};
 
 /// An action of the LALR(1) parse table.
@@ -67,6 +80,12 @@ pub struct LRProduction {
     pub len: usize,
 }
 
+/// The maximum number of syntax errors reported through
+/// [`UserActionsTrait::on_syntax_error`] per parse while recovering — flood
+/// protection for pathological input; recovery itself keeps going, but the
+/// hook goes quiet (and `parse` still fails with the first error).
+const RECOVERY_ERROR_LIMIT: usize = 20;
+
 /// The LALR(1) parser.
 ///
 /// A parser instance is normally created per parse run by the generated
@@ -83,6 +102,8 @@ pub struct LRParser {
     non_terminal_names: &'static [&'static str],
     /// Maximum parsing depth (state stack length), if set.
     max_parsing_depth: Option<usize>,
+    /// Whether syntax errors are recovered from (see [`Self::with_recovery`]).
+    recovery: bool,
 }
 
 impl LRParser {
@@ -100,13 +121,29 @@ impl LRParser {
             terminal_names,
             non_terminal_names,
             max_parsing_depth,
+            recovery: false,
         }
+    }
+
+    /// Enables or disables error recovery for this parser instance.
+    ///
+    /// Off by default — the first syntax error then aborts the parse, exactly
+    /// as before recovery existed. With it on, see the module documentation:
+    /// errors are reported through [`UserActionsTrait::on_syntax_error`] and
+    /// `parse` still fails with the first one.
+    pub fn with_recovery(mut self, enabled: bool) -> Self {
+        self.recovery = enabled;
+        self
     }
 
     /// Parses the input and returns the parse tree.
     ///
-    /// The parser fails with the first syntax error (no error recovery yet).
-    /// Skipped tokens (whitespace, comments) are drained from the stream and
+    /// With recovery off (the default) the parser fails with the first syntax
+    /// error, as it always has. With it on ([`Self::with_recovery`]) it
+    /// resynchronizes after each error, reports every distinct one through
+    /// [`UserActionsTrait::on_syntax_error`] (capped and deduplicated) and
+    /// still fails with the first — see the module documentation. Skipped
+    /// tokens (whitespace, comments) are drained from the stream and
     /// attached to the tree at their document position; comments are also
     /// reported to the user actions.
     pub fn parse<'t>(
@@ -119,6 +156,15 @@ impl LRParser {
         // (node index, parse type) pairs; the top of the stack is the last
         // symbol of the right-hand side being reduced.
         let mut symbol_stack: Vec<(u32, ParseTreeType<'t>)> = Vec::new();
+        // Recovery bookkeeping: the first error is what `parse` fails with;
+        // reported positions suppress cascades at the same spot, and the
+        // counter enforces [`RECOVERY_ERROR_LIMIT`].
+        let mut first_error: Option<SyntaxError> = None;
+        let mut reported_positions: Vec<(u32, u32)> = Vec::new();
+        let mut reported_count = 0usize;
+        // Debug aid: `PRL_PARSE_TRACE=1` dumps every state/token/action step
+        // and the resync decisions to stderr. Read once — not per token.
+        let trace = std::env::var_os("PRL_PARSE_TRACE").is_some();
 
         loop {
             // Attach the skip tokens ahead of the lookahead to the tree and
@@ -140,11 +186,61 @@ impl LRParser {
                 .binary_search_by_key(&token_kind, |(t, _)| *t)
                 .map(|i| state.actions[i].1)
                 .ok();
+            if trace {
+                eprintln!(
+                    "[trace] state={} token={} action={:?}",
+                    state_id,
+                    self.terminal_names.get(token_kind as usize).copied().unwrap_or("?"),
+                    action
+                );
+            }
             let action = match action {
                 Some(action) => action,
                 None => {
                     let token = stream.lookahead(0).map_err(ParserError::LexerError)?;
-                    return Err(self.unexpected_token_error(&token, state_id));
+                    let syntax_error = self.unexpected_token(&token, state_id);
+                    if !self.recovery {
+                        return Err(ParserError::SyntaxError(syntax_error));
+                    }
+                    if first_error.is_none() {
+                        first_error = Some(syntax_error.clone());
+                    }
+                    // Report unless this is a cascade at an already-reported
+                    // position or the report limit is reached — recovery
+                    // itself continues regardless.
+                    let position = (
+                        syntax_error.location.start_line,
+                        syntax_error.location.start_column,
+                    );
+                    if reported_count < RECOVERY_ERROR_LIMIT
+                        && !reported_positions.contains(&position)
+                    {
+                        reported_positions.push(position);
+                        reported_count += 1;
+                        // Cloned: the original stays available for the give-up
+                        // path below (and errors are rare enough that the copy
+                        // never matters).
+                        user_actions.on_syntax_error(syntax_error.clone());
+                    }
+                    match Self::resync(
+                        self.table,
+                        &mut stream,
+                        &mut state_stack,
+                        &mut symbol_stack,
+                        trace,
+                    ) {
+                        // The truncated state accepts the token (shift or
+                        // reduce); retry this iteration against it.
+                        Some(()) => continue,
+                        // No state can shift the token (near EOF, typically):
+                        // give up and stop as in strict mode — errors already
+                        // collected stay reported through the hook.
+                        None => {
+                            return Err(ParserError::SyntaxError(
+                                first_error.unwrap_or(syntax_error),
+                            ));
+                        }
+                    }
                 }
             };
 
@@ -185,6 +281,12 @@ impl LRParser {
                 .map(|token| format!("{:?}", token))
                 .unwrap_or_else(|_| "<unreachable>".to_string());
             return Err(ParserError::UnprocessedInput { token: description });
+        }
+
+        // Errors were recovered from — the contract keeps `parse` failing with
+        // the first one; the hook has already reported all of them.
+        if let Some(error) = first_error {
+            return Err(ParserError::SyntaxError(error));
         }
 
         // The remaining symbol stack entries (the start production's node
@@ -298,13 +400,13 @@ impl LRParser {
     }
 
     /// Builds the syntax error for an unexpected token.
-    fn unexpected_token_error(&self, token: &Token<'_>, state_id: usize) -> ParserError<'static> {
+    fn unexpected_token(&self, token: &Token<'_>, state_id: usize) -> SyntaxError {
         let expected: Vec<&str> = self.table.states[state_id]
             .actions
             .iter()
             .map(|(t, _)| self.terminal_names[*t as usize])
             .collect();
-        ParserError::SyntaxError(SyntaxError {
+        SyntaxError {
             message: format!(
                 "Syntax error: unexpected {}, expected {}",
                 token.kind_name(self.terminal_names),
@@ -312,7 +414,112 @@ impl LRParser {
             ),
             location: token.location.clone(),
             token: Some(token.text.to_string()),
-        })
+        }
+    }
+
+    /// Recovery step for a lookahead token the current state cannot shift.
+    ///
+    /// First it looks for the highest state on the stack whose action table
+    /// accepts the token — by shifting *or* reducing (the nearest resync point
+    /// disturbs the parse context least) — and truncates there. Reducing
+    /// matters: expression-spine states routinely act on a token's *start*
+    /// via a reduce-before-shift chain (e.g. an assignment's missing-expression
+    /// slot reduces on an identifier before shifting it), and skipping those
+    /// would fall back onto shallower slots that merely happen to shift the
+    /// token in a wrong context — turning one real error into a cascade.
+    ///
+    /// When no state accepts it — e.g. a stray token no resync point takes —
+    /// classic panic-mode deletion kicks in: tokens are discarded until one
+    /// appears that some state on the stack accepts (the next statement's
+    /// starting keyword, typically — those states stay on the stack), and
+    /// resync happens there. Returns `None` when end of input is reached
+    /// without a resync point: recovery gives up and parsing stops as in
+    /// strict mode.
+    fn resync<'t>(
+        table: &'static LRParseTable,
+        stream: &mut TokenStream<'t>,
+        state_stack: &mut Vec<usize>,
+        symbol_stack: &mut Vec<(u32, ParseTreeType<'t>)>,
+        trace: bool,
+    ) -> Option<()> {
+        // Candidate lookaheads: the offending token first (resync without
+        // deleting anything), then each following token in turn (panic-mode
+        // deletion) until one is found that some state on the stack accepts.
+        let mut lookahead = stream.lookahead_token_type(0).ok()?;
+        loop {
+            // The highest state accepting the current lookahead — including
+            // the top one, which can legitimately act on a *later* (post-skip)
+            // token even though it failed on an earlier one.
+            if let Some(target) = (0..state_stack.len()).rev().find(|&index| {
+                let state = &table.states[state_stack[index]];
+                state
+                    .actions
+                    .binary_search_by_key(&lookahead, |(t, _)| *t)
+                    .map(|i| {
+                        matches!(
+                            state.actions[i].1,
+                            LRAction::Shift(_) | LRAction::Reduce(_)
+                        )
+                    })
+                    .unwrap_or(false)
+            }) {
+                let popped = state_stack.len() - target - 1;
+                if trace {
+                    eprintln!(
+                        "[trace] resync: lookahead={} target-state={} popped={} stack={:?}",
+                        lookahead, state_stack[target], popped, state_stack
+                    );
+                }
+                if popped > 0 {
+                    state_stack.truncate(target + 1);
+                    Self::drop_partial_rhs(symbol_stack, popped);
+                }
+                return Some(());
+            }
+            // No state can shift this token: either end of input (give up) or
+            // a token no resync point accepts — delete it and retry the next.
+            if lookahead == EOI {
+                if trace {
+                    eprintln!("[trace] resync: give up at EOI, stack={state_stack:?}");
+                }
+                return None;
+            }
+            if trace {
+                eprintln!("[trace] resync: delete token {}, stack={state_stack:?}", lookahead);
+            }
+            stream.consume().ok()?;
+            lookahead = stream.lookahead_token_type(0).ok()?;
+        }
+    }
+
+    /// Drops the partial right-hand sides of `popped` discarded states from
+    /// the symbol stack: everything from the top down to (and including) the
+    /// `popped`-th non-skip symbol. Skipped tokens interleaved above that cut
+    /// go with it; their tree nodes become unreachable but stay in the arena —
+    /// harmless, because a parse that reported errors fails and discards its
+    /// tree anyway.
+    fn drop_partial_rhs<'t>(
+        symbol_stack: &mut Vec<(u32, ParseTreeType<'t>)>,
+        popped: usize,
+    ) {
+        let mut non_skips = 0;
+        let mut cut = symbol_stack.len();
+        for (index, entry) in symbol_stack.iter().enumerate().rev() {
+            cut = index;
+            if !matches!(&entry.1, ParseTreeType::T(t) if t.skip) {
+                non_skips += 1;
+                if non_skips == popped {
+                    break;
+                }
+            }
+        }
+        if non_skips == popped {
+            symbol_stack.truncate(cut);
+        } else {
+            // Fewer right-hand-side symbols than discarded states (shouldn't
+            // happen — each state corresponds to one symbol): drop everything.
+            symbol_stack.clear();
+        }
     }
 }
 
@@ -481,6 +688,8 @@ mod tests {
         children: Vec<Vec<String>>,
         /// Comment tokens reported via on_comment.
         comments: Vec<String>,
+        /// Syntax errors reported via on_syntax_error (recovery mode).
+        errors: Vec<SyntaxError>,
     }
 
     impl Actions {
@@ -489,6 +698,7 @@ mod tests {
                 completed: Vec::new(),
                 children: Vec::new(),
                 comments: Vec::new(),
+                errors: Vec::new(),
             }
         }
     }
@@ -515,6 +725,10 @@ mod tests {
         fn on_comment(&mut self, token: Token<'t>) {
             self.comments.push(token.text.to_string());
         }
+
+        fn on_syntax_error(&mut self, error: SyntaxError) {
+            self.errors.push(error);
+        }
     }
 
     fn parser(max_parsing_depth: Option<usize>) -> LRParser {
@@ -525,6 +739,11 @@ mod tests {
             NON_TERMINAL_NAMES,
             max_parsing_depth,
         )
+    }
+
+    /// A recovery-enabled variant of [`parser`].
+    fn parser_with_recovery(max_parsing_depth: Option<usize>) -> LRParser {
+        parser(max_parsing_depth).with_recovery(true)
     }
 
     fn stream_of<'t>(input: &'t str) -> TokenStream<'t> {
@@ -653,5 +872,50 @@ mod tests {
             "{:?}",
             err
         );
+    }
+
+    #[test]
+    fn test_recovery_off_stays_strict_and_silent() {
+        // Default (strict) mode: the first error aborts and the hook stays
+        // silent — exactly the pre-recovery behavior.
+        let mut actions = Actions::new();
+        let err = parser(None).parse(stream_of("ab + ab"), &mut actions).unwrap_err();
+        assert!(
+            matches!(err, crate::errors::ParserError::SyntaxError(_)),
+            "{err:?}"
+        );
+        assert!(actions.errors.is_empty(), "{:?}", actions.errors);
+    }
+
+    #[test]
+    fn test_recovery_reports_every_distinct_error() {
+        // "ab + ab": the second `ab` is unexpected where a Num was due; state
+        // 0 can shift Id, so recovery resyncs there and shifts it. Then EOI
+        // turns up where a '+' was due — the second distinct error — and no
+        // state can shift EOI anymore, so recovery gives up. `parse` fails
+        // with the first error, but both reached the hook in source order.
+        let mut parser = parser_with_recovery(None);
+        let mut actions = Actions::new();
+        let err = parser.parse(stream_of("ab + ab"), &mut actions).unwrap_err();
+        assert!(
+            matches!(err, crate::errors::ParserError::SyntaxError(_)),
+            "{err:?}"
+        );
+        assert_eq!(actions.errors.len(), 2, "{:?}", actions.errors);
+        // The first error points at the second `ab` (line 1, column 6).
+        let first = &actions.errors[0];
+        assert_eq!(first.location.start_line, 1);
+        assert_eq!(first.location.start_column, 6);
+    }
+
+    #[test]
+    fn test_recovery_leaves_clean_parses_untouched() {
+        let mut parser = parser_with_recovery(None);
+        let mut actions = Actions::new();
+        let result = parser.parse(stream_of("ab + 22"), &mut actions);
+        assert!(result.is_ok(), "{result:?}");
+        assert!(actions.errors.is_empty(), "{:?}", actions.errors);
+        // Same completions as the strict-mode test for equivalent input.
+        assert_eq!(actions.completed, vec![1, 0]);
     }
 }

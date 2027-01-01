@@ -275,7 +275,7 @@ fn emit_classify(out: &mut String, scanner: &CompiledScanner) {
     out.push_str("    static CLASS_RANGES: &[(u32, u32, u32)] = &[\n");
     for (i, class) in classes.iter().enumerate() {
         let (start, end) = class.intervals[0];
-        let _ = write!(out, "        ({}, {}, {i}),\n", start as u32, end as u32);
+        let _ = writeln!(out, "        ({}, {}, {i}),", start as u32, end as u32);
     }
     out.push_str("    ];\n");
 
@@ -658,18 +658,61 @@ fn emit_lr_production_table(out: &mut String, cfg: &Cfg) {
 }
 
 /// The parser struct for the LALR variant. The runtime parser only uses one
-/// token of lookahead, so the stream bound is 1.
+/// token of lookahead, so the stream bound is 1. The struct carries the error
+/// recovery toggle (off by default — see `LRParser::with_recovery`).
 fn emit_lalr_parser_struct(out: &mut String, max_parsing_depth: Option<usize>) {
     let depth = depth_arg(max_parsing_depth);
-    out.push_str(
-        "/// Lookahead limit for the token stream (the LR parser peeks exactly\n\
-         /// one token ahead).\nconst LOOKAHEAD_K: usize = 1;\n\n\
-         /// LALR(1) parser for this grammar.\npub struct Parser {}\n\n\
-         impl Parser {\n    /// Create a new parser instance.\n    pub fn new() -> Self {\n        Self {}\n    }\n\n\
-         \x20\x20/// Parse `input`, running the user's semantic actions.\n    pub fn parse<'i>(\n        &self,\n        input: &'i str,\n        file_name: FileName,\n        user_actions: &mut dyn UserActionsTrait<'i>,\n    ) -> Result<Tree> {\n        let stream = TokenStream::new(\n            input,\n            file_name,\n            &SCANNER_DFAS,\n            &SWITCHES,\n            &SKIP_TOKENS_BY_STATE,\n            classify,\n            LOOKAHEAD_K,\n        );\n        let mut parser = prl_runtime::lr_parser::LRParser::new(\n            &PARSE_TABLE,\n            &PRODUCTIONS,\n            &TERMINAL_NAMES,\n            &NON_TERMINAL_NAMES,\n",
-    );
+    out.push_str("/// Lookahead limit for the token stream (the LR parser peeks exactly\n");
+    out.push_str("/// one token ahead).\n");
+    out.push_str("const LOOKAHEAD_K: usize = 1;\n\n");
+    out.push_str("/// LALR(1) parser for this grammar.\n");
+    out.push_str("pub struct Parser {\n");
+    out.push_str("    /// Whether error recovery is enabled (see [`Parser::with_recovery`]).\n");
+    out.push_str("    recovery: bool,\n");
+    out.push_str("}\n\n");
+    out.push_str("impl Parser {\n");
+    out.push_str("    /// Create a new parser instance. Error recovery is off by default:\n");
+    out.push_str("    /// the first syntax error aborts the parse, as it always has.\n");
+    out.push_str("    pub fn new() -> Self {\n");
+    out.push_str("        Self { recovery: false }\n");
+    out.push_str("    }\n\n");
+    out.push_str("    /// Enables or disables error recovery for this parser instance.\n");
+    out.push_str("    ///\n");
+    out.push_str("    /// With it on, the parser resynchronizes after each syntax error and\n");
+    out.push_str("    /// reports every distinct one through `UserActionsTrait::on_syntax_error`\n");
+    out.push_str("    /// (capped and deduplicated), while `parse` still fails with the first error\n");
+    out.push_str("    /// — the tree is discarded on error either way. Language tooling turns it on\n");
+    out.push_str("    /// to collect multiple diagnostics; ordinary runs keep the strict default.\n");
+    out.push_str("    pub fn with_recovery(mut self, enabled: bool) -> Self {\n");
+    out.push_str("        self.recovery = enabled;\n");
+    out.push_str("        self\n");
+    out.push_str("    }\n\n");
+    out.push_str("    /// Parse `input`, running the user's semantic actions.\n");
+    out.push_str("    pub fn parse<'i>(\n");
+    out.push_str("        &self,\n");
+    out.push_str("        input: &'i str,\n");
+    out.push_str("        file_name: FileName,\n");
+    out.push_str("        user_actions: &mut dyn UserActionsTrait<'i>,\n");
+    out.push_str("    ) -> Result<Tree> {\n");
+    out.push_str("        let stream = TokenStream::new(\n");
+    out.push_str("            input,\n");
+    out.push_str("            file_name,\n");
+    out.push_str("            &SCANNER_DFAS,\n");
+    out.push_str("            &SWITCHES,\n");
+    out.push_str("            &SKIP_TOKENS_BY_STATE,\n");
+    out.push_str("            classify,\n");
+    out.push_str("            LOOKAHEAD_K,\n");
+    out.push_str("        );\n");
+    out.push_str("        let mut parser = prl_runtime::lr_parser::LRParser::new(\n");
+    out.push_str("            &PARSE_TABLE,\n");
+    out.push_str("            &PRODUCTIONS,\n");
+    out.push_str("            &TERMINAL_NAMES,\n");
+    out.push_str("            &NON_TERMINAL_NAMES,\n");
     let _ = writeln!(out, "            {depth}, // max_parsing_depth");
-    out.push_str("        );\n        parser.parse(stream, user_actions)\n    }\n}\n");
+    out.push_str("        ).with_recovery(self.recovery);\n");
+    out.push_str("        parser.parse(stream, user_actions)\n");
+    out.push_str("    }\n");
+    out.push_str("}\n");
 }
 
 /// The runtime's `max_parsing_depth` argument exactly as it should appear in

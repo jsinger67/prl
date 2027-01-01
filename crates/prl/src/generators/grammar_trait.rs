@@ -787,7 +787,7 @@ fn emit_header(out: &mut String, base_name: &str) {
 fn emit_imports(out: &mut String) {
     out.push_str(
         "use std::marker::PhantomData;\n\n\
-         use prl_runtime::errors::{ParserError, Result};\n\
+         use prl_runtime::errors::{ParserError, Result, SyntaxError};\n\
          use prl_runtime::ll_parser::{ParseTreeType, ProductionIndex, UserActionsTrait};\n\
          use prl_runtime::token::Token;\n\n",
     );
@@ -876,7 +876,11 @@ fn emit_user_trait(out: &mut String, plan: &GrammarPlan, base_name: &str) {
     }
     out.push_str(
         "    /// Comment tokens (skipped by the parser); override to collect them.\n\
-         fn on_comment(&mut self, _token: Token<'t>) {}\n}\n\n",
+         fn on_comment(&mut self, _token: Token<'t>) {}\n\n\
+         /// Syntax errors while error recovery is enabled (see the parser's\n\
+         /// recovery toggle); override to collect them. The parser caps and\n\
+         /// deduplicates what it reports.\n\
+         fn on_syntax_error(&mut self, _error: SyntaxError) {}\n}\n\n",
     );
 }
 
@@ -958,7 +962,8 @@ fn emit_adapter(out: &mut String, plan: &GrammarPlan, base_name: &str) {
     }
     out.push_str("            _ => Err(ParserError::DataError(\n                format!(\"unhandled production number {prod_num}\")\n            )),\n        }\n    }\n\n");
     out.push_str(
-        "    fn on_comment(&mut self, token: Token<'t>) {\n        self.user_grammar.on_comment(token)\n    }\n}\n",
+        "    fn on_comment(&mut self, token: Token<'t>) {\n        self.user_grammar.on_comment(token)\n    }\n\n\
+         fn on_syntax_error(&mut self, error: SyntaxError) {\n        self.user_grammar.on_syntax_error(error)\n    }\n}\n",
     );
 }
 
