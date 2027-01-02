@@ -12,7 +12,7 @@
 
 use std::marker::PhantomData;
 
-use prl_runtime::errors::{ParserError, Result};
+use prl_runtime::errors::{ParserError, Result, SyntaxError};
 use prl_runtime::ll_parser::{ParseTreeType, ProductionIndex, UserActionsTrait};
 use prl_runtime::token::Token;
 
@@ -322,6 +322,11 @@ pub trait JsonParityGrammarTrait<'t> {
 
     /// Comment tokens (skipped by the parser); override to collect them.
     fn on_comment(&mut self, _token: Token<'t>) {}
+
+    /// Syntax errors while error recovery is enabled (see the parser's
+    /// recovery toggle); override to collect them. The parser caps and
+    /// deduplicates what it reports.
+    fn on_syntax_error(&mut self, _error: SyntaxError) {}
 }
 
 // ---------------------------------------------------------------------------
@@ -732,5 +737,9 @@ impl<'t> UserActionsTrait<'t> for JsonParityGrammarAuto<'t, '_> {
 
     fn on_comment(&mut self, token: Token<'t>) {
         self.user_grammar.on_comment(token)
+    }
+
+    fn on_syntax_error(&mut self, error: SyntaxError) {
+        self.user_grammar.on_syntax_error(error)
     }
 }

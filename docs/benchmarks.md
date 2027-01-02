@@ -91,6 +91,17 @@ into the generated AST types via its item stack — accounts for roughly half of
 the remaining parse time on large inputs. Further gains there would require API
 changes rather than tuning.
 
+## Update 2027-01: re-measurement for 0.2.0
+
+Re-run 2027-01-02 against the released `prl` 0.2.0 (same parity grammar, same
+input, criterion medians of 100 samples): **prl ~96 ms (~23.4 MB/s)** vs
+**parol ~140 ms (~16.0 MB/s)** — prl parses the document in about a third less
+time (parol's is ~46 % longer). The higher figures quoted in
+the December pass update (~128 / ~207 ms) came from noisier runs of that day:
+criterion's saved baselines from 2026-12-28 already sit within ~1 % of the
+January medians, and today's run agrees with them (change ≈ 0). The full
+side-by-side table lives in [rosetta-comparison.md](rosetta-comparison.md).
+
 ## Running the benchmarks
 
 The examples are workspace members, so from the repository root:

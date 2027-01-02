@@ -5,35 +5,38 @@ a small set of normalized figures (throughput, build cost, binary overhead)
 plus a feature matrix, so prl and parol can be compared side by side without
 wading through the benchmark methodology in [benchmarks.md](benchmarks.md).
 
-> **Measured 2026-12 on this machine only.** Windows 11 Pro 64-bit, AMD Ryzen AI 9 HX 370
-> (12 cores / 24 threads), ~94 GiB RAM, rustc 1.101.0 (4fe83d837 2026-12-22).
-> Absolute numbers are not comparable to parse-rosetta-rs's table (different OS,
-> machine, toolchain and input dataset); within this document only relative
-> values mean anything.
+> **Re-measured 2027-01-02 against prl 0.2.0** on this machine only. Parse
+> times (both sides) and the prl build/overhead figures are same-day
+> measurements; parol's build/overhead/breakdown rows are unchanged from
+> 2026-12 — the parol checkout, the machine and the toolchain are identical.
+> Windows 11 Pro 64-bit, AMD Ryzen AI 9 HX 370 (12 cores / 24 threads),
+> ~94 GiB RAM, rustc 1.101.0 (4fe83d837 2026-12-22). Absolute numbers are not
+> comparable to parse-rosetta-rs's table (different OS, machine, toolchain and
+> input dataset); within this document only relative values mean anything.
 
 ## Results
 
-| Kennzahl | **prl** 0.1.3 | parol 5.x | notes |
+| Kennzahl | **prl** 0.2.0 | parol 5.x | notes |
 |---|---|---|---|
-| Parse time (release), canada.json 2.25 MB | **~128 ms** | ~203 ms | criterion, median of 100 samples; see Method |
-| Throughput | **~17.6 MB/s** | ~11.1 MB/s | 2,251,060 bytes ÷ parse time |
-| Build (debug, cold) | **2.4 s** | 18.8 s | seconds, fresh target dir per side |
-| Overhead (release exe − null baseline) | **~117 KiB** | ~287 KiB | see Method for profile note |
-| Generated code size (parity grammar) | 1,154 lines / 43.3 KiB | 1,153 lines / 35.3 KiB | file counts below; machine-independent |
+| Parse time (release), canada.json 2.25 MB | **~96 ms** | ~140 ms | criterion, median of 100 samples; see Method |
+| Throughput | **~23.4 MB/s** | ~16.0 MB/s | 2,251,060 bytes ÷ parse time |
+| Build (debug, cold) | **0.9 s** | 18.8 s | seconds, fresh target dir per side |
+| Overhead (release exe − null baseline) | **~115 KiB** | ~287 KiB | see Method for profile note |
+| Generated code size (parity grammar) | 1,161 lines / 42.5 KiB | 1,153 lines / 35.3 KiB | file counts below; machine-independent |
 | Runtime external dependencies | **0** | ~11 + path deps | `prl_runtime` vs `parol_runtime` |
 
 Null baseline (for the overhead column): a minimal `fn main() {}` compiled with
 the same toolchain (`rustc -C opt-level=3`) occupies 122,368 bytes (119.5 KiB)
 on this machine. Overhead = consumer exe size minus that baseline: prl
-242,688 B (≈117 KiB attributable to generated parser + runtime), parol
+240,128 B (≈115 KiB attributable to generated parser + runtime), parol
 415,744 B (≈287 KiB).
 
 ### Generated-code file breakdown
 
 | side | file | lines | bytes |
 |---|---|---:|---:|
-| prl | `parser_prl.rs` (baked grammar/scanner/lookahead tables) | 487 | 21,572 |
-| prl | `grammar_trait_prl.rs` (AST types + auto adapter) | 667 | 22,805 |
+| prl | `parser_prl.rs` (baked grammar/scanner/lookahead tables) | 487 | 21,068 |
+| prl | `grammar_trait_prl.rs` (AST types + auto adapter) | 674 | 22,435 |
 | parol | `json_parser.rs` (parser loop + scnr2 scanner) | 334 | 9,074 |
 | parol | `json_grammar.rs` | 96 | 3,104 |
 | parol | `json_grammar_trait.rs` (AST types + auto adapter) | 723 | 23,931 |
@@ -65,10 +68,11 @@ are first-class here (see the README intro).
   decisions + lossless tree construction are what is timed (work parity).
 - Grammars in structural parity: prl's `json_parity.par` vs parol's
   `json_parser` example (same alternatives/regexes, only syntax differs).
-- Harness: criterion (`bench/json`), release profile with LTO, 100 samples.
-  Two independent run series agreed within ~2 %; one earlier run showed a
-  +25 % outlier on the prl side caused by external CPU load and was discarded —
-  machine noise is real, re-run before quoting.
+- Harness: criterion (`bench/json`), release profile, 100 samples — re-run
+  2027-01-02; both medians agree with the 2026-12-28 saved criterion baselines
+  within ~1 %. Two independent run series agreed within ~2 % back then; one
+  earlier run showed a +25 % outlier on the prl side caused by external CPU
+  load and was discarded — machine noise is real, re-run before quoting.
 
 ### Build time & binary overhead
 
@@ -77,8 +81,8 @@ are first-class here (see the README intro).
 - Cold builds in fresh target directories; default profiles on both sides
   (**no LTO** — the prl repository itself enables `lto = true` for release, so
   its real-world binaries are somewhat smaller than measured here; the direction
-  of this caveat favors prl). Untimed release cold builds: 2.1 s (prl) vs
-  14.0 s (parol).
+  of this caveat favors prl). Untimed release cold builds: 1.1 s (prl,
+  2027-01-02) vs 14.0 s (parol, 2026-12).
 - Overhead = release exe size − null baseline (above). Both consumer binaries
   were sanity-checked by parsing canada.json end-to-end successfully.
 
