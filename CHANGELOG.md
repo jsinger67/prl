@@ -11,6 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+## 0.2.0 - 2027-01-02
+
 ### Added
 
 - **Opt-in error recovery for the LR engine** (`prl_runtime`): the LALR(1)
@@ -79,6 +81,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   longer boxed again (~56k fewer allocations on canada.json). No public API
   changes; all example and benchmark parsers were regenerated with the updated
   generator.
+- Release hygiene: the workspace is warning-free under `cargo clippy
+  --workspace --all-targets` and `cargo test --no-run` again — the calc
+  operator tables keep parol's `TryFrom<&str>` shape behind the correct
+  allow attribute, the json canada bench sheds two style nits, and its
+  bench-only `criterion` dev-dependency no longer trips cargo's
+  unused-dependency lint (it is invisible to `cargo test`, which does not
+  build bench targets).
 
 ## 0.1.3 - 2026-12-20
 

@@ -679,10 +679,12 @@ fn emit_lalr_parser_struct(out: &mut String, max_parsing_depth: Option<usize>) {
     out.push_str("    /// Enables or disables error recovery for this parser instance.\n");
     out.push_str("    ///\n");
     out.push_str("    /// With it on, the parser resynchronizes after each syntax error and\n");
-    out.push_str("    /// reports every distinct one through `UserActionsTrait::on_syntax_error`\n");
-    out.push_str("    /// (capped and deduplicated), while `parse` still fails with the first error\n");
-    out.push_str("    /// — the tree is discarded on error either way. Language tooling turns it on\n");
-    out.push_str("    /// to collect multiple diagnostics; ordinary runs keep the strict default.\n");
+    out.push_str(
+        "    /// reports every distinct one through [`UserActionsTrait::on_syntax_error`]\n",
+    );
+    out.push_str("    /// (capped and deduplicated), while `parse` still fails with the first\n");
+    out.push_str("    /// error — the tree is discarded either way. Tooling turns it on for\n");
+    out.push_str("    /// multiple diagnostics; ordinary runs keep the strict default.\n");
     out.push_str("    pub fn with_recovery(mut self, enabled: bool) -> Self {\n");
     out.push_str("        self.recovery = enabled;\n");
     out.push_str("        self\n");

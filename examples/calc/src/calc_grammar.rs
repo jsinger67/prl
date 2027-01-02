@@ -61,7 +61,7 @@ impl Display for AssignOperator {
 
 // Parol's example uses `TryFrom<&str>` for the operator tables; keep the same
 // shape (clippy would prefer `FromStr` here).
-#[allow(clippy::try_from)]
+#[allow(clippy::try_from_instead_of_from_str)]
 impl TryFrom<&str> for AssignOperator {
     type Error = ParserError<'static>;
 
@@ -131,7 +131,7 @@ impl Display for BinaryOperator {
     }
 }
 
-#[allow(clippy::try_from)]
+#[allow(clippy::try_from_instead_of_from_str)]
 impl TryFrom<&str> for BinaryOperator {
     type Error = ParserError<'static>;
 

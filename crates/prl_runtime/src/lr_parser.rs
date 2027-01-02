@@ -190,7 +190,10 @@ impl LRParser {
                 eprintln!(
                     "[trace] state={} token={} action={:?}",
                     state_id,
-                    self.terminal_names.get(token_kind as usize).copied().unwrap_or("?"),
+                    self.terminal_names
+                        .get(token_kind as usize)
+                        .copied()
+                        .unwrap_or("?"),
                     action
                 );
             }
@@ -455,12 +458,7 @@ impl LRParser {
                 state
                     .actions
                     .binary_search_by_key(&lookahead, |(t, _)| *t)
-                    .map(|i| {
-                        matches!(
-                            state.actions[i].1,
-                            LRAction::Shift(_) | LRAction::Reduce(_)
-                        )
-                    })
+                    .map(|i| matches!(state.actions[i].1, LRAction::Shift(_) | LRAction::Reduce(_)))
                     .unwrap_or(false)
             }) {
                 let popped = state_stack.len() - target - 1;
@@ -485,7 +483,10 @@ impl LRParser {
                 return None;
             }
             if trace {
-                eprintln!("[trace] resync: delete token {}, stack={state_stack:?}", lookahead);
+                eprintln!(
+                    "[trace] resync: delete token {}, stack={state_stack:?}",
+                    lookahead
+                );
             }
             stream.consume().ok()?;
             lookahead = stream.lookahead_token_type(0).ok()?;
@@ -498,10 +499,7 @@ impl LRParser {
     /// go with it; their tree nodes become unreachable but stay in the arena —
     /// harmless, because a parse that reported errors fails and discards its
     /// tree anyway.
-    fn drop_partial_rhs<'t>(
-        symbol_stack: &mut Vec<(u32, ParseTreeType<'t>)>,
-        popped: usize,
-    ) {
+    fn drop_partial_rhs<'t>(symbol_stack: &mut Vec<(u32, ParseTreeType<'t>)>, popped: usize) {
         let mut non_skips = 0;
         let mut cut = symbol_stack.len();
         for (index, entry) in symbol_stack.iter().enumerate().rev() {
@@ -879,7 +877,9 @@ mod tests {
         // Default (strict) mode: the first error aborts and the hook stays
         // silent — exactly the pre-recovery behavior.
         let mut actions = Actions::new();
-        let err = parser(None).parse(stream_of("ab + ab"), &mut actions).unwrap_err();
+        let err = parser(None)
+            .parse(stream_of("ab + ab"), &mut actions)
+            .unwrap_err();
         assert!(
             matches!(err, crate::errors::ParserError::SyntaxError(_)),
             "{err:?}"
@@ -896,7 +896,9 @@ mod tests {
         // with the first error, but both reached the hook in source order.
         let mut parser = parser_with_recovery(None);
         let mut actions = Actions::new();
-        let err = parser.parse(stream_of("ab + ab"), &mut actions).unwrap_err();
+        let err = parser
+            .parse(stream_of("ab + ab"), &mut actions)
+            .unwrap_err();
         assert!(
             matches!(err, crate::errors::ParserError::SyntaxError(_)),
             "{err:?}"

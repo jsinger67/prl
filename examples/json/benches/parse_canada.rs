@@ -30,18 +30,17 @@ use grammar_trait::JsonGrammarAuto;
 const CANADA: &[u8] = include_bytes!("../testdata/canada.json");
 
 /// No-op user grammar: keeps semantic actions out of the measurement.
-#[derive(Default)]
 struct NoopCollector;
 impl<'t> grammar_trait::JsonGrammarTrait<'t> for NoopCollector {}
 
 fn parse_with(kind: ParseKind, input: &str) -> Result<Tree> {
-    let mut collector = NoopCollector::default();
+    let mut collector = NoopCollector;
     let mut adapter = JsonGrammarAuto::new(&mut collector);
     match kind {
         ParseKind::LL => {
             parser_ll::Parser::new().parse(input, FileName::from("canada.json"), &mut adapter)
         }
-        ParseKind::LALR => {
+        ParseKind::Lalr => {
             parser_lalr::Parser::new().parse(input, FileName::from("canada.json"), &mut adapter)
         }
     }
@@ -50,7 +49,7 @@ fn parse_with(kind: ParseKind, input: &str) -> Result<Tree> {
 #[derive(Clone, Copy)]
 enum ParseKind {
     LL,
-    LALR,
+    Lalr,
 }
 
 fn bench_ll(c: &mut Criterion) {
@@ -63,7 +62,7 @@ fn bench_ll(c: &mut Criterion) {
 fn bench_lalr(c: &mut Criterion) {
     let input = std::str::from_utf8(CANADA).expect("valid utf-8");
     c.bench_function("lalr_parse_canada", |b| {
-        b.iter(|| black_box(parse_with(ParseKind::LALR, input).expect("parse succeeds")))
+        b.iter(|| black_box(parse_with(ParseKind::Lalr, input).expect("parse succeeds")))
     });
 }
 

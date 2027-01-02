@@ -1,14 +1,14 @@
 [package]
 name = "prl-example-json"
-version = "0.1.3"
+version = "0.2.0"
 edition = "2021"
 description = "Example: a JSON parser generated with prl (LL(k), lists, optionals, string regexes)"
 license = "MIT OR Apache-2.0"
 publish = false
 
 [dependencies]
-prl_runtime = { path = "../../crates/prl_runtime", version = "0.1.3" }
-prl_layout = { path = "../../crates/prl_layout", version = "0.1.3" }
+prl_runtime = { path = "../../crates/prl_runtime", version = "0.2.0" }
+prl_layout = { path = "../../crates/prl_layout", version = "0.2.0" }
 
 [dev-dependencies]
 criterion = "0.8"
@@ -16,3 +16,10 @@ criterion = "0.8"
 [[bench]]
 name = "parse_canada"
 harness = false
+
+# criterion is only used by the bench target, which `cargo test` does not
+# build — cargo's unused-dependency lint would flag it in every test-profile
+# run. The dependency is real (`cargo bench` uses it), so silence the lint
+# here rather than drop it.
+[lints.cargo]
+unused_dependencies = "allow"
